@@ -157,6 +157,7 @@ test('runsAllFourSimulators', async ({ page }) => {
 })
 
 test('youthSeesAllowanceTrackFirstAndNoReservePrefill', async ({ page, browser }) => {
+  test.skip(browser.browserType().name() !== 'chromium', 'WebKit has no virtual passkey device')
   test.setTimeout(240_000)
   await signInWithGoogle(page, newUser())
   await createFamily(page)
@@ -165,12 +166,18 @@ test('youthSeesAllowanceTrackFirstAndNoReservePrefill', async ({ page, browser }
   // Seed a positive reserve account and manual essential cost as OWNER.
   await page.goto('/mais/contas')
   await page.getByRole('button', { name: 'Nova conta' }).click()
-  await page.getByLabel('Nome', { exact: true }).fill('Reserva Família')
-  await page.getByLabel('Tipo').selectOption({ label: 'Poupança' })
-  await typeAmount(page.getByRole('textbox', { name: 'Saldo inicial' }), '1000000')
-  await page.getByRole('checkbox', { name: 'Esta conta é reserva' }).check()
-  await page.getByRole('button', { name: 'Salvar' }).click()
-  await expect(page.getByText('Reserva Família')).toBeVisible()
+  const createDialog = page.getByRole('dialog', { name: 'Nova conta' })
+  await createDialog.getByLabel('Nome', { exact: true }).fill('Reserva Família')
+  await createDialog.getByRole('radio', { name: 'Poupança', exact: true }).check()
+  await typeAmount(createDialog, '1000000')
+  await createDialog.getByRole('button', { name: 'Salvar' }).click()
+  await expect(page.getByRole('button', { name: /Reserva Família/ })).toBeVisible()
+
+  await page.getByRole('button', { name: /Reserva Família/ }).click()
+  const editDialog = page.getByRole('dialog', { name: 'Reserva Família' })
+  await editDialog.getByRole('checkbox', { name: 'Esta conta é reserva' }).check()
+  await editDialog.getByRole('button', { name: 'Salvar' }).click()
+  await expect(editDialog).toBeHidden()
 
   await page.goto('/planejar/reserva')
   await expect(page.getByRole('heading', { level: 1, name: 'Reserva' })).toBeVisible()
