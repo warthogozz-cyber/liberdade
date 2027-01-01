@@ -4,6 +4,7 @@ import {
   expect,
   joinAsYouth,
   newUser,
+  notices,
   setModules,
   signInWithGoogle,
   test,
@@ -183,7 +184,7 @@ test('youthSeesAllowanceTrackFirstAndNoReservePrefill', async ({ page, browser }
   await expect(page.getByRole('heading', { level: 1, name: 'Reserva' })).toBeVisible()
   await page.getByLabel('Gasto mensal da família').fill('3000,00')
   await page.getByRole('button', { name: 'Salvar' }).click()
-  await expect(page.getByText('Reserva atualizada.')).toBeVisible()
+  await expect(notices(page).getByText('Reserva atualizada.')).toBeVisible()
 
   const youthLink = await createInvitation(page, 'Bia', 'Jovem')
 
