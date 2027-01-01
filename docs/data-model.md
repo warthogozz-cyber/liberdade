@@ -409,6 +409,14 @@ suas linhas; um insumo usado por alguma linha não pode ser apagado (`ON DELETE 
 ou o projeto apaga insumos e linhas em cascata. A exportação passa à versão 12 com insumos, linhas da ficha,
 os novos campos do projeto e do produto, `projetos_insumos.csv` e `projetos_fichas.csv`.
 
+**V45: temporada** (`V45__venture_season.sql`, Plano 12.2)
+
+| Tabela | Colunas principais |
+|---|---|
+| `ventures` (novas) | `period_kind` (`MONTHLY` ou `SEASON`, padrão `MONTHLY`), `season_starts_on` (`date`, opcional), `season_ends_on` (`date`, opcional) |
+
+Regras no banco: em `SEASON`, as duas datas são obrigatórias, `season_ends_on >= season_starts_on` e a diferença é de no máximo 366 dias; em `MONTHLY`, as duas datas são nulas. A coluna `venture_products.planned_units_month` continua no banco e passa a representar a venda prevista da temporada inteira quando o projeto é `SEASON` (na API o campo chama-se `plannedUnits`, com compatibilidade temporária de entrada para `plannedUnitsMonth`). A exportação passa à versão 13 com `periodKind`, `seasonStartsOn`, `seasonEndsOn`, `plannedUnits`, colunas `periodo`, `temporada_inicio` e `temporada_fim` em `projetos.csv` e cabeçalho `venda_prevista` em `projetos_produtos.csv`.
+
 ### Feira (módulo `markets`, Plano 10.1, migração `V40__markets.sql`)
 
 | Tabela | Colunas principais |
