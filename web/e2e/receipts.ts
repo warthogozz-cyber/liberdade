@@ -13,7 +13,7 @@ import {
 // the typed-key path through the three steps. The camera is never used.
 
 /** The nearest fake market, which the list shows first. */
-export const NEAREST_MARKET = /Mercado Exemplo 3/
+const NEAREST_MARKET = /Mercado Exemplo 3/
 
 /** The market the receipt is registered to; its card is opened afterwards. */
 export const RECEIPT_MARKET = 'Mercado Exemplo 1'

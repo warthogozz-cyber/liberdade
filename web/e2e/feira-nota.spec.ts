@@ -9,35 +9,39 @@ import {
   RECEIPT_MARKET,
   submitKey,
 } from './receipts.ts'
-import { expect, money, test } from './support.ts'
+import { expect, money, NO_SERVICE_WORKER, test } from './support.ts'
 
 // The service worker could answer a request before the routes below see it; blocked, every request
 // goes through them.
-test.use({ serviceWorkers: 'block' })
+test.use(NO_SERVICE_WORKER)
 
-/** Only the app and its API run on this machine; anything else would have left the app. */
+/** Only the app, its API and the stubbed checkout host run locally; anything else would leave. */
 const isOutside = (url: string): boolean => {
   const parsed = new URL(url)
   // data: and blob: URLs have no host and never leave the page.
-  return /^(https?|wss?):$/.test(parsed.protocol) && parsed.hostname !== 'localhost'
+  return (
+    /^(https?|wss?):$/.test(parsed.protocol) &&
+    parsed.hostname !== 'localhost' &&
+    parsed.hostname !== 'checkout.e2e.test'
+  )
 }
 
 test('registerReceiptByHand: a typed key becomes prices on the market card, once', async ({
   page,
   request,
 }) => {
-  const { chave, issuedOn, shownOn } = freshReceipt()
-  await openFeira(page, request)
-
-  // From here on, every request is logged and the ones to other hosts are aborted, so nothing real
-  // leaves in this test. Only those are routed: passing every request through the test as well
-  // slowed WebKit past the assertions' wait.
+  // Record every request from the start (sign-in and Feira load included) and abort other hosts, so
+  // nothing real leaves in this test. Only those are routed: passing every request through the test
+  // as well slowed WebKit past the assertions' wait.
   const seen: Request[] = []
   page.on('request', (each) => seen.push(each))
   await page.context().route(
     (url) => isOutside(url.href),
     (route) => route.abort(),
   )
+
+  const { chave, issuedOn, shownOn } = freshReceipt()
+  await openFeira(page, request)
 
   // 1-2. The key, typed.
   await openKeyField(page)
