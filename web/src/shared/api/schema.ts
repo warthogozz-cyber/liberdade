@@ -916,6 +916,22 @@ export interface paths {
         patch: operations["updateListItem"];
         trace?: never;
     };
+    "/v1/workspaces/{ws}/markets/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["recordQuickPrice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{ws}/markets/products": {
         parameters: {
             query?: never;
@@ -1816,6 +1832,10 @@ export interface components {
             total: string;
         };
         ComparePriceView: {
+            /** @enum {string|null} */
+            normalizedUnit: "UN" | "KG" | "G" | "L" | "ML" | "CX" | "PCT" | "DZ" | null;
+            /** @example 40.0 */
+            normalizedUnitPrice: string | null;
             /** Format: date */
             observedOn: string;
             old: boolean;
@@ -2617,6 +2637,23 @@ export interface components {
             /** Format: date */
             today: string;
         };
+        QuickPriceView: {
+            /** Format: uuid */
+            id: string;
+            marketRef: string;
+            /** Format: date */
+            observedOn: string;
+            /** Format: uuid */
+            productId: string;
+            productName: string;
+            /** @example 500 */
+            quantity: string | null;
+            source: string;
+            /** @enum {string} */
+            unit: "UN" | "KG" | "G" | "L" | "ML" | "CX" | "PCT" | "DZ";
+            /** @example 4.99 */
+            unitPrice: string;
+        };
         RealView: {
             investment: components["schemas"]["Money"] | null;
             missing: components["schemas"]["Money"] | null;
@@ -2657,6 +2694,20 @@ export interface components {
             quantity: string;
             /** Format: uuid */
             supplyId: string;
+        };
+        RecordQuickPriceRequest: {
+            marketRef: string;
+            newProductName?: string | null;
+            /** Format: date */
+            observedOn?: string | null;
+            /** Format: uuid */
+            productId?: string | null;
+            /** @example 500 */
+            quantity?: string | null;
+            /** @enum {string} */
+            unit: "UN" | "KG" | "G" | "L" | "ML" | "CX" | "PCT" | "DZ";
+            /** @example 4.99 */
+            unitPrice: string;
         };
         RecurringRuleView: {
             /** Format: uuid */
@@ -4873,6 +4924,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ListItemView"];
+                };
+            };
+        };
+    };
+    recordQuickPrice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace (family) id */
+                ws: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordQuickPriceRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuickPriceView"];
                 };
             };
         };

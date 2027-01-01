@@ -61,11 +61,12 @@ describe('ventures', () => {
 })
 
 describe('shoppingList', () => {
-  it('shoppingListInvalidatesListCompareAndProducts', () => {
+  it('shoppingListInvalidatesListCompareProductsAndPrices', () => {
     expect(invalidationPrefixes('shopping-list')).toEqual([
       ['markets', 'list'],
       ['markets', 'compare'],
       ['markets', 'products'],
+      ['markets', 'prices'],
     ])
   })
 
@@ -76,6 +77,7 @@ describe('shoppingList', () => {
       marketsKeys.compare('ws1', ['a', 'b']),
       marketsKeys.productsOverview('ws1'),
       marketsKeys.products('ws1', 'leite'),
+      marketsKeys.prices('ws1', 'osm-node-1'),
     ]
     const prefixes = invalidationPrefixes('shopping-list')
     for (const key of keys) {

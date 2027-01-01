@@ -110,6 +110,16 @@ export function saveReceipt(ws: string, body: SaveReceiptBody): Promise<SavedRec
   )
 }
 
+export type QuickPriceBody = Schemas['RecordQuickPriceRequest']
+export type QuickPrice = Schemas['QuickPriceView']
+
+/** Records a standalone quick price without an NFC-e receipt. */
+export function recordQuickPrice(ws: string, body: QuickPriceBody): Promise<QuickPrice> {
+  return unwrap(
+    client.POST('/v1/workspaces/{ws}/markets/prices', { params: { path: { ws } }, body }),
+  )
+}
+
 /** The last price of each product at one market. */
 export async function getMarketPrices(ws: string, ref: string): Promise<MarketPrice[]> {
   const view = await unwrap(
