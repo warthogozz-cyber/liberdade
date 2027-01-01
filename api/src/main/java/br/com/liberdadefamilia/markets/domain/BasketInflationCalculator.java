@@ -33,7 +33,8 @@ public final class BasketInflationCalculator {
     }
 
     /** All recorded prices for one product inside the evaluation window. */
-    public record ProductSample(UUID productId, String productName, ProductUnit productUnit, List<PriceEntry> entries) {}
+    public record ProductSample(
+            UUID productId, String productName, ProductUnit productUnit, List<PriceEntry> entries) {}
 
     /** One recorded unit price and its original unit. */
     public record PriceEntry(LocalDate observedOn, BigDecimal unitPrice, ProductUnit unit) {}
@@ -97,7 +98,8 @@ public final class BasketInflationCalculator {
                 continue;
             }
 
-            BigDecimal highPrecision = DailyPriceMeans.variationPercentHighPrecision(first.meanPrice(), last.meanPrice());
+            BigDecimal highPrecision =
+                    DailyPriceMeans.variationPercentHighPrecision(first.meanPrice(), last.meanPrice());
             if (highPrecision == null) {
                 continue;
             }
@@ -132,7 +134,8 @@ public final class BasketInflationCalculator {
         for (BigDecimal variation : highPrecisionVariations) {
             sum = sum.add(variation);
         }
-        BigDecimal meanVariation = sum.divide(BigDecimal.valueOf(highPrecisionVariations.size()), MathContext.DECIMAL128)
+        BigDecimal meanVariation = sum.divide(
+                        BigDecimal.valueOf(highPrecisionVariations.size()), MathContext.DECIMAL128)
                 .setScale(PERCENT_SCALE, RoundingMode.HALF_EVEN);
 
         return new Result(

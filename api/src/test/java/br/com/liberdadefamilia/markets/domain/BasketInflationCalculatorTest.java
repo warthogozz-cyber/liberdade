@@ -117,14 +117,13 @@ class BasketInflationCalculatorTest {
 
     @Test
     void excludesIncompatibleUnitsFromAggregation() {
-        Result result = BasketInflationCalculator.compute(List.of(
-                sample(
-                        "Banana",
-                        ProductUnit.KG,
-                        List.of(
-                                entry(DAY_0, "2.00", ProductUnit.UN),
-                                entry(DAY_0, "0.0100", ProductUnit.G),
-                                entry(DAY_0.plusDays(40), "12.00", ProductUnit.KG)))));
+        Result result = BasketInflationCalculator.compute(List.of(sample(
+                "Banana",
+                ProductUnit.KG,
+                List.of(
+                        entry(DAY_0, "2.00", ProductUnit.UN),
+                        entry(DAY_0, "0.0100", ProductUnit.G),
+                        entry(DAY_0.plusDays(40), "12.00", ProductUnit.KG)))));
 
         assertThat(result.incompatibleProductCount()).isEqualTo(1);
         assertThat(result.comparableCount()).isEqualTo(1);
@@ -165,13 +164,10 @@ class BasketInflationCalculatorTest {
 
     @Test
     void normalizesGramsAndKilogramsAcrossHistory() {
-        Result result = BasketInflationCalculator.compute(List.of(
-                sample(
-                        "Cafe",
-                        ProductUnit.G,
-                        List.of(
-                                entry(DAY_0, "0.0200", ProductUnit.G),
-                                entry(DAY_0.plusDays(40), "22.00", ProductUnit.KG)))));
+        Result result = BasketInflationCalculator.compute(List.of(sample(
+                "Cafe",
+                ProductUnit.G,
+                List.of(entry(DAY_0, "0.0200", ProductUnit.G), entry(DAY_0.plusDays(40), "22.00", ProductUnit.KG)))));
 
         assertThat(result.comparableCount()).isEqualTo(1);
         ProductResult cafe = result.products().getFirst();
@@ -183,7 +179,8 @@ class BasketInflationCalculatorTest {
 
     @Test
     void handlesZeroFirstMeanAndSingleDayAndEmptySamples() {
-        assertThat(DailyPriceMeans.variationPercentHighPrecision(BigDecimal.ZERO, BigDecimal.TEN)).isNull();
+        assertThat(DailyPriceMeans.variationPercentHighPrecision(BigDecimal.ZERO, BigDecimal.TEN))
+                .isNull();
         assertThat(DailyPriceMeans.variationPercentRounded(
                         List.of(new DailyPriceMeans.DailyPoint(DAY_0, BigDecimal.TEN))))
                 .isNull();

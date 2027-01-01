@@ -55,9 +55,7 @@ class InflationReferenceIT {
         String url = "https://api.bcb.gov.br/dados/serie/bcdata.sgs.13522/dados";
         Instant recent = clock.instant();
         repository.upsertPoints(
-                IndicatorCode.IPCA_12M,
-                List.of(new FetchedPoint(refDate, new BigDecimal("4.567"), url)),
-                recent);
+                IndicatorCode.IPCA_12M, List.of(new FetchedPoint(refDate, new BigDecimal("4.567"), url)), recent);
         repository.markSuccess(IndicatorCode.IPCA_12M, recent);
 
         InflationSnapshot fresh = inflationReference.latestIpca12m().orElseThrow();
