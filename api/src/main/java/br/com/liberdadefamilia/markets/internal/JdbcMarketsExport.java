@@ -3,6 +3,8 @@ package br.com.liberdadefamilia.markets.internal;
 import br.com.liberdadefamilia.markets.ExportedAlias;
 import br.com.liberdadefamilia.markets.ExportedDismissal;
 import br.com.liberdadefamilia.markets.ExportedListItem;
+import br.com.liberdadefamilia.markets.ExportedListTemplate;
+import br.com.liberdadefamilia.markets.ExportedListTemplateItem;
 import br.com.liberdadefamilia.markets.ExportedMarket;
 import br.com.liberdadefamilia.markets.ExportedMarketHome;
 import br.com.liberdadefamilia.markets.ExportedPrice;
@@ -10,8 +12,12 @@ import br.com.liberdadefamilia.markets.ExportedProduct;
 import br.com.liberdadefamilia.markets.ExportedReceipt;
 import br.com.liberdadefamilia.markets.MarketsExport;
 import java.sql.Timestamp;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -148,6 +154,54 @@ class JdbcMarketsExport implements MarketsExport {
                             rs.getTimestamp("created_at").toInstant());
                 })
                 .list();
+    }
+
+    @Override
+    public List<ExportedListTemplate> listTemplates(UUID workspaceId) {
+        record Header(UUID id, String name, Instant createdAt, Instant updatedAt) {}
+        record Item(UUID templateId, ExportedListTemplateItem item) {}
+        List<Header> headers = jdbc.sql("""
+                        select id, name, created_at, updated_at
+                        from shopping_list_templates
+                        where workspace_id = :workspaceId
+                        order by lower(btrim(name)), id""")
+                .param("workspaceId", workspaceId)
+                .query((rs, row) -> new Header(
+                        rs.getObject("id", UUID.class),
+                        rs.getString("name"),
+                        rs.getTimestamp("created_at").toInstant(),
+                        rs.getTimestamp("updated_at").toInstant()))
+                .list();
+        if (headers.isEmpty()) {
+            return List.of();
+        }
+        List<Item> items = jdbc.sql("""
+                        select template_id, product_id, quantity, position
+                        from shopping_list_template_items
+                        where workspace_id = :workspaceId
+                        order by template_id, position, id""")
+                .param("workspaceId", workspaceId)
+                .query((rs, row) -> new Item(
+                        rs.getObject("template_id", UUID.class),
+                        new ExportedListTemplateItem(
+                                rs.getObject("product_id", UUID.class),
+                                rs.getBigDecimal("quantity"),
+                                rs.getInt("position"))))
+                .list();
+        Map<UUID, List<ExportedListTemplateItem>> byTemplate = new LinkedHashMap<>();
+        for (Item item : items) {
+            byTemplate
+                    .computeIfAbsent(item.templateId(), id -> new ArrayList<>())
+                    .add(item.item());
+        }
+        return headers.stream()
+                .map(h -> new ExportedListTemplate(
+                        h.id(),
+                        h.name(),
+                        h.createdAt(),
+                        h.updatedAt(),
+                        List.copyOf(byTemplate.getOrDefault(h.id(), List.of()))))
+                .toList();
     }
 
     @Override

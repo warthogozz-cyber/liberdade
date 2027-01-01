@@ -25,6 +25,9 @@ public interface MarketsExport {
     /** The family's shopping list, in the order the family set. */
     List<ExportedListItem> shoppingList(UUID workspaceId);
 
+    /** The family's reusable shopping list templates, ordered by name. */
+    List<ExportedListTemplate> listTemplates(UUID workspaceId);
+
     /** The pairs of products the family said are not the same, by id. */
     List<ExportedDismissal> joinDismissals(UUID workspaceId);
 
