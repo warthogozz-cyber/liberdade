@@ -5,6 +5,7 @@ import br.com.liberdadefamilia.ventures.domain.CostLine;
 import br.com.liberdadefamilia.ventures.domain.InvestmentOutcome;
 import br.com.liberdadefamilia.ventures.domain.InvestmentScenario;
 import br.com.liberdadefamilia.ventures.domain.InvestmentSimulator;
+import br.com.liberdadefamilia.ventures.domain.PeriodKind;
 import br.com.liberdadefamilia.ventures.domain.Pricing;
 import br.com.liberdadefamilia.ventures.domain.ProductLine;
 import br.com.liberdadefamilia.ventures.domain.VentureCalculator;
@@ -26,6 +27,7 @@ class SimulationService {
      * @throws VentureRejectedException when a value or a list is out of its limits
      */
     FiguresView simulate(WorkspaceMember member, SimulationRequest request) {
+        PeriodKind periodKind = request.periodKind() == null ? PeriodKind.MONTHLY : request.periodKind();
         BigDecimal hourlyRate = request.hourlyRate() == null ? BigDecimal.ZERO : request.hourlyRate();
         BigDecimal cardFeePercent = request.cardFeePercent() == null ? BigDecimal.ZERO : request.cardFeePercent();
         BigDecimal targetMarginPercent = request.targetMarginPercent() == null
@@ -46,7 +48,7 @@ class SimulationService {
                     product.costMode(),
                     product.unitVariableCost(),
                     product.unitPrice(),
-                    product.plannedUnitsMonth(),
+                    product.resolvedPlannedUnits(),
                     product.recipeYield(),
                     product.lossPercent(),
                     product.labourMinutes(),
@@ -63,7 +65,8 @@ class SimulationService {
                         .map(item -> new CostLine(item.amount()))
                         .toList(),
                 resolved,
-                pricing);
+                pricing,
+                periodKind);
         VentureValidation.figuresResult(figures);
         return FiguresView.of(figures, member.baseCurrency());
     }

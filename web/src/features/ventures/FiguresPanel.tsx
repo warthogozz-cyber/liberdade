@@ -39,6 +39,7 @@ export function FiguresPanel({
   const money = (amount: string) => formatMoney(parseCents(amount), currency, intl.locale)
   const names = figures && productNames.length === figures.products.length ? productNames : []
   const breakEvenEdge = figures ? breakEvenText(figures) : undefined
+  const isSeason = figures?.periodKind === 'SEASON'
 
   return (
     <section
@@ -77,6 +78,13 @@ export function FiguresPanel({
                   <Row label={intl.formatMessage({ id: 'ventures.figures.marginPercent' })}>
                     {percentText(product.marginPercent)}
                   </Row>
+                  {isSeason && (
+                    <Row label={intl.formatMessage({ id: 'ventures.figures.investmentPerUnit' })}>
+                      {figures.investmentPerUnit
+                        ? money(figures.investmentPerUnit.amount)
+                        : intl.formatMessage({ id: 'ventures.figures.needsPlannedUnitsSeason' })}
+                    </Row>
+                  )}
                   {product.marginPayingLabour !== null && (
                     <>
                       <Row label={intl.formatMessage({ id: 'ventures.figures.labourPerUnit' })}>
@@ -120,27 +128,45 @@ export function FiguresPanel({
               {breakEvenEdge ??
                 (figures.breakEven.revenue ? money(figures.breakEven.revenue.amount) : '')}
             </Row>
-            <Row label={intl.formatMessage({ id: 'ventures.figures.monthlyProfit' })}>
+            <Row
+              label={intl.formatMessage({
+                id: isSeason ? 'ventures.figures.seasonProfit' : 'ventures.figures.monthlyProfit',
+              })}
+            >
               {money(figures.monthlyProfit.amount)}
             </Row>
             <Row label={intl.formatMessage({ id: 'ventures.figures.payback' })}>
               {paybackText(figures)}
             </Row>
-            <Row label={intl.formatMessage({ id: 'ventures.figures.roi' })}>{roiText(figures)}</Row>
+            <Row
+              label={intl.formatMessage({
+                id: isSeason ? 'ventures.figures.seasonRoi' : 'ventures.figures.roi',
+              })}
+            >
+              {roiText(figures)}
+            </Row>
           </dl>
           {figures.profitPayingLabour !== null && (
             <p className="tabular-nums">
               {intl.formatMessage(
-                { id: 'ventures.figures.profitPayingLabour' },
+                {
+                  id: isSeason
+                    ? 'ventures.figures.profitPayingLabourSeason'
+                    : 'ventures.figures.profitPayingLabour',
+                },
                 { amount: money(figures.profitPayingLabour.amount) },
               )}
             </p>
           )}
           <p className="text-sm text-text-muted">
-            {intl.formatMessage({ id: 'ventures.caption.breakEven' })}
+            {intl.formatMessage({
+              id: isSeason ? 'ventures.caption.breakEvenSeason' : 'ventures.caption.breakEven',
+            })}
           </p>
           <p className="text-sm text-text-muted">
-            {intl.formatMessage({ id: 'ventures.caption.payback' })}
+            {intl.formatMessage({
+              id: isSeason ? 'ventures.caption.paybackSeason' : 'ventures.caption.payback',
+            })}
           </p>
         </>
       )}

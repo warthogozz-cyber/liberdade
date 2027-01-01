@@ -283,6 +283,41 @@ class SimulationIT {
                 .isNull();
     }
 
+    @Test
+    void simulatesSeasonScenarios() {
+        var season = simulate("""
+                {"periodKind":"SEASON",
+                 "initialItems":[{"amount":"260.00"}],
+                 "fixedItems":[{"amount":"120.00"}],
+                 "hourlyRate":"15.00","cardFeePercent":"3.0","targetMarginPercent":"50.0",
+                 "products":[{"unitVariableCost":"11.58","unitPrice":"33.00","plannedUnits":100}]}""");
+
+        assertThat(season).hasStatus(200);
+        assertThat(season).bodyJson().extractingPath("$.periodKind").isEqualTo("SEASON");
+        assertThat(season)
+                .bodyJson()
+                .extractingPath("$.products[0].breakEvenUnits")
+                .isEqualTo(19);
+        assertThat(season).bodyJson().extractingPath("$.monthlyProfit.amount").isEqualTo("1663.00");
+        assertThat(season)
+                .bodyJson()
+                .extractingPath("$.investmentPerUnit.amount")
+                .isEqualTo("2.60");
+        assertThat(season).bodyJson().extractingPath("$.paybackState").isEqualTo("UNITS");
+        assertThat(season).bodyJson().extractingPath("$.paybackUnits").isEqualTo(19);
+
+        var legacy = simulate("""
+                {"initialItems":[{"amount":"800.00"}],
+                 "fixedItems":[{"amount":"270.00"}],
+                 "products":[{"unitVariableCost":"1.80","unitPrice":"4.50","plannedUnitsMonth":300}]}""");
+
+        assertThat(legacy).hasStatus(200);
+        assertThat(legacy).bodyJson().extractingPath("$.periodKind").isEqualTo("MONTHLY");
+        assertThat(legacy).bodyJson().extractingPath("$.monthlyProfit.amount").isEqualTo("540.00");
+        assertThat(legacy).bodyJson().extractingPath("$.investmentPerUnit").isNull();
+        assertThat(legacy).bodyJson().extractingPath("$.paybackUnits").isNull();
+    }
+
     private static String body(String initial, String monthly, int years, String name, String percent) {
         return ("{\"initialAmount\":\"%s\",\"monthlyContribution\":\"%s\",\"years\":%d,"
                         + "\"scenarios\":[{\"name\":\"%s\",\"annualPercent\":\"%s\"}]}")

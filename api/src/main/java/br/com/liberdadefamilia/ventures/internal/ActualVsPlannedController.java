@@ -6,6 +6,8 @@ import static br.com.liberdadefamilia.workspace.Role.VIEWER;
 
 import br.com.liberdadefamilia.ledger.LedgerFigures;
 import br.com.liberdadefamilia.ventures.domain.ActualVsPlanned;
+import br.com.liberdadefamilia.ventures.domain.ActualVsPlannedResult;
+import br.com.liberdadefamilia.ventures.domain.PeriodKind;
 import br.com.liberdadefamilia.ventures.domain.VentureFigures;
 import br.com.liberdadefamilia.workspace.ModuleKey;
 import br.com.liberdadefamilia.workspace.RequiresModule;
@@ -38,7 +40,7 @@ class ActualVsPlannedController {
 
     /**
      * The months, the totals and the real payback of the project, the current month being the one in the family's
-     * time zone.
+     * time zone. Season ventures cut off strictly at {@code seasonEndsOn} (or {@code closedOn}, if earlier).
      *
      * @throws VentureNotFoundException when the family has no such project
      */
@@ -48,13 +50,37 @@ class ActualVsPlannedController {
     ActualVsPlannedView getActualVsPlanned(@PathVariable UUID id, WorkspaceMember member) {
         StoredVenture venture = ventures.find(member.workspaceId(), id).orElseThrow(VentureNotFoundException::new);
         VentureFigures planned = service.figuresOf(venture);
-        var result = ActualVsPlanned.compute(
+        ActualVsPlannedResult result;
+        if (venture.periodKind() == PeriodKind.SEASON
+                && venture.seasonStartsOn() != null
+                && venture.seasonEndsOn() != null) {
+            LocalDate endDate = venture.closedOn() != null && venture.closedOn().isBefore(venture.seasonEndsOn())
+                    ? venture.closedOn()
+                    : venture.seasonEndsOn();
+            result = ActualVsPlanned.computeSeason(
+                    planned,
+                    venture.startedOn(),
+                    venture.closedOn(),
+                    venture.seasonStartsOn(),
+                    venture.seasonEndsOn(),
+                    venture.status(),
+                    ledger.ventureMonthsUntil(member.workspaceId(), id, endDate),
+                    null);
+        } else {
+            result = ActualVsPlanned.compute(
+                    planned,
+                    venture.startedOn(),
+                    venture.closedOn(),
+                    venture.status(),
+                    ledger.ventureMonths(member.workspaceId(), id),
+                    YearMonth.from(LocalDate.ofInstant(clock.instant(), member.timezone())));
+        }
+        return ActualVsPlannedView.of(
+                venture.periodKind(),
+                venture.seasonStartsOn(),
+                venture.seasonEndsOn(),
+                result,
                 planned,
-                venture.startedOn(),
-                venture.closedOn(),
-                venture.status(),
-                ledger.ventureMonths(member.workspaceId(), id),
-                YearMonth.from(LocalDate.ofInstant(clock.instant(), member.timezone())));
-        return ActualVsPlannedView.of(result, planned, Currency.getInstance(venture.currency()));
+                Currency.getInstance(venture.currency()));
     }
 }

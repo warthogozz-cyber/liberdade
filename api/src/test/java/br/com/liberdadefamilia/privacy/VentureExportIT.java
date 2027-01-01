@@ -76,34 +76,65 @@ class VentureExportIT {
         Map<String, byte[]> files = unzip(exportFamily(ana, ws));
         String json = text(files.get("dados.json"));
 
-        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(12);
+        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(13);
         assertThat(JsonPath.<List<String>>read(json, "$.ventures[*].id"))
                 .containsExactly(doces.toString(), loja.toString());
         assertThat(JsonPath.<String>read(json, "$.ventures[0].name")).isEqualTo("Doces");
         assertThat(JsonPath.<String>read(json, "$.ventures[0].status")).isEqualTo("ACTIVE");
+        assertThat(JsonPath.<String>read(json, "$.ventures[0].periodKind")).isEqualTo("MONTHLY");
         assertThat(JsonPath.<String>read(json, "$.ventures[0].templateKey")).isEqualTo("food-sweets");
         assertThat(JsonPath.<String>read(json, "$.ventures[1].closedOn")).isEqualTo("2026-06-30");
         assertThat(JsonPath.<List<String>>read(json, "$.ventures[0].items[*].name"))
                 .containsExactly("Batedeira", "Gas", "Panelas");
         assertThat(JsonPath.<String>read(json, "$.ventures[0].products[0].unitPrice.amount"))
                 .isEqualTo("5.00");
+        assertThat(JsonPath.<Integer>read(json, "$.ventures[0].products[0].plannedUnits"))
+                .isEqualTo(300);
         assertThat(JsonPath.<List<String>>read(json, "$.ventures[0].steps[*].title"))
                 .containsExactly("Testar a receita", "Abrir o perfil");
         assertThat(JsonPath.<Object>read(json, "$.ventures[0].steps[1].doneAt")).isNull();
 
-        assertThat(firstLine(files.get("projetos.csv"))).endsWith("nome;tipo;situacao;inicio;encerramento;moeda");
+        assertThat(firstLine(files.get("projetos.csv")))
+                .endsWith("nome;tipo;situacao;inicio;encerramento;moeda;periodo;temporada_inicio;temporada_fim");
         assertThat(text(files.get("projetos.csv")))
-                .contains("Doces;Culinária;Ativo;2026-10-01;;BRL")
-                .contains("Loja;Revenda;Encerrado;2026-01-10;2026-06-30;BRL");
+                .contains("Doces;Culinária;Ativo;2026-10-01;;BRL;Mensal;;")
+                .contains("Loja;Revenda;Encerrado;2026-01-10;2026-06-30;BRL;Mensal;;");
         assertThat(firstLine(files.get("projetos_itens.csv"))).endsWith("projeto;tipo;nome;valor;moeda");
-        assertThat(text(files.get("projetos_itens.csv"))).contains("Doces;").contains("350,50;BRL");
+        assertThat(text(files.get("projetos_itens.csv")))
+                .contains("Doces;Fixo mensal;Gas;")
+                .contains("350,50;BRL");
         assertThat(firstLine(files.get("projetos_produtos.csv")))
-                .endsWith("projeto;nome;custo_unitario;preco;venda_prevista_mes;moeda");
+                .endsWith("projeto;nome;custo_unitario;preco;venda_prevista;moeda");
         assertThat(text(files.get("projetos_produtos.csv"))).contains("Brigadeiro;1,80;5,00;300;BRL");
         assertThat(firstLine(files.get("projetos_passos.csv"))).endsWith("projeto;posicao;passo;feito_em");
         assertThat(text(files.get("projetos_passos.csv")))
                 .contains("Doces;1;Testar a receita;")
                 .contains("Doces;2;Abrir o perfil;");
+    }
+
+    @Test
+    void exportCarriesSeasonVenture() {
+        UUID natal = venture("Natal", "FOOD", "PLANNING", null, null, "food-christmas", anaMember);
+        jdbc.sql("""
+                        update ventures
+                        set period_kind = 'SEASON', season_starts_on = date '2026-11-01',
+                            season_ends_on = date '2026-12-24'
+                        where id = :v""").param("v", natal).update();
+        item(natal, "FIXED_MONTHLY", "Divulgação", "60.00", 0);
+        product(natal, "Chocotone 250 g", "11.58", "33.00", 100, 0);
+
+        Map<String, byte[]> files = unzip(exportFamily(ana, ws));
+        String json = text(files.get("dados.json"));
+
+        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(13);
+        assertThat(JsonPath.<String>read(json, "$.ventures[0].periodKind")).isEqualTo("SEASON");
+        assertThat(JsonPath.<String>read(json, "$.ventures[0].seasonStartsOn")).isEqualTo("2026-11-01");
+        assertThat(JsonPath.<String>read(json, "$.ventures[0].seasonEndsOn")).isEqualTo("2026-12-24");
+        assertThat(JsonPath.<Integer>read(json, "$.ventures[0].products[0].plannedUnits"))
+                .isEqualTo(100);
+        assertThat(text(files.get("projetos.csv")))
+                .contains("Natal;Culinária;Planejando;;;BRL;Temporada;2026-11-01;2026-12-24");
+        assertThat(text(files.get("projetos_itens.csv"))).contains("Natal;Fixo da temporada;Divulgação;60,00;BRL");
     }
 
     @Test
@@ -114,7 +145,7 @@ class VentureExportIT {
 
         String json = text(unzip(exportMine(bia)).get("dados.json"));
 
-        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(12);
+        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(13);
         assertThat(JsonPath.<List<String>>read(json, "$.ventures[*].id")).containsExactly(biasVenture.toString());
         assertThat(JsonPath.<String>read(json, "$.ventures[0].familyName")).isNotEmpty();
         assertThat(JsonPath.<String>read(json, "$.ventures[0].items[0].name")).isEqualTo("Contas");
@@ -146,7 +177,7 @@ class VentureExportIT {
 
         Map<String, byte[]> familyFiles = unzip(exportFamily(ana, ws));
         String family = text(familyFiles.get("dados.json"));
-        assertThat(JsonPath.<Integer>read(family, "$.formatVersion")).isEqualTo(12);
+        assertThat(JsonPath.<Integer>read(family, "$.formatVersion")).isEqualTo(13);
         assertThat(JsonPath.<List<String>>read(family, "$.transactions[?(@.id=='" + marked + "')].ventureId"))
                 .containsExactly(doces.toString());
         assertThat(JsonPath.<List<Object>>read(family, "$.transactions[?(@.id=='" + plain + "')].ventureId"))
@@ -219,7 +250,7 @@ class VentureExportIT {
                         insert into venture_recipe_lines
                             (workspace_id, venture_id, product_id, supply_id, quantity, per, position)
                         values (:ws, :v, :p, :s, 250, 'BATCH', 0),
-                               (:ws, :v, :p, :t, 1, 'UNIT', 1)""")
+                                (:ws, :v, :p, :t, 1, 'UNIT', 1)""")
                 .param("ws", ws)
                 .param("v", doces)
                 .param("p", chocotone)
@@ -230,7 +261,7 @@ class VentureExportIT {
         Map<String, byte[]> files = unzip(exportFamily(ana, ws));
         String json = text(files.get("dados.json"));
 
-        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(12);
+        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(13);
         assertThat(JsonPath.<String>read(json, "$.ventures[0].hourlyRate.amount"))
                 .isEqualTo("15.00");
         assertThat(JsonPath.<Number>read(json, "$.ventures[0].cardFeePercent").doubleValue())

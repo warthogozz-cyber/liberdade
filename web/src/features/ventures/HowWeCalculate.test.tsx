@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { prdExampleVenture, recipeVenture } from '@/mocks/data'
+import { christmasSeasonVenture, prdExampleVenture, recipeVenture } from '@/mocks/data'
 import { renderWithProviders } from '@/shared/testing'
 import { HowWeCalculate } from './HowWeCalculate'
 
@@ -87,5 +87,15 @@ describe('HowWeCalculate', () => {
     expect(screen.getByText(/mão de obra/i)).toBeVisible()
     expect(screen.getByText(/taxa do cartão.*custo à parte/i)).toBeVisible()
     expect(screen.getByText(/despesa da maquininha marcada neste projeto/i)).toBeVisible()
+  })
+
+  it('howWeCalculateExplainsSeasonMath', () => {
+    renderWithProviders(<HowWeCalculate venture={christmasSeasonVenture()} />)
+    open()
+
+    expect(screen.getByText(/\(R\$\s260,00 \+ R\$\s120,00\) ÷ R\$\s20,43/)).toBeVisible()
+    expect(screen.getByText(/Sobra da temporada:/)).toBeVisible()
+    expect(screen.getByText(/Investimento por unidade:/)).toBeVisible()
+    expect(screen.getByText(/Retorno na temporada:/)).toBeVisible()
   })
 })

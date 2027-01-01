@@ -19,7 +19,10 @@ public record VentureFigures(
         @Nullable Long paybackMonths,
         PaybackState paybackState,
         BreakEven breakEven,
-        List<ProductFigures> products) {
+        List<ProductFigures> products,
+        PeriodKind periodKind,
+        @Nullable BigDecimal investmentPerUnit,
+        @Nullable Long paybackUnits) {
 
     public VentureFigures {
         products = List.copyOf(products);

@@ -3,6 +3,7 @@ package br.com.liberdadefamilia.ventures.internal;
 import br.com.liberdadefamilia.shared.Money;
 import br.com.liberdadefamilia.ventures.domain.BreakEven;
 import br.com.liberdadefamilia.ventures.domain.PaybackState;
+import br.com.liberdadefamilia.ventures.domain.PeriodKind;
 import br.com.liberdadefamilia.ventures.domain.ProductFigures;
 import br.com.liberdadefamilia.ventures.domain.RoiState;
 import br.com.liberdadefamilia.ventures.domain.VentureFigures;
@@ -18,6 +19,7 @@ import org.jspecify.annotations.Nullable;
  * and no number where the state says there is none.
  */
 record FiguresView(
+        PeriodKind periodKind,
         Money initialInvestment,
         Money fixedMonthly,
         Money plannedRevenue,
@@ -37,6 +39,12 @@ record FiguresView(
         @Nullable @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
         Long paybackMonths,
 
+        @Nullable @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+        Long paybackUnits,
+
+        @Nullable @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+        Money investmentPerUnit,
+
         PaybackState paybackState,
         BreakEvenView breakEven,
         List<ProductFiguresView> products) {
@@ -44,6 +52,7 @@ record FiguresView(
     static FiguresView of(VentureFigures figures, Currency currency) {
         BreakEven breakEven = figures.breakEven();
         return new FiguresView(
+                figures.periodKind(),
                 money(figures.initialInvestment(), currency),
                 money(figures.fixedMonthly(), currency),
                 money(figures.plannedRevenue(), currency),
@@ -55,6 +64,8 @@ record FiguresView(
                 text(figures.roi12mPercent()),
                 figures.roiState(),
                 figures.paybackMonths(),
+                figures.paybackUnits(),
+                figures.investmentPerUnit() == null ? null : money(figures.investmentPerUnit(), currency),
                 figures.paybackState(),
                 new BreakEvenView(
                         breakEven.state(),

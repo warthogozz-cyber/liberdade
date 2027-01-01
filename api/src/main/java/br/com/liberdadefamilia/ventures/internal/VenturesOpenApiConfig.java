@@ -26,6 +26,7 @@ class VenturesOpenApiConfig {
             new NullableRef("RealView", "investment"),
             new NullableRef("RealView", "missing"),
             new NullableRef("FiguresView", "profitPayingLabour"),
+            new NullableRef("FiguresView", "investmentPerUnit"),
             new NullableRef("ProductFiguresView", "marginPayingLabour"),
             new NullableRef("ProductFiguresView", "suggestedPrice"));
 

@@ -1,5 +1,6 @@
 package br.com.liberdadefamilia.ventures.internal;
 
+import br.com.liberdadefamilia.ventures.domain.PeriodKind;
 import br.com.liberdadefamilia.ventures.domain.RecipePer;
 import br.com.liberdadefamilia.ventures.domain.VentureStatus;
 import br.com.liberdadefamilia.ventures.domain.VentureType;
@@ -34,7 +35,8 @@ class VentureRepository {
     static final String INITIAL = "INITIAL";
     static final String FIXED_MONTHLY = "FIXED_MONTHLY";
 
-    private static final String COLUMNS = "id, name, type, template_key, status, started_on, closed_on, currency, "
+    private static final String COLUMNS = "id, name, type, template_key, status, started_on, closed_on, "
+            + "period_kind, season_starts_on, season_ends_on, currency, "
             + "hourly_rate, card_fee_percent, target_margin_percent, version";
 
     private final JdbcClient jdbc;
@@ -67,17 +69,32 @@ class VentureRepository {
             String name,
             VentureType type,
             @Nullable String templateKey,
+            PeriodKind periodKind,
+            @Nullable LocalDate seasonStartsOn,
+            @Nullable LocalDate seasonEndsOn,
             String currency,
+            BigDecimal hourlyRate,
+            BigDecimal cardFeePercent,
+            BigDecimal targetMarginPercent,
             UUID createdBy) {
         return jdbc.sql("""
-                        insert into ventures (workspace_id, name, type, template_key, currency, created_by)
-                        values (:workspaceId, :name, :type, :templateKey, :currency, :createdBy)
+                        insert into ventures
+                            (workspace_id, name, type, template_key, period_kind, season_starts_on, season_ends_on,
+                             currency, hourly_rate, card_fee_percent, target_margin_percent, created_by)
+                        values (:workspaceId, :name, :type, :templateKey, :periodKind, :seasonStartsOn, :seasonEndsOn,
+                                :currency, :hourlyRate, :cardFeePercent, :targetMarginPercent, :createdBy)
                         returning id""")
                 .param("workspaceId", workspaceId)
                 .param("name", name)
                 .param("type", type.name())
                 .param("templateKey", templateKey)
+                .param("periodKind", periodKind.name())
+                .param("seasonStartsOn", seasonStartsOn, Types.DATE)
+                .param("seasonEndsOn", seasonEndsOn, Types.DATE)
                 .param("currency", currency)
+                .param("hourlyRate", hourlyRate)
+                .param("cardFeePercent", cardFeePercent)
+                .param("targetMarginPercent", targetMarginPercent)
                 .param("createdBy", createdBy)
                 .query(UUID.class)
                 .single();
@@ -505,6 +522,9 @@ class VentureRepository {
             String name,
             VentureType type,
             @Nullable LocalDate startedOn,
+            PeriodKind periodKind,
+            @Nullable LocalDate seasonStartsOn,
+            @Nullable LocalDate seasonEndsOn,
             BigDecimal hourlyRate,
             BigDecimal cardFeePercent,
             BigDecimal targetMarginPercent,
@@ -513,6 +533,8 @@ class VentureRepository {
         return jdbc.sql("""
                         update ventures
                         set name = :name, type = :type, started_on = :startedOn,
+                            period_kind = :periodKind, season_starts_on = :seasonStartsOn,
+                            season_ends_on = :seasonEndsOn,
                             hourly_rate = :hourlyRate, card_fee_percent = :cardFeePercent,
                             target_margin_percent = :targetMarginPercent,
                             updated_at = :at, version = version + 1
@@ -522,6 +544,9 @@ class VentureRepository {
                         .param("name", name)
                         .param("type", type.name())
                         .param("startedOn", startedOn)
+                        .param("periodKind", periodKind.name())
+                        .param("seasonStartsOn", seasonStartsOn, Types.DATE)
+                        .param("seasonEndsOn", seasonEndsOn, Types.DATE)
                         .param("hourlyRate", hourlyRate)
                         .param("cardFeePercent", cardFeePercent)
                         .param("targetMarginPercent", targetMarginPercent)
@@ -585,6 +610,9 @@ class VentureRepository {
                     VentureStatus.valueOf(rs.getString("status")),
                     rs.getObject("started_on", LocalDate.class),
                     rs.getObject("closed_on", LocalDate.class),
+                    PeriodKind.valueOf(rs.getString("period_kind")),
+                    rs.getObject("season_starts_on", LocalDate.class),
+                    rs.getObject("season_ends_on", LocalDate.class),
                     rs.getString("currency"),
                     rs.getBigDecimal("hourly_rate"),
                     rs.getBigDecimal("card_fee_percent"),
@@ -687,6 +715,9 @@ class VentureRepository {
                         h.status(),
                         h.startedOn(),
                         h.closedOn(),
+                        h.periodKind(),
+                        h.seasonStartsOn(),
+                        h.seasonEndsOn(),
                         h.currency(),
                         h.hourlyRate(),
                         h.cardFeePercent(),
@@ -717,6 +748,9 @@ class VentureRepository {
             VentureStatus status,
             @Nullable LocalDate startedOn,
             @Nullable LocalDate closedOn,
+            PeriodKind periodKind,
+            @Nullable LocalDate seasonStartsOn,
+            @Nullable LocalDate seasonEndsOn,
             String currency,
             BigDecimal hourlyRate,
             BigDecimal cardFeePercent,

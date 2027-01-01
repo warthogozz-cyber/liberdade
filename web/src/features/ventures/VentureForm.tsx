@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router'
 import { ApiError, type MeWorkspace } from '@/shared/api'
 import {
   useUpdateVenture,
+  type PeriodKind,
   type UpdateVentureRequest,
   type VentureType,
   type VentureView,
@@ -17,6 +18,7 @@ import { FiguresPanel } from './FiguresPanel'
 import { venturesMessages } from './messages.pt-BR'
 import { PricingSection } from './PricingSection'
 import { RecipeEditor } from './RecipeEditor'
+import { SeasonScenariosPanel } from './SeasonScenariosPanel'
 import { SuppliesSection } from './SuppliesSection'
 import { parsePercent1, parseQuantity } from './supplyUnits'
 import {
@@ -40,6 +42,8 @@ registerMessages(venturesMessages)
 const MAX_NAME_LENGTH = 40
 const MAX_ITEMS = 20
 const MAX_PRODUCTS = 10
+const MAX_SEASON_DAYS = 366
+const PERIODS: readonly PeriodKind[] = ['MONTHLY', 'SEASON']
 const TYPES: readonly VentureType[] = [
   'FOOD',
   'DIGITAL_PRODUCT',
@@ -68,6 +72,12 @@ const decimalInput = (value: string) => {
 
 const percentInput = (value: string) => decimalInput(value) || '0'
 
+function daysBetweenIso(start: string, end: string): number {
+  const startMs = Date.parse(`${start}T00:00:00Z`)
+  const endMs = Date.parse(`${end}T00:00:00Z`)
+  return Math.round((endMs - startMs) / 86_400_000)
+}
+
 function draftFrom(venture: VentureView): VentureDraft {
   const cost = (item: VentureView['initialItems'][number]): DraftCost => ({
     key: item.id,
@@ -80,6 +90,9 @@ function draftFrom(venture: VentureView): VentureDraft {
     name: venture.name,
     type: venture.type,
     startedOn: venture.startedOn,
+    periodKind: venture.periodKind,
+    seasonStartsOn: venture.seasonStartsOn ?? '',
+    seasonEndsOn: venture.seasonEndsOn ?? '',
     hourlyRate: money(venture.hourlyRate.amount),
     cardFeePercent: percentInput(venture.cardFeePercent),
     targetMarginPercent: percentInput(venture.targetMarginPercent),
@@ -100,7 +113,7 @@ function draftFrom(venture: VentureView): VentureDraft {
       name: item.name,
       unitPrice: money(item.unitPrice.amount),
       unitVariableCost: money(item.unitVariableCost.amount),
-      plannedUnits: String(item.plannedUnitsMonth),
+      plannedUnits: String(item.plannedUnits),
       isExample: item.isExample,
       costMode: item.costMode,
       recipeYield: item.recipeYield === null ? '' : String(item.recipeYield),
@@ -333,6 +346,17 @@ export function VentureForm({ workspace, venture, onReload }: VentureFormProps) 
       return cents === undefined ? amountText : cents === 0n ? positiveText : undefined
     }
     if (badName(draft.name)) found[idOf('name')] = nameText
+    if (draft.periodKind === 'SEASON') {
+      if (!draft.seasonStartsOn || !draft.seasonEndsOn) {
+        const msg = intl.formatMessage({ id: 'ventures.form.errorSeasonDates' })
+        if (!draft.seasonStartsOn) found[idOf('seasonStartsOn')] = msg
+        if (!draft.seasonEndsOn) found[idOf('seasonEndsOn')] = msg
+      } else if (draft.seasonEndsOn < draft.seasonStartsOn) {
+        found[idOf('seasonEndsOn')] = intl.formatMessage({ id: 'ventures.form.errorSeasonOrder' })
+      } else if (daysBetweenIso(draft.seasonStartsOn, draft.seasonEndsOn) > MAX_SEASON_DAYS) {
+        found[idOf('seasonEndsOn')] = intl.formatMessage({ id: 'ventures.form.errorSeasonSpan' })
+      }
+    }
     if (parseAmount(draft.hourlyRate) === undefined) {
       found[idOf('pricing', 'hourlyRate')] = intl.formatMessage({
         id: 'ventures.form.errorHourlyRate',
@@ -436,6 +460,9 @@ export function VentureForm({ workspace, venture, onReload }: VentureFormProps) 
       version,
       name: draft.name.trim(),
       type: draft.type,
+      periodKind: draft.periodKind,
+      seasonStartsOn: draft.periodKind === 'SEASON' ? draft.seasonStartsOn || null : null,
+      seasonEndsOn: draft.periodKind === 'SEASON' ? draft.seasonEndsOn || null : null,
       ...(draft.startedOn ? { startedOn: draft.startedOn } : {}),
       hourlyRate: centsToApi(parseAmount(draft.hourlyRate) ?? 0n),
       cardFeePercent: parsePercent1(draft.cardFeePercent, 20) ?? '0.0',
@@ -449,7 +476,8 @@ export function VentureForm({ workspace, venture, onReload }: VentureFormProps) 
         unitPrice: centsToApi(parseAmount(row.unitPrice) ?? 0n),
         unitVariableCost:
           row.costMode === 'MANUAL' ? centsToApi(parseAmount(row.unitVariableCost) ?? 0n) : null,
-        plannedUnitsMonth: parseUnits(row.plannedUnits) ?? 0,
+        plannedUnits: parseUnits(row.plannedUnits) ?? 0,
+        plannedUnitsMonth: undefined as unknown as null,
         costMode: row.costMode,
         recipeYield:
           row.costMode === 'RECIPE' ? (parseWhole(row.recipeYield, 1, MAX_YIELD) ?? null) : null,
@@ -630,6 +658,81 @@ export function VentureForm({ workspace, venture, onReload }: VentureFormProps) 
               ))}
             </select>
           </div>
+          <div className="flex flex-col gap-1">
+            <label htmlFor={idOf('periodKind')} className="font-medium">
+              {intl.formatMessage({ id: 'ventures.form.period' })}
+            </label>
+            <select
+              id={idOf('periodKind')}
+              value={draft.periodKind}
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  periodKind: event.target.value as PeriodKind,
+                }))
+              }
+              className={field}
+              style={clearOfPanel}
+            >
+              {PERIODS.map((each) => (
+                <option key={each} value={each}>
+                  {intl.formatMessage({ id: `ventures.period.${each}` })}
+                </option>
+              ))}
+            </select>
+          </div>
+          {draft.periodKind === 'SEASON' && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="flex flex-col gap-1">
+                <label htmlFor={idOf('seasonStartsOn')} className="font-medium">
+                  {intl.formatMessage({ id: 'ventures.form.seasonStartsOn' })}
+                </label>
+                <input
+                  id={idOf('seasonStartsOn')}
+                  type="date"
+                  value={draft.seasonStartsOn}
+                  aria-invalid={errors[idOf('seasonStartsOn')] !== undefined}
+                  aria-describedby={
+                    errors[idOf('seasonStartsOn')] ? `${idOf('seasonStartsOn')}-error` : undefined
+                  }
+                  onChange={(event) =>
+                    setDraft((current) => ({ ...current, seasonStartsOn: event.target.value }))
+                  }
+                  className={field}
+                  style={clearOfPanel}
+                />
+                {errors[idOf('seasonStartsOn')] && (
+                  <p id={`${idOf('seasonStartsOn')}-error`} className="text-sm">
+                    {errors[idOf('seasonStartsOn')]}
+                  </p>
+                )}
+              </div>
+              <div className="flex flex-col gap-1">
+                <label htmlFor={idOf('seasonEndsOn')} className="font-medium">
+                  {intl.formatMessage({ id: 'ventures.form.seasonEndsOn' })}
+                </label>
+                <input
+                  id={idOf('seasonEndsOn')}
+                  type="date"
+                  value={draft.seasonEndsOn}
+                  aria-invalid={errors[idOf('seasonEndsOn')] !== undefined}
+                  aria-describedby={
+                    errors[idOf('seasonEndsOn')] ? `${idOf('seasonEndsOn')}-error` : undefined
+                  }
+                  onChange={(event) =>
+                    setDraft((current) => ({ ...current, seasonEndsOn: event.target.value }))
+                  }
+                  className={field}
+                  style={clearOfPanel}
+                />
+                {errors[idOf('seasonEndsOn')] && (
+                  <p id={`${idOf('seasonEndsOn')}-error`} className="text-sm">
+                    {errors[idOf('seasonEndsOn')]}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
           {venture.status !== 'PLANNING' && (
             <div className="flex flex-col gap-1">
               <label htmlFor={idOf('startedOn')} className="font-medium">
@@ -674,7 +777,9 @@ export function VentureForm({ workspace, venture, onReload }: VentureFormProps) 
           )}
           {costSection(
             'fixedItems',
-            'ventures.form.fixedItems',
+            draft.periodKind === 'SEASON'
+              ? 'ventures.form.fixedItemsSeason'
+              : 'ventures.form.fixedItems',
             'ventures.form.fixedItem',
             'ventures.form.addFixed',
           )}
@@ -726,7 +831,12 @@ export function VentureForm({ workspace, venture, onReload }: VentureFormProps) 
                   />
                   {Text({
                     id: idOf('products', row.key, 'units'),
-                    label: intl.formatMessage({ id: 'ventures.form.productUnits' }),
+                    label: intl.formatMessage({
+                      id:
+                        draft.periodKind === 'SEASON'
+                          ? 'ventures.form.productUnitsSeason'
+                          : 'ventures.form.productUnits',
+                    }),
                     value: row.plannedUnits,
                     numeric: true,
                     onChange: (value) => editProduct(row.key, { plannedUnits: value }),
@@ -766,7 +876,7 @@ export function VentureForm({ workspace, venture, onReload }: VentureFormProps) 
             panel itself does: the keyboard can scroll it (WCAG 2.1.1). */}
         <div
           tabIndex={0}
-          className="fixed inset-x-0 bottom-0 z-30 max-h-[45vh] overflow-y-auto bg-surface p-3 shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:sticky lg:top-4 lg:max-h-none lg:bg-transparent lg:p-0 lg:shadow-none"
+          className="fixed inset-x-0 bottom-0 z-30 flex max-h-[45vh] flex-col gap-3 overflow-y-auto bg-surface p-3 shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:sticky lg:top-4 lg:max-h-none lg:bg-transparent lg:p-0 lg:shadow-none"
         >
           <FiguresPanel
             {...(simulation.figures ? { figures: simulation.figures } : {})}
@@ -776,6 +886,13 @@ export function VentureForm({ workspace, venture, onReload }: VentureFormProps) 
             error={simulation.error}
             productNames={draft.products.map((row) => row.name)}
           />
+          {draft.periodKind === 'SEASON' && (
+            <SeasonScenariosPanel
+              workspaceId={workspace.id}
+              draft={draft}
+              currency={workspace.currency}
+            />
+          )}
         </div>
       </div>
       <ConfirmDialog

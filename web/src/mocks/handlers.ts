@@ -10,6 +10,8 @@ import { centsToApi, MAX_CENTS, parseCents } from '@/shared/money'
 import type { components } from '@/shared/api/schema'
 import {
   createFamily,
+  christmasSeasonFigures,
+  christmasSeasonVenture,
   foodSweetsVenture,
   prdExampleFigures,
   recipeExampleFigures,
@@ -1040,12 +1042,14 @@ function ventureSummary(view: Schemas['VentureView']): Schemas['VentureSummary']
     status: view.status,
     startedOn: view.startedOn,
     closedOn: view.closedOn,
+    periodKind: view.periodKind,
     version: view.version,
     hasExamples: [...view.initialItems, ...view.fixedItems, ...view.products].some(
       (each) => each.isExample,
     ),
     monthlyProfit: view.figures.monthlyProfit,
     paybackMonths: view.figures.paybackMonths,
+    paybackUnits: view.figures.paybackUnits,
     paybackState: view.figures.paybackState,
   }
 }
@@ -2038,6 +2042,15 @@ function ventureHandlers() {
         if (workspace instanceof Response) return workspace
         const body = (await readJson(request)) as Partial<Schemas['SimulationRequest']> | undefined
         if (!body || typeof body !== 'object') return malformed()
+        if (body.periodKind === 'SEASON') {
+          const totalUnits = Array.isArray(body.products)
+            ? body.products.reduce(
+                (sum, product) => sum + (product?.plannedUnits ?? product?.plannedUnitsMonth ?? 0),
+                0,
+              )
+            : 0
+          return HttpResponse.json(christmasSeasonFigures(totalUnits))
+        }
         const hasRecipe = Array.isArray(body.products)
           ? body.products.some((product) => product?.costMode === 'RECIPE')
           : false
@@ -2091,14 +2104,20 @@ function ventureHandlers() {
       const name = typeof body.name === 'string' ? body.name.trim() : ''
       if (!name || name.length > 40) return budgetInvalid()
       if (ventureLimitReachedNow(workspace.id)) return ventureLimitReached()
-      const venture = foodSweetsVenture({
-        id: crypto.randomUUID(),
-        name,
-        type: body.type ?? 'OTHER',
-        templateKey: body.templateKey ?? null,
-        status: 'PLANNING',
-        startedOn: null,
-      })
+      const venture =
+        body.templateKey === 'food-christmas'
+          ? christmasSeasonVenture({ id: crypto.randomUUID(), name })
+          : foodSweetsVenture({
+              id: crypto.randomUUID(),
+              name,
+              type: body.type ?? 'OTHER',
+              templateKey: body.templateKey ?? null,
+              periodKind: body.periodKind ?? 'MONTHLY',
+              seasonStartsOn: body.periodKind === 'SEASON' ? (body.seasonStartsOn ?? null) : null,
+              seasonEndsOn: body.periodKind === 'SEASON' ? (body.seasonEndsOn ?? null) : null,
+              status: 'PLANNING',
+              startedOn: null,
+            })
       owned(workspace.id).push(venture)
       return HttpResponse.json(venture, { status: 201 })
     }),
@@ -2112,13 +2131,17 @@ function ventureHandlers() {
         if (!venture) return ventureNotFound()
         const brl = (amount: string) => ({ amount, currency: 'BRL' })
         const view: Schemas['ActualVsPlannedView'] = {
+          periodKind: venture.periodKind,
+          seasonStartsOn: venture.seasonStartsOn,
+          seasonEndsOn: venture.seasonEndsOn,
           currency: 'BRL',
           planned: {
             initialInvestment: venture.figures.initialInvestment,
             paybackMonths: venture.figures.paybackMonths,
+            paybackUnits: venture.figures.paybackUnits,
             paybackState: venture.figures.paybackState,
           },
-          real: { state: 'NO_DATA', months: null, investment: null, missing: null },
+          real: { state: 'NO_DATA', months: null, units: null, investment: null, missing: null },
           months: [
             {
               month: new Date().toISOString().slice(0, 7),
@@ -2176,6 +2199,10 @@ function ventureHandlers() {
         }
         venture.name = name
         if (body.type) venture.type = body.type
+        venture.periodKind = body.periodKind ?? 'MONTHLY'
+        venture.seasonStartsOn =
+          venture.periodKind === 'SEASON' ? (body.seasonStartsOn ?? null) : null
+        venture.seasonEndsOn = venture.periodKind === 'SEASON' ? (body.seasonEndsOn ?? null) : null
         venture.startedOn = body.startedOn ?? null
         if (body.hourlyRate != null) {
           venture.hourlyRate = { amount: body.hourlyRate, currency: venture.currency }
@@ -2205,7 +2232,7 @@ function ventureHandlers() {
               amount: product.unitVariableCost ?? '0.00',
               currency: venture.currency,
             },
-            plannedUnitsMonth: product.plannedUnitsMonth,
+            plannedUnits: product.plannedUnits ?? product.plannedUnitsMonth ?? 0,
             isExample: false,
             costMode: product.costMode ?? 'MANUAL',
             recipeYield: product.recipeYield ?? null,

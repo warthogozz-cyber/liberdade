@@ -104,4 +104,42 @@ describe('MonthsTable', () => {
 
     expect(screen.getByText('igual ao previsto')).toBeVisible()
   })
+
+  it('actualVsPlannedSeasonShowsSingleTotalAndEmptyMonthlyPlan', () => {
+    const seasonMonths: ActualVsPlanned['months'] = [
+      {
+        month: '2026-12',
+        income: brl('1320.00'),
+        expense: brl('0.00'),
+        result: brl('1320.00'),
+        plannedIncome: null,
+        plannedCost: null,
+        plannedResult: null,
+        comparison: null,
+        difference: null,
+      },
+    ]
+    const seasonTotals: ActualVsPlanned['totals'] = {
+      income: brl('1320.00'),
+      expense: brl('260.00'),
+      result: brl('1060.00'),
+      plannedIncome: brl('3300.00'),
+      plannedCost: brl('1637.00'),
+      plannedResult: brl('1663.00'),
+      comparison: 'BELOW',
+      difference: brl('603.00'),
+    }
+
+    renderWithProviders(
+      <MonthsTable periodKind="SEASON" months={seasonMonths} totals={seasonTotals} />,
+    )
+
+    const monthRow = screen.getByRole('rowheader', { name: 'dez/2026' }).closest('tr')
+    expect(within(monthRow as HTMLElement).getAllByText('—')).toHaveLength(2)
+    const totalRow = screen.getByRole('rowheader', { name: 'Total da temporada' }).closest('tr')
+    expect(within(totalRow as HTMLElement).getByText(/R\$\s1\.663,00/)).toBeVisible()
+    expect(
+      within(totalRow as HTMLElement).getByText(/R\$\s603,00 abaixo do previsto/),
+    ).toBeVisible()
+  })
 })

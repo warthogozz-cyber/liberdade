@@ -30,7 +30,10 @@ final class ActualVsPlannedSupport {
                 null,
                 PaybackState.NEVER,
                 new BreakEven(BreakEvenState.NO_PRODUCTS, null, null),
-                List.of());
+                List.of(),
+                PeriodKind.MONTHLY,
+                null,
+                null);
     }
 
     static VentureMonth month(String yearMonth, String income, String expense) {

@@ -4,6 +4,7 @@ import {
   simulateVenture,
   venturesKeys,
   type CostMode,
+  type PeriodKind,
   type RecipeLineInput,
   type RecipePer,
   type SimulationRequest,
@@ -19,7 +20,7 @@ import { parsePercent1, parseQuantity } from './supplyUnits'
 
 /** How long the draft must stay still before the figures are asked for. */
 export const SIMULATION_DELAY_MS = 400
-/** Planned sales go from 0 to a million a month (Global Constraints). */
+/** Planned sales go from 0 to a million (Global Constraints). */
 export const MAX_PLANNED_UNITS = 1_000_000
 export const MAX_SUPPLIES = 60
 export const MAX_RECIPE_LINES = 30
@@ -75,6 +76,9 @@ export interface VentureDraft {
   name: string
   type: VentureType
   startedOn: string | null
+  periodKind: PeriodKind
+  seasonStartsOn: string
+  seasonEndsOn: string
   hourlyRate: string
   cardFeePercent: string
   targetMarginPercent: string
@@ -91,7 +95,7 @@ export function parseAmount(text: string): bigint | undefined {
   return parseTypedAmount(clean)
 }
 
-/** Planned units a month as a whole number from 0 to a million, or undefined. */
+/** Planned units as a whole number from 0 to a million, or undefined. */
 export function parseUnits(text: string): number | undefined {
   const clean = text.trim()
   if (!/^\d{1,7}$/.test(clean)) return undefined
@@ -171,6 +175,7 @@ export function buildSimulationRequest(draft: VentureDraft): SimulationRequest {
   const targetMarginPercent = parsePercent1(draft.targetMarginPercent, 90) ?? '50.0'
 
   return {
+    periodKind: draft.periodKind,
     initialItems: costs(draft.initialItems),
     fixedItems: costs(draft.fixedItems),
     hourlyRate,
@@ -179,11 +184,11 @@ export function buildSimulationRequest(draft: VentureDraft): SimulationRequest {
     supplies,
     products: draft.products.flatMap<SimulationRequest['products'][number]>((product) => {
       const unitPrice = apiAmount(product.unitPrice)
-      const plannedUnitsMonth = parseUnits(product.plannedUnits)
+      const plannedUnits = parseUnits(product.plannedUnits)
       if (
         unitPrice === undefined ||
         parseAmount(product.unitPrice) === 0n ||
-        plannedUnitsMonth === undefined
+        plannedUnits === undefined
       ) {
         return []
       }
@@ -205,7 +210,8 @@ export function buildSimulationRequest(draft: VentureDraft): SimulationRequest {
             costMode: 'RECIPE' as const,
             unitVariableCost: null,
             unitPrice,
-            plannedUnitsMonth,
+            plannedUnits,
+            plannedUnitsMonth: undefined as unknown as null,
             recipeYield,
             lossPercent,
             labourMinutes,
@@ -220,7 +226,8 @@ export function buildSimulationRequest(draft: VentureDraft): SimulationRequest {
           costMode: 'MANUAL' as const,
           unitVariableCost,
           unitPrice,
-          plannedUnitsMonth,
+          plannedUnits,
+          plannedUnitsMonth: undefined as unknown as null,
           recipeYield: null,
           lossPercent: null,
           labourMinutes: null,

@@ -168,4 +168,39 @@ describe('FiguresPanel', () => {
     rerender(<FiguresPanel currency="BRL" figures={{ ...base, profitPayingLabour: null }} />)
     expect(screen.queryByText(/Pagando o seu trabalho/)).not.toBeInTheDocument()
   })
+
+  it('showsSeasonFiguresAndPaybackInUnits', () => {
+    const base = prdExampleFigures()
+    render({
+      ...base,
+      periodKind: 'SEASON',
+      paybackState: 'UNITS',
+      paybackMonths: null,
+      paybackUnits: 19,
+      investmentPerUnit: { amount: '2.60', currency: 'BRL' },
+      monthlyProfit: { amount: '1663.00', currency: 'BRL' },
+    })
+
+    expect(screen.getByText('Sobra da temporada')).toBeVisible()
+    expect(screen.getByText('Investimento por unidade')).toBeVisible()
+    expect(screen.getByText(/R\$\s2,60/)).toBeVisible()
+    expect(screen.getByText('Se paga na unidade 19')).toBeVisible()
+    expect(screen.getByText('Retorno na temporada')).toBeVisible()
+  })
+
+  it('asksForUnitsWhenSeasonPlannedIsZero', () => {
+    const base = prdExampleFigures()
+    render({
+      ...base,
+      periodKind: 'SEASON',
+      paybackState: 'NEVER',
+      paybackMonths: null,
+      paybackUnits: null,
+      investmentPerUnit: null,
+      breakEven: { state: 'NEEDS_PLANNED_UNITS', revenue: null, weightedMarginPercent: null },
+    })
+
+    expect(screen.getAllByText('informe a quantidade planejada').length).toBeGreaterThanOrEqual(1)
+    expect(screen.getByText('Não se paga nesta temporada')).toBeVisible()
+  })
 })

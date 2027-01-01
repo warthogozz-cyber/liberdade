@@ -207,6 +207,30 @@ class JdbcLedgerFigures implements LedgerFigures {
     }
 
     @Override
+    public List<VentureMonth> ventureMonthsUntil(UUID workspaceId, UUID ventureId, LocalDate until) {
+        return jdbc.sql("""
+                        select date_trunc('month', t.occurred_on)::date as month,
+                               coalesce(sum(t.amount) filter (where t.kind = 'INCOME'), 0) as income,
+                               coalesce(sum(t.amount) filter (where t.kind = 'EXPENSE'), 0) as expense
+                        from transactions t
+                        where t.workspace_id = :workspaceId
+                          and t.venture_id = :ventureId
+                          and t.status = 'CONFIRMED'
+                          and t.deleted_at is null
+                          and t.occurred_on <= :until
+                        group by 1
+                        order by 1""")
+                .param("workspaceId", workspaceId)
+                .param("ventureId", ventureId)
+                .param("until", until)
+                .query((rs, row) -> new VentureMonth(
+                        YearMonth.from(rs.getObject("month", LocalDate.class)),
+                        rs.getBigDecimal("income"),
+                        rs.getBigDecimal("expense")))
+                .list();
+    }
+
+    @Override
     public Optional<LocalDate> firstConfirmedOn(UUID workspaceId) {
         return jdbc.sql("""
                         select occurred_on

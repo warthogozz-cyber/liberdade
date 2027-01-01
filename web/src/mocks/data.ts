@@ -601,6 +601,9 @@ export function foodSweetsVenture(
     status: 'ACTIVE',
     startedOn: '2026-10-01',
     closedOn: null,
+    periodKind: 'MONTHLY',
+    seasonStartsOn: null,
+    seasonEndsOn: null,
     currency: 'BRL',
     version: 0,
     hourlyRate: brl('0.00'),
@@ -629,7 +632,7 @@ export function foodSweetsVenture(
         name: 'Brigadeiro',
         unitPrice: brl('4.50'),
         unitVariableCost: brl('1.80'),
-        plannedUnitsMonth: 200,
+        plannedUnits: 200,
         isExample: false,
         costMode: 'MANUAL',
         recipeYield: null,
@@ -647,6 +650,7 @@ export function foodSweetsVenture(
       },
     ],
     figures: {
+      periodKind: 'MONTHLY',
       initialInvestment: brl('600.00'),
       fixedMonthly: brl('60.00'),
       plannedRevenue: brl('900.00'),
@@ -656,6 +660,8 @@ export function foodSweetsVenture(
       monthlyProfit: brl('540.00'),
       profitPayingLabour: null,
       paybackMonths: 2,
+      paybackUnits: null,
+      investmentPerUnit: null,
       paybackState: 'MONTHS',
       roi12mPercent: '980.0',
       roiState: 'OK',
@@ -684,6 +690,7 @@ export function foodSweetsVenture(
  */
 export function prdExampleFigures(): Schemas['FiguresView'] {
   return {
+    periodKind: 'MONTHLY',
     initialInvestment: brl('800.00'),
     fixedMonthly: brl('270.00'),
     plannedRevenue: brl('1350.00'),
@@ -693,6 +700,8 @@ export function prdExampleFigures(): Schemas['FiguresView'] {
     monthlyProfit: brl('540.00'),
     profitPayingLabour: null,
     paybackMonths: 2,
+    paybackUnits: null,
+    investmentPerUnit: null,
     paybackState: 'MONTHS',
     roi12mPercent: '710.0',
     roiState: 'OK',
@@ -732,7 +741,7 @@ export function prdExampleVenture(
     startedOn: null,
     initialItems: [{ ...initial, amount: brl('800.00') }],
     fixedItems: [{ ...fixedCost, amount: brl('270.00') }],
-    products: [{ ...product, plannedUnitsMonth: 300 }],
+    products: [{ ...product, plannedUnits: 300 }],
     steps: ['Testar a receita', 'Definir os preços', 'Fazer a primeira venda'].map(
       (title, position) => ({
         id: `0192f3a4-0000-7000-8000-0000000000e${position}`,
@@ -752,6 +761,7 @@ export function prdExampleVenture(
  */
 export function recipeExampleFigures(): Schemas['FiguresView'] {
   return {
+    periodKind: 'MONTHLY',
     initialInvestment: brl('0.00'),
     fixedMonthly: brl('0.00'),
     plannedRevenue: brl('299.00'),
@@ -761,6 +771,8 @@ export function recipeExampleFigures(): Schemas['FiguresView'] {
     monthlyProfit: brl('175.43'),
     profitPayingLabour: brl('147.31'),
     paybackMonths: null,
+    paybackUnits: null,
+    investmentPerUnit: null,
     paybackState: 'NEVER',
     roi12mPercent: null,
     roiState: 'NO_INVESTMENT',
@@ -797,6 +809,9 @@ export function recipeVenture(
     status: 'PLANNING',
     startedOn: null,
     closedOn: null,
+    periodKind: 'MONTHLY',
+    seasonStartsOn: null,
+    seasonEndsOn: null,
     currency: 'BRL',
     version: 0,
     hourlyRate: brl('15.00'),
@@ -844,7 +859,7 @@ export function recipeVenture(
         name: 'Chocotone',
         unitPrice: brl('29.90'),
         unitVariableCost: brl('11.46'),
-        plannedUnitsMonth: 10,
+        plannedUnits: 10,
         isExample: false,
         costMode: 'RECIPE',
         recipeYield: 4,
@@ -884,6 +899,126 @@ export function recipeVenture(
   }
 }
 
+/** The Doces de Natal season study figures (Plan 12.2): break-even at 19 units. */
+export function christmasSeasonFigures(units = 100): Schemas['FiguresView'] {
+  const revenue = units * 33
+  const cardFee = revenue * 0.03
+  const variable = units * 11.58
+  const fixed = 120
+  const initial = 260
+  const plannedCost = variable + cardFee + fixed + initial
+  const totalMargin = revenue - cardFee - variable
+  const profit = revenue - plannedCost
+  const labour = units * 3.75
+  const paysBack = units >= 19
+  return {
+    periodKind: 'SEASON',
+    initialInvestment: brl(initial.toFixed(2)),
+    fixedMonthly: brl(fixed.toFixed(2)),
+    plannedRevenue: brl(revenue.toFixed(2)),
+    cardFee: brl(cardFee.toFixed(2)),
+    plannedCost: brl(plannedCost.toFixed(2)),
+    totalMargin: brl(totalMargin.toFixed(2)),
+    monthlyProfit: brl(profit.toFixed(2)),
+    profitPayingLabour: brl((profit - labour).toFixed(2)),
+    paybackMonths: null,
+    paybackUnits: paysBack ? 19 : null,
+    investmentPerUnit: units > 0 ? brl((initial / units).toFixed(2)) : null,
+    paybackState: paysBack ? 'UNITS' : 'NEVER',
+    roi12mPercent: ((profit / initial) * 100).toFixed(1),
+    roiState: 'OK',
+    breakEven: { state: 'OK', revenue: brl('627.00'), weightedMarginPercent: '61.9' },
+    products: [
+      {
+        unitCost: brl('11.58'),
+        margin: brl('20.43'),
+        marginPercent: '61.9',
+        priceCoversCost: true,
+        breakEvenUnits: 19,
+        labourPerUnit: brl('3.75'),
+        marginPayingLabour: brl('16.68'),
+        suggestedPrice: brl('33.00'),
+        priceMarginPercent: '50.5',
+      },
+    ],
+  }
+}
+
+/** A season project fixture matching the Doces de Natal template. */
+export function christmasSeasonVenture(
+  overrides: Partial<Schemas['VentureView']> = {},
+): Schemas['VentureView'] {
+  return {
+    ...foodSweetsVenture(),
+    id: '0192f3a4-0000-7000-8000-0000000003a1',
+    name: 'Doces de Natal',
+    type: 'FOOD',
+    templateKey: 'food-christmas',
+    status: 'PLANNING',
+    startedOn: null,
+    closedOn: null,
+    periodKind: 'SEASON',
+    seasonStartsOn: '2026-11-01',
+    seasonEndsOn: '2026-12-24',
+    hourlyRate: brl('15.00'),
+    cardFeePercent: '3.0',
+    targetMarginPercent: '50.0',
+    initialItems: [
+      {
+        id: '0192f3a4-0000-7000-8000-0000000003b1',
+        name: 'Formas e utensílios',
+        amount: brl('180.00'),
+        isExample: true,
+      },
+      {
+        id: '0192f3a4-0000-7000-8000-0000000003b2',
+        name: 'Balança e termômetro',
+        amount: brl('80.00'),
+        isExample: true,
+      },
+    ],
+    fixedItems: [
+      {
+        id: '0192f3a4-0000-7000-8000-0000000003b3',
+        name: 'Divulgação',
+        amount: brl('60.00'),
+        isExample: true,
+      },
+      {
+        id: '0192f3a4-0000-7000-8000-0000000003b4',
+        name: 'Transporte das entregas',
+        amount: brl('60.00'),
+        isExample: true,
+      },
+    ],
+    products: [
+      {
+        id: '0192f3a4-0000-7000-8000-0000000003c1',
+        name: 'Chocotone 250 g',
+        unitPrice: brl('33.00'),
+        unitVariableCost: brl('11.58'),
+        plannedUnits: 100,
+        isExample: true,
+        costMode: 'MANUAL',
+        recipeYield: null,
+        lossPercent: '5.0',
+        labourMinutes: 0,
+        recipeLines: [],
+      },
+    ],
+    steps: [
+      {
+        id: '0192f3a4-0000-7000-8000-0000000003d1',
+        title: 'Defina quantas fornadas cabem na sua semana',
+        position: 0,
+        doneAt: null,
+      },
+    ],
+    figures: christmasSeasonFigures(100),
+    ...overrides,
+  }
+}
+
 function ventureTemplate(
   key: string,
   name: string,
@@ -894,30 +1029,54 @@ function ventureTemplate(
     key,
     name,
     type,
+    periodKind: 'MONTHLY',
+    seasonStartsOn: null,
+    seasonEndsOn: null,
     figures: venture.figures,
     initialItems: venture.initialItems.map(({ name: item, amount }) => ({ name: item, amount })),
     fixedItems: venture.fixedItems.map(({ name: item, amount }) => ({ name: item, amount })),
-    products: venture.products.map(
-      ({ name: item, unitPrice, unitVariableCost, plannedUnitsMonth }) => ({
-        name: item,
-        unitPrice,
-        unitVariableCost,
-        plannedUnitsMonth,
-      }),
-    ),
+    products: venture.products.map(({ name: item, unitPrice, unitVariableCost, plannedUnits }) => ({
+      name: item,
+      unitPrice,
+      unitVariableCost,
+      plannedUnits,
+    })),
     steps: venture.steps.map((step) => step.title),
   }
 }
 
 /** The five tracks the API offers, in its order: the last one has no template, it is educational. */
 export function ventureTracks(): Schemas['TrackView'][] {
+  const christmas = christmasSeasonVenture()
   return [
     {
       key: 'food',
       name: 'Culinária',
       description: 'Venda o que você sabe cozinhar.',
       educational: false,
-      templates: [ventureTemplate('food-sweets', 'Doces caseiros', 'FOOD')],
+      templates: [
+        ventureTemplate('food-sweets', 'Doces caseiros', 'FOOD'),
+        {
+          key: 'food-christmas',
+          name: 'Doces de Natal',
+          type: 'FOOD',
+          periodKind: 'SEASON',
+          seasonStartsOn: christmas.seasonStartsOn,
+          seasonEndsOn: christmas.seasonEndsOn,
+          figures: christmas.figures,
+          initialItems: christmas.initialItems.map(({ name, amount }) => ({ name, amount })),
+          fixedItems: christmas.fixedItems.map(({ name, amount }) => ({ name, amount })),
+          products: christmas.products.map(
+            ({ name, unitPrice, unitVariableCost, plannedUnits }) => ({
+              name,
+              unitPrice,
+              unitVariableCost,
+              plannedUnits,
+            }),
+          ),
+          steps: christmas.steps.map((step) => step.title),
+        },
+      ],
     },
     {
       key: 'digital',

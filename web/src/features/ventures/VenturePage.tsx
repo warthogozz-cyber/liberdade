@@ -50,6 +50,22 @@ export function VenturePage() {
             <span>{intl.formatMessage({ id: `ventures.type.${data.type}` })}</span>
             {' · '}
             <span>{intl.formatMessage({ id: `ventures.status.${data.status}` })}</span>
+            {data.periodKind === 'SEASON' && (
+              <>
+                {' · '}
+                <span>{intl.formatMessage({ id: 'ventures.period.SEASON' })}</span>
+                {data.seasonStartsOn && data.seasonEndsOn && (
+                  <>
+                    {' ('}
+                    {intl.formatMessage(
+                      { id: 'ventures.season.dates' },
+                      { start: data.seasonStartsOn, end: data.seasonEndsOn },
+                    )}
+                    {')'}
+                  </>
+                )}
+              </>
+            )}
           </p>
           {canWrite && (
             <div className="flex flex-wrap gap-2">

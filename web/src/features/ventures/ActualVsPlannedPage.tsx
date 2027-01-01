@@ -60,8 +60,16 @@ export function ActualVsPlannedPage() {
           </p>
         </header>
         <PageTip id="venture-real" />
-        <RealPaybackCards planned={view.data.planned} real={view.data.real} />
-        <MonthsTable months={view.data.months} totals={view.data.totals} />
+        <RealPaybackCards
+          periodKind={view.data.periodKind}
+          planned={view.data.planned}
+          real={view.data.real}
+        />
+        <MonthsTable
+          periodKind={view.data.periodKind}
+          months={view.data.months}
+          totals={view.data.totals}
+        />
         <Link to={transactions} className={`${outline} self-start`}>
           {intl.formatMessage({ id: 'ventures.real.transactions' })}
         </Link>

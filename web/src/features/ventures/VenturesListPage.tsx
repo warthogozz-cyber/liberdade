@@ -133,10 +133,15 @@ export function VenturesListPage() {
 function VentureCard({ venture }: { venture: VentureSummary }) {
   const intl = useIntl()
   const formatMoney = useFormatMoney()
+  const isSeason = venture.periodKind === 'SEASON'
   const payback =
-    venture.paybackState === 'MONTHS' && venture.paybackMonths !== null
-      ? intl.formatMessage({ id: 'ventures.payback.months' }, { months: venture.paybackMonths })
-      : intl.formatMessage({ id: 'ventures.payback.never' })
+    venture.paybackState === 'UNITS' && venture.paybackUnits != null
+      ? intl.formatMessage({ id: 'ventures.figures.paybackUnits' }, { units: venture.paybackUnits })
+      : venture.paybackState === 'MONTHS' && venture.paybackMonths !== null
+        ? intl.formatMessage({ id: 'ventures.payback.months' }, { months: venture.paybackMonths })
+        : intl.formatMessage({
+            id: isSeason ? 'ventures.figures.paybackNeverSeason' : 'ventures.payback.never',
+          })
   return (
     <li className="rounded-card bg-surface">
       <Link to={`/mais/projetos/${venture.id}`} className={`flex flex-col gap-2 p-4 ${focus}`}>
@@ -149,7 +154,9 @@ function VentureCard({ venture }: { venture: VentureSummary }) {
         <dl className="flex flex-col gap-1 text-sm">
           <div className="flex justify-between gap-2">
             <dt className="text-text-muted">
-              <FormattedMessage id="ventures.profit" />
+              <FormattedMessage
+                id={isSeason ? 'ventures.figures.seasonProfit' : 'ventures.profit'}
+              />
             </dt>
             <dd>{formatMoney(parseCents(venture.monthlyProfit.amount))}</dd>
           </div>

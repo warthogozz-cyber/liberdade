@@ -560,6 +560,7 @@ test('the projects screens meet WCAG 2.2 AA in both themes', async ({ page }) =>
     page.getByRole('button', { name: /^Culinária/ }),
   )
   await page.getByRole('button', { name: /^Culinária/ }).click()
+  await page.getByRole('button', { name: 'Doces por encomenda', exact: true }).click()
   await page
     .getByRole('dialog', { name: 'Começar com o modelo' })
     .getByRole('button', { name: 'Criar projeto' })
@@ -621,6 +622,7 @@ test('the actual versus planned screen and the form with the project field meet 
     await expect(page).toHaveURL(/\/mais\/projetos\/comecar$/)
   }).toPass({ timeout: 45_000 })
   await page.getByRole('button', { name: /^Culinária/ }).click()
+  await page.getByRole('button', { name: 'Doces por encomenda', exact: true }).click()
   await page
     .getByRole('dialog', { name: 'Começar com o modelo' })
     .getByRole('button', { name: 'Criar projeto' })

@@ -87,7 +87,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Service
 class ExportService {
 
-    private static final int FORMAT_VERSION = 12;
+    private static final int FORMAT_VERSION = 13;
     private static final ZoneId FORTALEZA = ZoneId.of("America/Fortaleza");
     private static final List<String> TRANSACTION_HEADER = List.of(
             "data",
@@ -824,17 +824,22 @@ class ExportService {
                         CsvWriter.amount(s.packagePrice().amount()),
                         s.packagePrice().currency().getCurrencyCode()));
             }
+            LocalDate seasonStartsOn = v.seasonStartsOn();
+            LocalDate seasonEndsOn = v.seasonEndsOn();
             ventureRows.add(List.of(
                     v.name(),
                     Labels.ventureType(v.type()),
                     Labels.ventureStatus(v.status()),
                     startedOn == null ? "" : startedOn.toString(),
                     closedOn == null ? "" : closedOn.toString(),
-                    v.currency()));
+                    v.currency(),
+                    Labels.periodKind(v.periodKind()),
+                    seasonStartsOn == null ? "" : seasonStartsOn.toString(),
+                    seasonEndsOn == null ? "" : seasonEndsOn.toString()));
             for (ExportedVentureItem i : v.items()) {
                 ventureItemRows.add(List.of(
                         v.name(),
-                        Labels.ventureItemKind(i.kind()),
+                        Labels.ventureItemKind(i.kind(), v.periodKind()),
                         i.name(),
                         CsvWriter.amount(i.amount().amount()),
                         i.amount().currency().getCurrencyCode()));
@@ -845,7 +850,7 @@ class ExportService {
                         p.name(),
                         CsvWriter.amount(p.unitVariableCost().amount()),
                         CsvWriter.amount(p.unitPrice().amount()),
-                        Integer.toString(p.plannedUnitsMonth()),
+                        Integer.toString(p.plannedUnits()),
                         p.unitPrice().currency().getCurrencyCode()));
                 for (ExportedRecipeLine line : p.recipeLines()) {
                     ventureRecipeRows.add(List.of(
@@ -931,7 +936,18 @@ class ExportService {
                 csv.toBytes(List.of("meta", "data", "valor", "moeda", "quem"), contributionRows, Set.of(2)));
         files.put(
                 "projetos.csv",
-                csv.toBytes(List.of("nome", "tipo", "situacao", "inicio", "encerramento", "moeda"), ventureRows));
+                csv.toBytes(
+                        List.of(
+                                "nome",
+                                "tipo",
+                                "situacao",
+                                "inicio",
+                                "encerramento",
+                                "moeda",
+                                "periodo",
+                                "temporada_inicio",
+                                "temporada_fim"),
+                        ventureRows));
         files.put(
                 "projetos_insumos.csv",
                 csv.toBytes(
@@ -944,7 +960,7 @@ class ExportService {
         files.put(
                 "projetos_produtos.csv",
                 csv.toBytes(
-                        List.of("projeto", "nome", "custo_unitario", "preco", "venda_prevista_mes", "moeda"),
+                        List.of("projeto", "nome", "custo_unitario", "preco", "venda_prevista", "moeda"),
                         ventureProductRows,
                         Set.of(2, 3)));
         files.put(
@@ -1140,8 +1156,15 @@ class ExportService {
             };
         }
 
-        static String ventureItemKind(String kind) {
-            return "INITIAL".equals(kind) ? "Inicial" : "Fixo mensal";
+        static String periodKind(String periodKind) {
+            return "SEASON".equals(periodKind) ? "Temporada" : "Mensal";
+        }
+
+        static String ventureItemKind(String kind, String periodKind) {
+            if ("INITIAL".equals(kind)) {
+                return "Inicial";
+            }
+            return "SEASON".equals(periodKind) ? "Fixo da temporada" : "Fixo mensal";
         }
 
         static String ventureSupplyKind(String kind) {

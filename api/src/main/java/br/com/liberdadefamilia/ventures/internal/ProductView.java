@@ -12,7 +12,7 @@ record ProductView(
         String name,
         Money unitVariableCost,
         Money unitPrice,
-        int plannedUnitsMonth,
+        int plannedUnits,
         boolean isExample,
         CostMode costMode,
         @Nullable @Schema(nullable = true) Integer recipeYield,

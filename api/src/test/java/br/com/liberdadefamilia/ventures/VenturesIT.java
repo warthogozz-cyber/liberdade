@@ -818,6 +818,165 @@ class VenturesIT {
         assertThat(read(updated, "$.figures.monthlyProfit.amount")).isEqualTo("1410.00");
     }
 
+    @Test
+    void createAndUpdateSeasonVenture() {
+        var created = create("""
+                {"name":"Doces de fim de ano","type":"FOOD","periodKind":"SEASON",
+                 "seasonStartsOn":"2026-11-01","seasonEndsOn":"2026-12-24"}""");
+
+        assertThat(created).hasStatus(201);
+        assertThat(read(created, "$.periodKind")).isEqualTo("SEASON");
+        assertThat(read(created, "$.seasonStartsOn")).isEqualTo("2026-11-01");
+        assertThat(read(created, "$.seasonEndsOn")).isEqualTo("2026-12-24");
+
+        UUID venture = id(created);
+        var updated = update(venture, """
+                {"version":0,"name":"Doces de fim de ano","type":"FOOD","startedOn":null,
+                 "periodKind":"SEASON","seasonStartsOn":"2026-11-01","seasonEndsOn":"2026-12-24",
+                 "hourlyRate":"15.00","cardFeePercent":"3.0","targetMarginPercent":"50.0",
+                 "initialItems":[{"name":"Utensílios","amount":"260.00"}],
+                 "fixedItems":[{"name":"Divulgação","amount":"120.00"}],
+                 "products":[{"name":"Chocotone 250 g","unitVariableCost":"11.58","unitPrice":"33.00",
+                              "plannedUnits":100}]}""");
+
+        assertThat(updated).hasStatus(200);
+        assertThat(read(updated, "$.periodKind")).isEqualTo("SEASON");
+        assertThat(JsonPath.<Integer>read(body(updated), "$.products[0].plannedUnits"))
+                .isEqualTo(100);
+        assertThat(read(updated, "$.figures.periodKind")).isEqualTo("SEASON");
+        assertThat(read(updated, "$.figures.investmentPerUnit.amount")).isEqualTo("2.60");
+        assertThat(read(updated, "$.figures.paybackState")).isEqualTo("UNITS");
+        assertThat(JsonPath.<Integer>read(body(updated), "$.figures.paybackUnits"))
+                .isEqualTo(19);
+        assertThat(read(updated, "$.figures.monthlyProfit.amount")).isEqualTo("1663.00");
+        assertThat(read(updated, "$.figures.roi12mPercent")).isEqualTo("639.6");
+    }
+
+    @Test
+    void seasonDatesLimitsAreEnforced() {
+        UUID venture = id(create("{\"name\":\"Temporada\",\"type\":\"FOOD\"}"));
+
+        // SEASON without dates -> 422
+        var missingDates = update(venture, """
+                {"version":0,"name":"Temporada","type":"FOOD","startedOn":null,
+                 "periodKind":"SEASON","initialItems":[],"fixedItems":[],"products":[]}""");
+        assertInvalid(missingDates);
+        assertThat(missingDates)
+                .bodyJson()
+                .extractingPath("$.detail")
+                .isEqualTo("Informe as datas de início e fim da temporada.");
+
+        // end before start -> 422
+        var reversed = update(venture, """
+                {"version":0,"name":"Temporada","type":"FOOD","startedOn":null,
+                 "periodKind":"SEASON","seasonStartsOn":"2026-12-24","seasonEndsOn":"2026-11-01",
+                 "initialItems":[],"fixedItems":[],"products":[]}""");
+        assertInvalid(reversed);
+        assertThat(reversed)
+                .bodyJson()
+                .extractingPath("$.detail")
+                .isEqualTo("O fim da temporada não pode ser antes do início.");
+
+        // 367 days -> 422
+        var tooLong = update(venture, """
+                {"version":0,"name":"Temporada","type":"FOOD","startedOn":null,
+                 "periodKind":"SEASON","seasonStartsOn":"2026-01-01","seasonEndsOn":"2027-01-03",
+                 "initialItems":[],"fixedItems":[],"products":[]}""");
+        assertInvalid(tooLong);
+        assertThat(tooLong).bodyJson().extractingPath("$.detail").isEqualTo("A temporada pode ter no máximo 366 dias.");
+
+        // MONTHLY with dates -> 422
+        var monthlyWithDates = update(venture, """
+                {"version":0,"name":"Temporada","type":"FOOD","startedOn":null,
+                 "periodKind":"MONTHLY","seasonStartsOn":"2026-11-01","seasonEndsOn":"2026-12-24",
+                 "initialItems":[],"fixedItems":[],"products":[]}""");
+        assertInvalid(monthlyWithDates);
+        assertThat(monthlyWithDates)
+                .bodyJson()
+                .extractingPath("$.detail")
+                .isEqualTo("Um projeto mensal não tem datas de temporada.");
+
+        // 366 days -> 200
+        var exactLimit = update(venture, """
+                {"version":0,"name":"Temporada","type":"FOOD","startedOn":null,
+                 "periodKind":"SEASON","seasonStartsOn":"2026-01-01","seasonEndsOn":"2027-01-02",
+                 "initialItems":[],"fixedItems":[],"products":[]}""");
+        assertThat(exactLimit).hasStatus(200);
+        assertThat(read(exactLimit, "$.periodKind")).isEqualTo("SEASON");
+    }
+
+    @Test
+    void plannedUnitsWinsOverLegacyAlias() {
+        UUID venture = id(create("{\"name\":\"Doces\",\"type\":\"FOOD\"}"));
+
+        // legacy first, new second -> 100
+        var first = update(venture, """
+                {"version":0,"name":"Doces","type":"FOOD","startedOn":null,
+                 "initialItems":[],"fixedItems":[],
+                 "products":[{"name":"Bolo","unitVariableCost":"5.00","unitPrice":"20.00",
+                              "plannedUnitsMonth":50,"plannedUnits":100}]}""");
+        assertThat(first).hasStatus(200);
+        assertThat(JsonPath.<Integer>read(body(first), "$.products[0].plannedUnits"))
+                .isEqualTo(100);
+
+        // new first, legacy second -> still 100
+        var second = update(venture, """
+                {"version":1,"name":"Doces","type":"FOOD","startedOn":null,
+                 "initialItems":[],"fixedItems":[],
+                 "products":[{"name":"Bolo","unitVariableCost":"5.00","unitPrice":"20.00",
+                              "plannedUnits":100,"plannedUnitsMonth":50}]}""");
+        assertThat(second).hasStatus(200);
+        assertThat(JsonPath.<Integer>read(body(second), "$.products[0].plannedUnits"))
+                .isEqualTo(100);
+
+        // only legacy -> 50
+        var legacyOnly = update(venture, """
+                {"version":2,"name":"Doces","type":"FOOD","startedOn":null,
+                 "initialItems":[],"fixedItems":[],
+                 "products":[{"name":"Bolo","unitVariableCost":"5.00","unitPrice":"20.00",
+                              "plannedUnitsMonth":50}]}""");
+        assertThat(legacyOnly).hasStatus(200);
+        assertThat(JsonPath.<Integer>read(body(legacyOnly), "$.products[0].plannedUnits"))
+                .isEqualTo(50);
+
+        // neither -> 422
+        var missing = update(venture, """
+                {"version":3,"name":"Doces","type":"FOOD","startedOn":null,
+                 "initialItems":[],"fixedItems":[],
+                 "products":[{"name":"Bolo","unitVariableCost":"5.00","unitPrice":"20.00"}]}""");
+        assertInvalid(missing);
+        assertThat(missing)
+                .bodyJson()
+                .extractingPath("$.detail")
+                .isEqualTo("A venda prevista precisa ficar entre 0 e 1.000.000.");
+    }
+
+    @Test
+    void createFromChristmasTemplateCopiesSeasonSuppliesAndRecipe() {
+        var created = create("{\"templateKey\":\"food-christmas\",\"name\":\"Natal da Família\"}");
+
+        assertThat(created).hasStatus(201);
+        assertThat(read(created, "$.periodKind")).isEqualTo("SEASON");
+        assertThat(read(created, "$.seasonStartsOn")).isEqualTo("2026-11-01");
+        assertThat(read(created, "$.seasonEndsOn")).isEqualTo("2026-12-24");
+        assertThat(JsonPath.<Integer>read(body(created), "$.supplies.length()")).isEqualTo(11);
+        assertThat(JsonPath.<Integer>read(body(created), "$.products.length()")).isEqualTo(1);
+        assertThat(read(created, "$.products[0].name")).isEqualTo("Chocotone 250 g");
+        assertThat(read(created, "$.products[0].costMode")).isEqualTo("RECIPE");
+        assertThat(JsonPath.<Boolean>read(body(created), "$.products[0].isExample"))
+                .isTrue();
+        assertThat(JsonPath.<Integer>read(body(created), "$.products[0].recipeLines.length()"))
+                .isEqualTo(11);
+        assertThat(read(created, "$.figures.paybackState")).isEqualTo("UNITS");
+        assertThat(JsonPath.<Integer>read(body(created), "$.figures.paybackUnits"))
+                .isEqualTo(19);
+        assertThat(read(created, "$.figures.monthlyProfit.amount")).isEqualTo("1663.00");
+        assertThat(read(created, "$.figures.investmentPerUnit.amount")).isEqualTo("2.60");
+        assertThat(read(created, "$.hourlyRate.amount")).isEqualTo("15.00");
+        assertThat(read(created, "$.cardFeePercent")).isEqualTo("3.0");
+        assertThat(read(created, "$.targetMarginPercent")).isEqualTo("50.0");
+    }
+
     // --- helpers ---
 
     private static String sketchUpdate(long version) {

@@ -267,6 +267,59 @@ class VenturesSchemaIT {
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
+    @Test
+    void existingMonthlyProjectGetsDefaults() {
+        UUID venture = venture(workspaceId, "PLANNING", null, null);
+
+        var row = jdbc.sql("""
+                        select period_kind, season_starts_on, season_ends_on
+                        from ventures where id = :v""")
+                .param("v", venture)
+                .query((rs, i) -> List.of(
+                        rs.getString("period_kind"),
+                        rs.getObject("season_starts_on") == null ? "null" : rs.getString("season_starts_on"),
+                        rs.getObject("season_ends_on") == null ? "null" : rs.getString("season_ends_on")))
+                .single();
+
+        assertThat(row.get(0)).isEqualTo("MONTHLY");
+        assertThat(row.get(1)).isEqualTo("null");
+        assertThat(row.get(2)).isEqualTo("null");
+    }
+
+    @Test
+    void seasonSpanLimitAllows366AndRefuses367() {
+        assertThatCode(() -> seasonVenture(workspaceId, "SEASON", "2026-01-01", "2027-01-02"))
+                .doesNotThrowAnyException();
+        assertThatThrownBy(() -> seasonVenture(workspaceId, "SEASON", "2026-01-01", "2027-01-03"))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> seasonVenture(workspaceId, "SEASON", "2026-12-24", "2026-11-01"))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void monthlyRejectsSeasonDatesAndSeasonRequiresThem() {
+        assertThatThrownBy(() -> seasonVenture(workspaceId, "MONTHLY", "2026-11-01", "2026-12-24"))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> seasonVenture(workspaceId, "SEASON", null, "2026-12-24"))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> seasonVenture(workspaceId, "SEASON", "2026-11-01", null))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    private UUID seasonVenture(UUID ws, String periodKind, String startsOn, String endsOn) {
+        return jdbc.sql("""
+                        insert into ventures
+                            (workspace_id, name, type, status, currency, period_kind, season_starts_on, season_ends_on)
+                        values (:ws, 'Doces', 'FOOD', 'PLANNING', 'BRL', :period, cast(:starts as date), cast(:ends as date))
+                        returning id""")
+                .param("ws", ws)
+                .param("period", periodKind)
+                .param("starts", startsOn)
+                .param("ends", endsOn)
+                .query(UUID.class)
+                .single();
+    }
+
     private UUID venture(UUID ws, String status, String startedOn, String closedOn) {
         return jdbc.sql("""
                         insert into ventures (workspace_id, name, type, status, started_on, closed_on, currency)

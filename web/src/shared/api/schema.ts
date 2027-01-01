@@ -1699,8 +1699,14 @@ export interface components {
         ActualVsPlannedView: {
             currency: string;
             months: components["schemas"]["MonthView"][];
+            /** @enum {string} */
+            periodKind: "MONTHLY" | "SEASON";
             planned: components["schemas"]["PlannedView"];
             real: components["schemas"]["RealView"];
+            /** Format: date */
+            seasonEndsOn: string | null;
+            /** Format: date */
+            seasonStartsOn: string | null;
             totals: components["schemas"]["TotalsView"];
         };
         AddListItemRequest: {
@@ -1969,6 +1975,12 @@ export interface components {
         };
         CreateVentureRequest: {
             name: string;
+            /** @enum {string|null} */
+            periodKind?: "MONTHLY" | "SEASON" | null;
+            /** Format: date */
+            seasonEndsOn?: string | null;
+            /** Format: date */
+            seasonStartsOn?: string | null;
             templateKey?: string | null;
             /** @enum {string|null} */
             type?: "FOOD" | "DIGITAL_PRODUCT" | "CONTENT" | "RESALE" | "SERVICE" | "OTHER" | null;
@@ -2049,11 +2061,16 @@ export interface components {
             cardFee: components["schemas"]["Money"];
             fixedMonthly: components["schemas"]["Money"];
             initialInvestment: components["schemas"]["Money"];
+            investmentPerUnit: components["schemas"]["Money"] | null;
             monthlyProfit: components["schemas"]["Money"];
             /** Format: int64 */
             paybackMonths: number | null;
             /** @enum {string} */
-            paybackState: "MONTHS" | "NEVER";
+            paybackState: "MONTHS" | "UNITS" | "NEVER";
+            /** Format: int64 */
+            paybackUnits: number | null;
+            /** @enum {string} */
+            periodKind: "MONTHLY" | "SEASON";
             plannedCost: components["schemas"]["Money"];
             plannedRevenue: components["schemas"]["Money"];
             products: components["schemas"]["ProductFiguresView"][];
@@ -2458,7 +2475,9 @@ export interface components {
             /** Format: int64 */
             paybackMonths: number | null;
             /** @enum {string} */
-            paybackState: "MONTHS" | "NEVER";
+            paybackState: "MONTHS" | "UNITS" | "NEVER";
+            /** Format: int64 */
+            paybackUnits: number | null;
         };
         PositionRequest: {
             /** @example -10.00012 */
@@ -2507,7 +2526,12 @@ export interface components {
             lossPercent: string | null;
             name: string;
             /** Format: int32 */
-            plannedUnitsMonth: number;
+            plannedUnits: number | null;
+            /**
+             * Format: int32
+             * @deprecated
+             */
+            plannedUnitsMonth: number | null;
             recipeLines: components["schemas"]["RecipeLineInput"][] | null;
             /** Format: int32 */
             recipeYield: number | null;
@@ -2547,7 +2571,7 @@ export interface components {
             lossPercent: string;
             name: string;
             /** Format: int32 */
-            plannedUnitsMonth: number;
+            plannedUnits: number;
             recipeLines: components["schemas"]["RecipeLineView"][];
             /** Format: int32 */
             recipeYield: number | null;
@@ -2580,6 +2604,8 @@ export interface components {
             months: number | null;
             /** @enum {string} */
             state: "PAID_BACK" | "NOT_YET" | "NEVER_NEGATIVE" | "NO_DATA";
+            /** Format: int32 */
+            units: number | null;
         };
         ReceiptItem: {
             newProductName: string | null;
@@ -2736,7 +2762,12 @@ export interface components {
             /** @example 5.0 */
             lossPercent: string | null;
             /** Format: int32 */
-            plannedUnitsMonth: number;
+            plannedUnits: number | null;
+            /**
+             * Format: int32
+             * @deprecated
+             */
+            plannedUnitsMonth: number | null;
             recipeLines: components["schemas"]["RecipeLineInput"][] | null;
             /** Format: int32 */
             recipeYield: number | null;
@@ -2752,6 +2783,8 @@ export interface components {
             /** @example 15.0 */
             hourlyRate: string | null;
             initialItems: components["schemas"]["SimulationCost"][];
+            /** @enum {string|null} */
+            periodKind: "MONTHLY" | "SEASON" | null;
             products: components["schemas"]["SimulationProduct"][];
             supplies: components["schemas"]["SupplyInput"][] | null;
             /** @example 50.0 */
@@ -2847,7 +2880,7 @@ export interface components {
         TemplateProductView: {
             name: string;
             /** Format: int32 */
-            plannedUnitsMonth: number;
+            plannedUnits: number;
             unitPrice: components["schemas"]["Money"];
             unitVariableCost: components["schemas"]["Money"];
         };
@@ -2857,7 +2890,13 @@ export interface components {
             initialItems: components["schemas"]["TemplateItemView"][];
             key: string;
             name: string;
+            /** @enum {string} */
+            periodKind: "MONTHLY" | "SEASON";
             products: components["schemas"]["TemplateProductView"][];
+            /** Format: date */
+            seasonEndsOn: string | null;
+            /** Format: date */
+            seasonStartsOn: string | null;
             steps: string[];
             /** @enum {string} */
             type: "FOOD" | "DIGITAL_PRODUCT" | "CONTENT" | "RESALE" | "SERVICE" | "OTHER";
@@ -3037,7 +3076,13 @@ export interface components {
             hourlyRate?: string | null;
             initialItems: components["schemas"]["CostItemInput"][];
             name: string;
+            /** @enum {string|null} */
+            periodKind?: "MONTHLY" | "SEASON" | null;
             products: components["schemas"]["ProductInput"][];
+            /** Format: date */
+            seasonEndsOn?: string | null;
+            /** Format: date */
+            seasonStartsOn?: string | null;
             /** Format: date */
             startedOn?: string | null;
             supplies?: components["schemas"]["SupplyInput"][] | null;
@@ -3066,7 +3111,11 @@ export interface components {
             /** Format: int64 */
             paybackMonths: number | null;
             /** @enum {string} */
-            paybackState: "MONTHS" | "NEVER";
+            paybackState: "MONTHS" | "UNITS" | "NEVER";
+            /** Format: int64 */
+            paybackUnits: number | null;
+            /** @enum {string} */
+            periodKind: "MONTHLY" | "SEASON";
             /** Format: date */
             startedOn: string | null;
             /** @enum {string} */
@@ -3089,7 +3138,13 @@ export interface components {
             id: string;
             initialItems: components["schemas"]["CostItemView"][];
             name: string;
+            /** @enum {string} */
+            periodKind: "MONTHLY" | "SEASON";
             products: components["schemas"]["ProductView"][];
+            /** Format: date */
+            seasonEndsOn: string | null;
+            /** Format: date */
+            seasonStartsOn: string | null;
             /** Format: date */
             startedOn: string | null;
             /** @enum {string} */
