@@ -1,4 +1,3 @@
-import type { Request } from '@playwright/test'
 import {
   chooseMarket,
   fillItem,
@@ -34,8 +33,13 @@ test('registerReceiptByHand: a typed key becomes prices on the market card, once
   // Record every request from the start (sign-in and Feira load included) and abort other hosts, so
   // nothing real leaves in this test. Only those are routed: passing every request through the test
   // as well slowed WebKit past the assertions' wait.
-  const seen: Request[] = []
-  page.on('request', (each) => seen.push(each))
+  const seen: { url: string; fromMockOauth: boolean }[] = []
+  page.on('request', (each) =>
+    seen.push({
+      url: each.url(),
+      fromMockOauth: each.frame().url().startsWith('http://127.0.0.1:8090/'),
+    }),
+  )
   await page.context().route(
     (url) => isOutside(url.href),
     (route) => route.abort(),
@@ -72,8 +76,13 @@ test('registerReceiptByHand: a typed key becomes prices on the market card, once
   await submitKey(page, chave)
   await expect(page.getByText('Esta nota já foi registrada.')).toBeVisible()
 
-  // 7. Nothing left the app, and the key never travelled in an address.
+  // 7. Nothing left the app (ignoring mock-oauth2-server's own stylesheet, already aborted), and the key never travelled in an address.
   expect(seen.length).toBeGreaterThan(0)
-  expect(seen.map((each) => each.url()).filter(isOutside)).toEqual([])
-  expect(seen.some((each) => each.url().includes(chave))).toBe(false)
+  expect(
+    seen
+      .filter((each) => !each.fromMockOauth)
+      .map((each) => each.url)
+      .filter(isOutside),
+  ).toEqual([])
+  expect(seen.some((each) => each.url.includes(chave))).toBe(false)
 })
