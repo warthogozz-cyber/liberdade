@@ -337,6 +337,80 @@ class ProductMergeIT {
                 .isEqualTo(1);
     }
 
+    @Test
+    void productMergePreservesTemplateItemsAcrossBothAndSingleCases() {
+        UUID bothTemplate = template("Com ambos");
+        templateItem(bothTemplate, kept, "2", 0);
+        templateItem(bothTemplate, removed, "3", 1);
+
+        UUID singleTemplate = template("Só removido");
+        templateItem(singleTemplate, removed, "4", 0);
+
+        MvcTestResult ok = merge(kept, removed);
+        assertThat(ok).hasStatus(200);
+
+        assertThat(jdbc.sql("""
+                        select quantity from shopping_list_template_items
+                        where workspace_id = :ws and template_id = :tpl and product_id = :p""")
+                        .param("ws", ws)
+                        .param("tpl", bothTemplate)
+                        .param("p", kept)
+                        .query(java.math.BigDecimal.class)
+                        .single())
+                .isEqualByComparingTo("5");
+        assertThat(jdbc.sql("""
+                        select count(*) from shopping_list_template_items
+                        where workspace_id = :ws and template_id = :tpl""")
+                        .param("ws", ws)
+                        .param("tpl", bothTemplate)
+                        .query(Long.class)
+                        .single())
+                .isEqualTo(1);
+        assertThat(jdbc.sql("""
+                        select quantity from shopping_list_template_items
+                        where workspace_id = :ws and template_id = :tpl and product_id = :p""")
+                        .param("ws", ws)
+                        .param("tpl", singleTemplate)
+                        .param("p", kept)
+                        .query(java.math.BigDecimal.class)
+                        .single())
+                .isEqualByComparingTo("4");
+
+        // Overflow case leaves template items and removed product intact.
+        UUID keep2 = product(ws, "Arroz A", null);
+        UUID remove2 = product(ws, "Arroz B", null);
+        UUID overflowTemplate = template("Estouro");
+        templateItem(overflowTemplate, keep2, "999999999999999", 0);
+        templateItem(overflowTemplate, remove2, "1", 1);
+
+        MvcTestResult overflow = merge(keep2, remove2);
+        assertThat(overflow).hasStatus(422);
+        assertThat(overflow).bodyJson().extractingPath("$.code").isEqualTo("list.quantity_too_large");
+        assertThat(count("select count(*) from products where id = ?", remove2)).isEqualTo(1);
+        assertThat(count("select count(*) from shopping_list_template_items where product_id = ?", remove2))
+                .isEqualTo(1);
+    }
+
+    private UUID template(String name) {
+        return jdbc.sql("insert into shopping_list_templates (workspace_id, name) values (:ws, :name) returning id")
+                .param("ws", ws)
+                .param("name", name)
+                .query(UUID.class)
+                .single();
+    }
+
+    private void templateItem(UUID templateId, UUID product, String quantity, int position) {
+        jdbc.sql("""
+                        insert into shopping_list_template_items (workspace_id, template_id, product_id, quantity, position)
+                        values (:ws, :tpl, :product, cast(:q as numeric), :pos)""")
+                .param("ws", ws)
+                .param("tpl", templateId)
+                .param("product", product)
+                .param("q", quantity)
+                .param("pos", position)
+                .update();
+    }
+
     private MvcTestResult addToList(UUID product) {
         var session = TestUsers.signedIn(ana, null);
         return mvc.method(HttpMethod.POST)

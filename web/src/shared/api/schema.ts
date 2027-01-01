@@ -916,6 +916,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{ws}/markets/list/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listTemplates"];
+        put?: never;
+        post: operations["createTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{ws}/markets/list/templates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteTemplate"];
+        options?: never;
+        head?: never;
+        patch: operations["updateTemplate"];
+        trace?: never;
+    };
+    "/v1/workspaces/{ws}/markets/list/templates/{id}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["applyTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{ws}/markets/list/{id}": {
         parameters: {
             query?: never;
@@ -1772,6 +1820,14 @@ export interface components {
             street: string | null;
             suburb: string | null;
         } | null;
+        ApplyTemplateView: {
+            /** Format: int32 */
+            addedCount: number;
+            /** Format: int32 */
+            skippedCount: number;
+            /** Format: uuid */
+            templateId: string;
+        };
         BasketInflationView: {
             /** Format: int32 */
             comparableCount: number;
@@ -1906,6 +1962,7 @@ export interface components {
             commonCount: number;
             items: components["schemas"]["CompareItemView"][];
             markets: components["schemas"]["CompareMarketView"][];
+            splitTwoMarkets: components["schemas"]["SplitComparisonView"] | null;
             suggested: string[];
             /** Format: int32 */
             unitMismatchCount: number;
@@ -2027,6 +2084,11 @@ export interface components {
         };
         CreateStepRequest: {
             title: string;
+        };
+        CreateTemplateRequest: {
+            fromCurrentList?: boolean | null;
+            items?: components["schemas"]["TemplateItemInput"][] | null;
+            name: string;
         };
         CreateTransactionRequest: {
             /** Format: uuid */
@@ -2408,6 +2470,30 @@ export interface components {
         };
         ListOrderRequest: {
             ids: string[];
+        };
+        ListTemplateItemView: {
+            name: string;
+            /** Format: int32 */
+            position: number;
+            /** Format: uuid */
+            productId: string;
+            /** @example 2.5 */
+            quantity: string;
+            /** @enum {string} */
+            unit: "UN" | "KG" | "G" | "L" | "ML" | "CX" | "PCT" | "DZ";
+        };
+        ListTemplateView: {
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            items: components["schemas"]["ListTemplateItemView"][];
+            name: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        ListTemplatesView: {
+            templates: components["schemas"]["ListTemplateView"][];
         };
         LookupItem: Record<string, never>;
         LookupMarket: {
@@ -3008,6 +3094,33 @@ export interface components {
             month: string;
             variable: components["schemas"]["Money"];
         };
+        SplitBucketView: {
+            /** Format: int32 */
+            itemCount: number;
+            name: string | null;
+            productIds: string[];
+            ref: string;
+            /** @example 12.5 */
+            subtotal: string;
+        };
+        SplitComparisonView: {
+            /** @example 20.0 */
+            combinedTotal: string;
+            /** @example 2.0 */
+            differenceVsFirst: string;
+            /** @example 1.0 */
+            differenceVsSecond: string;
+            first: components["schemas"]["SplitBucketView"];
+            second: components["schemas"]["SplitBucketView"];
+            tied: components["schemas"]["SplitTiedView"];
+        } | null;
+        SplitTiedView: {
+            /** Format: int32 */
+            itemCount: number;
+            productIds: string[];
+            /** @example 5.0 */
+            subtotal: string;
+        };
         SseEmitter: {
             /** Format: int64 */
             timeout: number;
@@ -3077,6 +3190,12 @@ export interface components {
             id: string;
             name: string;
         };
+        TemplateItemInput: {
+            /** Format: uuid */
+            productId: string;
+            /** @example 1 */
+            quantity: string;
+        } | null;
         TemplateItemView: {
             amount: components["schemas"]["Money"];
             name: string;
@@ -3251,6 +3370,10 @@ export interface components {
             /** Format: int32 */
             position?: number | null;
             title?: string | null;
+        };
+        UpdateTemplateRequest: {
+            items: components["schemas"]["TemplateItemInput"][] | null;
+            name: string | null;
         };
         UpdateTransactionRequest: {
             /** Format: uuid */
@@ -5032,6 +5155,130 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ShoppingListView"];
+                };
+            };
+        };
+    };
+    listTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace (family) id */
+                ws: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListTemplatesView"];
+                };
+            };
+        };
+    };
+    createTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace (family) id */
+                ws: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTemplateRequest"];
+            };
+        };
+        responses: {
+            /** @description Template created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListTemplateView"];
+                };
+            };
+        };
+    };
+    deleteTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace (family) id */
+                ws: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Template deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace (family) id */
+                ws: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTemplateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListTemplateView"];
+                };
+            };
+        };
+    };
+    applyTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace (family) id */
+                ws: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplyTemplateView"];
                 };
             };
         };

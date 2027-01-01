@@ -67,6 +67,7 @@ class ProductMergeService {
         movePrices(workspaceId, keepId, removeId);
         moveAliases(workspaceId, keepId, removeId);
         moveListItem(workspaceId, keepId, removeId);
+        moveTemplateItems(workspaceId, keepId, removeId);
         dropDismissals(workspaceId, removeId);
         // The second goes before the first takes its GTIN: products_gtin_once allows one product per code.
         jdbc.sql("delete from products where workspace_id = :ws and id = :id")
@@ -148,6 +149,60 @@ class ProductMergeService {
             return;
         }
         jdbc.sql("update shopping_list_items set product_id = :keep where workspace_id = :ws and product_id = :remove")
+                .param("keep", keepId)
+                .param("ws", ws)
+                .param("remove", removeId)
+                .update();
+    }
+
+    /**
+     * Preserves template items before the removed product is deleted (preventing silent {@code ON DELETE CASCADE}).
+     * Templates with both products sum their quantities (refusing overflow); templates with only {@code removeId}
+     * switch to {@code keepId}.
+     */
+    private void moveTemplateItems(UUID ws, UUID keepId, UUID removeId) {
+        boolean tooLarge = jdbc.sql("""
+                        select exists (
+                            select 1 from shopping_list_template_items k
+                            join shopping_list_template_items r
+                              on r.workspace_id = k.workspace_id and r.template_id = k.template_id
+                            where k.workspace_id = :ws and k.product_id = :keep and r.product_id = :remove
+                              and k.quantity + r.quantity >= :limit)""")
+                .param("ws", ws)
+                .param("keep", keepId)
+                .param("remove", removeId)
+                .param("limit", ShoppingListRepository.QUANTITY_LIMIT)
+                .query(Boolean.class)
+                .single();
+        if (tooLarge) {
+            throw ShoppingListException.quantityTooLarge();
+        }
+        jdbc.sql("""
+                        update shopping_list_template_items k
+                        set quantity = k.quantity + r.quantity
+                        from shopping_list_template_items r
+                        where k.workspace_id = :ws and k.product_id = :keep
+                          and r.workspace_id = :ws and r.template_id = k.template_id and r.product_id = :remove""")
+                .param("ws", ws)
+                .param("keep", keepId)
+                .param("remove", removeId)
+                .update();
+        jdbc.sql("""
+                        delete from shopping_list_template_items r
+                        where r.workspace_id = :ws and r.product_id = :remove
+                          and exists (
+                              select 1 from shopping_list_template_items k
+                              where k.workspace_id = r.workspace_id
+                                and k.template_id = r.template_id
+                                and k.product_id = :keep)""")
+                .param("ws", ws)
+                .param("keep", keepId)
+                .param("remove", removeId)
+                .update();
+        jdbc.sql("""
+                        update shopping_list_template_items
+                        set product_id = :keep
+                        where workspace_id = :ws and product_id = :remove""")
                 .param("keep", keepId)
                 .param("ws", ws)
                 .param("remove", removeId)

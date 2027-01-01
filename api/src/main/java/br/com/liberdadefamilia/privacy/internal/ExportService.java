@@ -19,6 +19,8 @@ import br.com.liberdadefamilia.ledger.LedgerExport;
 import br.com.liberdadefamilia.markets.ExportedAlias;
 import br.com.liberdadefamilia.markets.ExportedDismissal;
 import br.com.liberdadefamilia.markets.ExportedListItem;
+import br.com.liberdadefamilia.markets.ExportedListTemplate;
+import br.com.liberdadefamilia.markets.ExportedListTemplateItem;
 import br.com.liberdadefamilia.markets.ExportedMarket;
 import br.com.liberdadefamilia.markets.ExportedMarketHome;
 import br.com.liberdadefamilia.markets.ExportedPrice;
@@ -87,7 +89,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Service
 class ExportService {
 
-    private static final int FORMAT_VERSION = 14;
+    private static final int FORMAT_VERSION = 15;
     private static final ZoneId FORTALEZA = ZoneId.of("America/Fortaleza");
     private static final List<String> TRANSACTION_HEADER = List.of(
             "data",
@@ -253,6 +255,7 @@ class ExportService {
             List<ExportedPrice> prices,
             List<ExportedReceipt> receipts,
             List<ExportedListItem> shoppingList,
+            List<ExportedListTemplate> shoppingListTemplates,
             List<ExportedDismissal> joinDismissals,
             List<OrderLine> orders,
             @Nullable ExportedPlan plan,
@@ -483,6 +486,7 @@ class ExportService {
                 markets.prices(workspaceId),
                 markets.receipts(workspaceId),
                 markets.shoppingList(workspaceId),
+                markets.listTemplates(workspaceId),
                 markets.joinDismissals(workspaceId),
                 billing.orders(workspaceId).stream().map(OrderLine::of).toList(),
                 billing.plan(workspaceId).orElse(null),
@@ -635,6 +639,7 @@ class ExportService {
         root.put("prices", data.prices());
         root.put("receipts", data.receipts());
         root.put("shoppingList", data.shoppingList());
+        root.put("shoppingListTemplates", data.shoppingListTemplates());
         root.put("joinDismissals", data.joinDismissals());
         root.put("modules", data.modules());
         root.put("orders", data.orders());
@@ -825,6 +830,30 @@ class ExportService {
                     checkedAt == null ? "" : checkedAt.toString(),
                     Integer.toString(i.position()),
                     i.createdAt().toString()));
+        }
+        List<List<String>> templateRows = new ArrayList<>();
+        for (ExportedListTemplate t : data.shoppingListTemplates()) {
+            if (t.items().isEmpty()) {
+                templateRows.add(List.of(
+                        t.id().toString(),
+                        t.name(),
+                        t.createdAt().toString(),
+                        t.updatedAt().toString(),
+                        "",
+                        "",
+                        ""));
+            } else {
+                for (ExportedListTemplateItem i : t.items()) {
+                    templateRows.add(List.of(
+                            t.id().toString(),
+                            t.name(),
+                            t.createdAt().toString(),
+                            t.updatedAt().toString(),
+                            i.productId().toString(),
+                            fourDecimals(i.quantity()),
+                            Integer.toString(i.position())));
+                }
+            }
         }
         List<List<String>> dismissalRows = new ArrayList<>();
         for (ExportedDismissal d : data.joinDismissals()) {
@@ -1042,6 +1071,19 @@ class ExportService {
                 "feira-lista.csv",
                 csv.toBytes(
                         List.of("produto_id", "quantidade", "pego_em", "posicao", "criado_em"), listRows, Set.of(1)));
+        files.put(
+                "feira-modelos.csv",
+                csv.toBytes(
+                        List.of(
+                                "modelo_id",
+                                "nome",
+                                "criado_em",
+                                "atualizado_em",
+                                "produto_id",
+                                "quantidade",
+                                "posicao"),
+                        templateRows,
+                        Set.of(5)));
         files.put("feira-nao-juntar.csv", csv.toBytes(List.of("produto_a", "produto_b"), dismissalRows));
         zip(out, files);
     }

@@ -507,6 +507,16 @@ A comparação não grava nada: cada pedido recalcula a partir da lista e dos ú
 família (versão 11) traz `feira-lista.csv` (produto, quantidade, quando foi pego, posição e criação) e
 `feira-nao-juntar.csv` (os pares recusados); a pessoal não muda.
 
+### Modelos de lista e índice de datas (Plano 13.3, migração `V50__feira_v2_templates.sql`)
+
+| Tabela / índice | Colunas principais |
+|---|---|
+| `shopping_list_templates` | `workspace_id`, `name` (1 a 60 caracteres após `btrim`), `created_by` (opcional; FK composta para `memberships` com `ON DELETE SET NULL (created_by)`), `created_at`, `updated_at`. Índice único `shopping_list_templates_name_once` em `(workspace_id, lower(btrim(name)))` |
+| `shopping_list_template_items` | `workspace_id`, `template_id`, `product_id`, `quantity` (`numeric(19,4) > 0`), `position`. Único por `(workspace_id, template_id, product_id)`, com FKs compostas `ON DELETE CASCADE` para `shopping_list_templates` e `products` |
+| `price_records_by_workspace_date` | Índice em `price_records (workspace_id, observed_on DESC)` para apoiar a consulta de inflação pessoal de 12 meses |
+
+A exclusão da família apaga os modelos e seus itens em cascata; a remoção de vínculo anula `created_by` sem apagar o modelo. Na junção de produtos (`ProductMergeService`), os itens de `shopping_list_template_items` são somados ou movidos antes da exclusão do produto removido. A exportação da família (versão 15) inclui `feira-modelos.csv` e a chave JSON `shoppingListTemplates`.
+
 ## 6. Retenção (LGPD)
 
 | Dado | Retenção |
@@ -516,7 +526,7 @@ família (versão 11) traz `feira-lista.csv` (produto, quantidade, quando foi pe
 | Lançamento excluído | Apagado de vez após 30 dias; o de uma recorrência (excluído ou pulado) espera também até o segundo mês depois da data prevista |
 | Convites usados ou vencidos | Apagados após 90 dias |
 | `markets`, `market_home` | Ficam com a família; quem sai continua como autor, pelo apelido. Somem com a família. `osm_markets` é dado público, sem dono |
-| `products`, `product_aliases`, `receipts`, `price_records`, `shopping_list_items` | Ficam com a família; quem sai continua como autor, pelo apelido (`created_by` aponta para o vínculo). Somem com a família. A nota guarda só o hash da chave |
+| `products`, `product_aliases`, `receipts`, `price_records`, `shopping_list_items`, `shopping_list_templates`, `shopping_list_template_items` | Ficam com a família; quem sai continua como autor, pelo apelido (`created_by` aponta para o vínculo). Somem com a família. A nota guarda só o hash da chave |
 | `ventures` | Ficam com a família; quem sai continua como autor, pelo apelido (`created_by` aponta para o vínculo). Somem com a família |
 | `achievements` | Somem com a participação: ao sair da família, ao excluir a conta ou com a família |
 | `import_tombstones` | 13 meses depois do apagamento definitivo do lançamento (só o hash); apagados junto com a conta bancária ou a família |

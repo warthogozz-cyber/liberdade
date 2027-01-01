@@ -2455,6 +2455,202 @@
         ]
       }
     },
+    "/v1/workspaces/{ws}/markets/list/templates": {
+      "get": {
+        "operationId": "listTemplates",
+        "parameters": [
+          {
+            "description": "Workspace (family) id",
+            "in": "path",
+            "name": "ws",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListTemplatesView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "shopping-list-template-controller"
+        ]
+      },
+      "post": {
+        "operationId": "createTemplate",
+        "parameters": [
+          {
+            "description": "Workspace (family) id",
+            "in": "path",
+            "name": "ws",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTemplateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListTemplateView"
+                }
+              }
+            },
+            "description": "Template created"
+          }
+        },
+        "tags": [
+          "shopping-list-template-controller"
+        ]
+      }
+    },
+    "/v1/workspaces/{ws}/markets/list/templates/{id}": {
+      "delete": {
+        "operationId": "deleteTemplate",
+        "parameters": [
+          {
+            "description": "Workspace (family) id",
+            "in": "path",
+            "name": "ws",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Template deleted"
+          }
+        },
+        "tags": [
+          "shopping-list-template-controller"
+        ]
+      },
+      "patch": {
+        "operationId": "updateTemplate",
+        "parameters": [
+          {
+            "description": "Workspace (family) id",
+            "in": "path",
+            "name": "ws",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTemplateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListTemplateView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "shopping-list-template-controller"
+        ]
+      }
+    },
+    "/v1/workspaces/{ws}/markets/list/templates/{id}/apply": {
+      "post": {
+        "operationId": "applyTemplate",
+        "parameters": [
+          {
+            "description": "Workspace (family) id",
+            "in": "path",
+            "name": "ws",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplyTemplateView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "shopping-list-template-controller"
+        ]
+      }
+    },
     "/v1/workspaces/{ws}/markets/list/{id}": {
       "delete": {
         "operationId": "removeListItem",
@@ -5250,6 +5446,23 @@
         },
         "nullable": true
       },
+      "ApplyTemplateView": {
+        "type": "object",
+        "properties": {
+          "addedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "skippedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "templateId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "BasketInflationView": {
         "type": "object",
         "properties": {
@@ -5687,6 +5900,14 @@
               "$ref": "#/components/schemas/CompareMarketView"
             }
           },
+          "splitTwoMarkets": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SplitComparisonView"
+              }
+            ],
+            "nullable": true
+          },
           "suggested": {
             "type": "array",
             "items": {
@@ -6087,6 +6308,30 @@
         "type": "object",
         "properties": {
           "title": {
+            "type": "string"
+          }
+        }
+      },
+      "CreateTemplateRequest": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "fromCurrentList": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "items": {
+            "type": "array",
+            "nullable": true,
+            "items": {
+              "$ref": "#/components/schemas/TemplateItemInput"
+            }
+          },
+          "name": {
+            "maxLength": 60,
+            "minLength": 1,
             "type": "string"
           }
         }
@@ -7298,6 +7543,77 @@
             "items": {
               "type": "string",
               "format": "uuid"
+            }
+          }
+        }
+      },
+      "ListTemplateItemView": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "position": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "pattern": "^\\d{1,15}(\\.\\d{1,4})?$",
+            "type": "string",
+            "example": "2.5"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "UN",
+              "KG",
+              "G",
+              "L",
+              "ML",
+              "CX",
+              "PCT",
+              "DZ"
+            ]
+          }
+        }
+      },
+      "ListTemplateView": {
+        "type": "object",
+        "properties": {
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ListTemplateItemView"
+            }
+          },
+          "name": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ListTemplatesView": {
+        "type": "object",
+        "properties": {
+          "templates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ListTemplateView"
             }
           }
         }
@@ -9245,6 +9561,80 @@
           }
         }
       },
+      "SplitBucketView": {
+        "type": "object",
+        "properties": {
+          "itemCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "productIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "ref": {
+            "type": "string"
+          },
+          "subtotal": {
+            "type": "string",
+            "example": "12.5"
+          }
+        }
+      },
+      "SplitComparisonView": {
+        "type": "object",
+        "properties": {
+          "combinedTotal": {
+            "type": "string",
+            "example": "20.0"
+          },
+          "differenceVsFirst": {
+            "type": "string",
+            "example": "2.0"
+          },
+          "differenceVsSecond": {
+            "type": "string",
+            "example": "1.0"
+          },
+          "first": {
+            "$ref": "#/components/schemas/SplitBucketView"
+          },
+          "second": {
+            "$ref": "#/components/schemas/SplitBucketView"
+          },
+          "tied": {
+            "$ref": "#/components/schemas/SplitTiedView"
+          }
+        },
+        "nullable": true
+      },
+      "SplitTiedView": {
+        "type": "object",
+        "properties": {
+          "itemCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "productIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "subtotal": {
+            "type": "string",
+            "example": "5.0"
+          }
+        }
+      },
       "SseEmitter": {
         "type": "object",
         "properties": {
@@ -9434,6 +9824,25 @@
             "type": "string"
           }
         }
+      },
+      "TemplateItemInput": {
+        "required": [
+          "productId",
+          "quantity"
+        ],
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "pattern": "^\\d{1,15}(\\.\\d{1,4})?$",
+            "type": "string",
+            "example": "1"
+          }
+        },
+        "nullable": true
       },
       "TemplateItemView": {
         "type": "object",
@@ -10059,6 +10468,24 @@
             "nullable": true
           },
           "title": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "UpdateTemplateRequest": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "nullable": true,
+            "items": {
+              "$ref": "#/components/schemas/TemplateItemInput"
+            }
+          },
+          "name": {
+            "maxLength": 60,
+            "minLength": 1,
             "type": "string",
             "nullable": true
           }

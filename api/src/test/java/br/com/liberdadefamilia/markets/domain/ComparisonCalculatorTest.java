@@ -203,4 +203,70 @@ class ComparisonCalculatorTest {
         assertThat(result.unitMismatch()).containsExactlyInAnyOrder(kgVsL.productId(), lVsCx.productId());
         assertThat(result.common()).isEmpty();
     }
+
+    @Test
+    void splitComparisonHandlesTiesAndConsistentRoundedDifferences() {
+        ItemPrices cheaperInA = item("1", prices(A, "4.004", B, "6.00"));
+        ItemPrices cheaperInB = item("1", prices(A, "9.00", B, "5.004"));
+        ItemPrices tied = item("1", prices(A, "3.004", B, "3.004"));
+        // 4.004 + 5.004 + 3.004 = 12.012 -> rounded HALF_EVEN = 12.01
+        // sum(rounded) would be 4.00 + 5.00 + 3.00 = 12.00
+        // A total: 4.004 + 9.00 + 3.004 = 16.008 -> 16.01 -> diff = 16.01 - 12.01 = 4.00
+        // B total: 6.00 + 5.004 + 3.004 = 14.008 -> 14.01 -> diff = 14.01 - 12.01 = 2.00
+        List<ItemPrices> items = List.of(cheaperInA, cheaperInB, tied);
+
+        Comparison comparison = ComparisonCalculator.compute(items, List.of(A, B));
+        ComparisonCalculator.SplitTwoMarkets split =
+                ComparisonCalculator.computeSplit(items, List.of(A, B), comparison);
+
+        assertThat(split).isNotNull();
+        assertThat(split.firstIds()).containsExactly(cheaperInA.productId());
+        assertThat(split.secondIds()).containsExactly(cheaperInB.productId());
+        assertThat(split.tiedIds()).containsExactly(tied.productId());
+        assertThat(split.firstSubtotal()).isEqualTo(new BigDecimal("4.00"));
+        assertThat(split.secondSubtotal()).isEqualTo(new BigDecimal("5.00"));
+        assertThat(split.tiedSubtotal()).isEqualTo(new BigDecimal("3.00"));
+        assertThat(split.combinedTotal()).isEqualTo(new BigDecimal("12.01"));
+        assertThat(split.differenceVsFirst())
+                .isEqualTo(comparison.totals().get(A).subtract(split.combinedTotal()));
+        assertThat(split.differenceVsSecond())
+                .isEqualTo(comparison.totals().get(B).subtract(split.combinedTotal()));
+        assertThat(split.differenceVsFirst()).isEqualTo(new BigDecimal("4.00"));
+        assertThat(split.differenceVsSecond()).isEqualTo(new BigDecimal("2.00"));
+    }
+
+    @Test
+    void splitComparisonUsesNormalizedUnitPrices() {
+        ItemPrices cheese = new ItemPrices(
+                UUID.randomUUID(),
+                new BigDecimal("500"),
+                Map.of(A, point("0.0400", ProductUnit.G), B, point("35.0000", ProductUnit.KG)),
+                ProductUnit.G);
+        Comparison comparison = ComparisonCalculator.compute(List.of(cheese), List.of(A, B));
+
+        ComparisonCalculator.SplitTwoMarkets split =
+                ComparisonCalculator.computeSplit(List.of(cheese), List.of(A, B), comparison);
+
+        assertThat(split).isNotNull();
+        assertThat(split.firstIds()).isEmpty();
+        assertThat(split.secondIds()).containsExactly(cheese.productId());
+        assertThat(split.tiedIds()).isEmpty();
+        assertThat(split.secondSubtotal()).isEqualTo(new BigDecimal("17.50"));
+        assertThat(split.combinedTotal()).isEqualTo(new BigDecimal("17.50"));
+        assertThat(split.differenceVsFirst()).isEqualTo(new BigDecimal("2.50"));
+        assertThat(split.differenceVsSecond()).isEqualTo(new BigDecimal("0.00"));
+    }
+
+    @Test
+    void splitComparisonNullForThreeMarketsOrNoCommon() {
+        ItemPrices all = item("1", prices(A, "1.00", B, "2.00", C, "3.00"));
+        Comparison three = ComparisonCalculator.compute(List.of(all), List.of(A, B, C));
+        assertThat(ComparisonCalculator.computeSplit(List.of(all), List.of(A, B, C), three))
+                .isNull();
+
+        ItemPrices onlyA = item("1", prices(A, "5.00"));
+        Comparison none = ComparisonCalculator.compute(List.of(onlyA), List.of(A, B));
+        assertThat(ComparisonCalculator.computeSplit(List.of(onlyA), List.of(A, B), none))
+                .isNull();
+    }
 }

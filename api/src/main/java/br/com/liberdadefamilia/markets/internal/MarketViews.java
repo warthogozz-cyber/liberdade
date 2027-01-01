@@ -284,6 +284,48 @@ final class MarketViews {
     /** How many ticked items were taken off the list. */
     record ClearedView(int removed) {}
 
+    /** An item inside a reusable shopping list template. */
+    record ListTemplateItemView(
+            UUID productId,
+            String name,
+            ProductUnit unit,
+
+            @Schema(example = "2.5", pattern = QUANTITY_PATTERN)
+            String quantity,
+
+            int position) {}
+
+    /** A reusable shopping list template with its items in order. */
+    record ListTemplateView(
+            UUID id, String name, Instant createdAt, Instant updatedAt, List<ListTemplateItemView> items) {}
+
+    /** All reusable shopping list templates of the family, sorted by name. */
+    record ListTemplatesView(List<ListTemplateView> templates) {}
+
+    /** One item submitted when creating or replacing a template's items. */
+    record TemplateItemInput(
+            @NotNull UUID productId,
+
+            @NotNull @Schema(example = "1", pattern = QUANTITY_PATTERN)
+            String quantity) {}
+
+    /** Request to create a template either from explicit items or from the active shopping list. */
+    record CreateTemplateRequest(
+            @NotNull @Schema(minLength = 1, maxLength = 60) String name,
+
+            @Nullable @Schema(nullable = true) List<TemplateItemInput> items,
+            @Nullable @Schema(nullable = true) Boolean fromCurrentList) {}
+
+    /** Request to rename a template and/or atomically replace its items. */
+    record UpdateTemplateRequest(
+            @Nullable @Schema(nullable = true, minLength = 1, maxLength = 60)
+            String name,
+
+            @Nullable @Schema(nullable = true) List<TemplateItemInput> items) {}
+
+    /** Result of applying a template to the active shopping list. */
+    record ApplyTemplateView(UUID templateId, int addedCount, int skippedCount) {}
+
     /**
      * The list at two or three markets, in the order asked. {@code suggested} is the refs of the two markets with the
      * most priced items, empty when fewer than two have a price. Without markets, {@code markets} is empty and no item
@@ -294,7 +336,29 @@ final class MarketViews {
             List<CompareMarketView> markets,
             int commonCount,
             int unitMismatchCount,
-            List<CompareItemView> items) {}
+            List<CompareItemView> items,
+            @Nullable @Schema(nullable = true) SplitComparisonView splitTwoMarkets) {}
+
+    /** Subset of common items with lower recorded price at one of the two compared markets. */
+    record SplitBucketView(
+            String ref,
+            @Nullable @Schema(nullable = true) String name,
+            int itemCount,
+            @Schema(example = "12.50") String subtotal,
+            List<UUID> productIds) {}
+
+    /** Subset of common items with the exact same recorded price in both compared markets. */
+    record SplitTiedView(
+            int itemCount, @Schema(example = "5.00") String subtotal, List<UUID> productIds) {}
+
+    /** Neutral split across two markets over the common items only. */
+    record SplitComparisonView(
+            SplitBucketView first,
+            SplitBucketView second,
+            SplitTiedView tied,
+            @Schema(example = "20.00") String combinedTotal,
+            @Schema(example = "2.00") String differenceVsFirst,
+            @Schema(example = "1.00") String differenceVsSecond) {}
 
     /** A chosen market with its total over the common items and how many list items it has no price for. */
     record CompareMarketView(

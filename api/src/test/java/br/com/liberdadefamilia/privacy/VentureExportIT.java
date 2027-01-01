@@ -76,7 +76,7 @@ class VentureExportIT {
         Map<String, byte[]> files = unzip(exportFamily(ana, ws));
         String json = text(files.get("dados.json"));
 
-        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(14);
+        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(15);
         assertThat(JsonPath.<List<String>>read(json, "$.ventures[*].id"))
                 .containsExactly(doces.toString(), loja.toString());
         assertThat(JsonPath.<String>read(json, "$.ventures[0].name")).isEqualTo("Doces");
@@ -126,7 +126,7 @@ class VentureExportIT {
         Map<String, byte[]> files = unzip(exportFamily(ana, ws));
         String json = text(files.get("dados.json"));
 
-        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(14);
+        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(15);
         assertThat(JsonPath.<String>read(json, "$.ventures[0].periodKind")).isEqualTo("SEASON");
         assertThat(JsonPath.<String>read(json, "$.ventures[0].seasonStartsOn")).isEqualTo("2026-11-01");
         assertThat(JsonPath.<String>read(json, "$.ventures[0].seasonEndsOn")).isEqualTo("2026-12-24");
@@ -145,7 +145,7 @@ class VentureExportIT {
 
         String json = text(unzip(exportMine(bia)).get("dados.json"));
 
-        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(14);
+        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(15);
         assertThat(JsonPath.<List<String>>read(json, "$.ventures[*].id")).containsExactly(biasVenture.toString());
         assertThat(JsonPath.<String>read(json, "$.ventures[0].familyName")).isNotEmpty();
         assertThat(JsonPath.<String>read(json, "$.ventures[0].items[0].name")).isEqualTo("Contas");
@@ -187,7 +187,7 @@ class VentureExportIT {
 
         Map<String, byte[]> familyFiles = unzip(exportFamily(ana, ws));
         String family = text(familyFiles.get("dados.json"));
-        assertThat(JsonPath.<Integer>read(family, "$.formatVersion")).isEqualTo(14);
+        assertThat(JsonPath.<Integer>read(family, "$.formatVersion")).isEqualTo(15);
         assertThat(JsonPath.<List<String>>read(family, "$.transactions[?(@.id=='" + marked + "')].ventureId"))
                 .containsExactly(doces.toString());
         assertThat(JsonPath.<List<Object>>read(family, "$.transactions[?(@.id=='" + marked + "')].ventureProductId"))
@@ -301,7 +301,7 @@ class VentureExportIT {
         Map<String, byte[]> files = unzip(exportFamily(ana, ws));
         String json = text(files.get("dados.json"));
 
-        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(14);
+        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(15);
         assertThat(JsonPath.<String>read(json, "$.ventures[0].hourlyRate.amount"))
                 .isEqualTo("15.00");
         assertThat(JsonPath.<Number>read(json, "$.ventures[0].cardFeePercent").doubleValue())

@@ -479,6 +479,34 @@ class RoleMatrixIT {
                         ownerAndAdult(
                                 "POST " + W + "/markets/list/clear-checked", W + "/markets/list/clear-checked", null),
                         each(
+                                "GET " + W + "/markets/list/templates",
+                                W + "/markets/list/templates",
+                                null,
+                                Outcome.OK,
+                                Outcome.OK,
+                                Outcome.OK,
+                                Outcome.OK),
+                        ownerAndAdult(
+                                "POST " + W + "/markets/list/templates",
+                                W + "/markets/list/templates",
+                                "{\"name\":\"Modelo Novo\",\"items\":[]}"),
+                        ownerAndAdult(
+                                "PATCH " + W + "/markets/list/templates/{id}",
+                                W + "/markets/list/templates/{listTemplate}",
+                                "{\"name\":\"Modelo Renomeado\"}"),
+                        ownerAndAdult(
+                                "DELETE " + W + "/markets/list/templates/{id}",
+                                W + "/markets/list/templates/{listTemplate}",
+                                null),
+                        each(
+                                "POST " + W + "/markets/list/templates/{id}/apply",
+                                W + "/markets/list/templates/{listTemplate}/apply",
+                                null,
+                                Outcome.OK,
+                                Outcome.OK,
+                                Outcome.OK,
+                                Outcome.FORBIDDEN),
+                        each(
                                 "POST " + W + "/markets/{ref}/instagram-embed",
                                 W + "/markets/{instagramMarket}/instagram-embed",
                                 null,
@@ -1186,6 +1214,21 @@ class RoleMatrixIT {
                         .param("product", ids.get("productA"))
                         .query(UUID.class)
                         .single());
+        UUID listTemplate = jdbc.sql("""
+                        insert into shopping_list_templates (workspace_id, name, created_by)
+                        values (:ws, 'Compra Exemplo', :by) returning id""")
+                .param("ws", ws)
+                .param("by", anaMembership)
+                .query(UUID.class)
+                .single();
+        jdbc.sql("""
+                        insert into shopping_list_template_items (workspace_id, template_id, product_id, quantity, position)
+                        values (:ws, :tpl, :product, 1, 0)""")
+                .param("ws", ws)
+                .param("tpl", listTemplate)
+                .param("product", ids.get("productA"))
+                .update();
+        ids.put("listTemplate", listTemplate);
         ids.put("plannedFamily", planned(ws, ids.get("corrente"), ids.get("mercado"), anaMembership));
         ids.put("plannedYouth", planned(ws, ids.get("wallet"), ids.get("mercado"), anaMembership));
         byte[] tokenHash = new byte[32];

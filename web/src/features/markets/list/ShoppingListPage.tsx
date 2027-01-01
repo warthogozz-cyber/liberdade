@@ -9,6 +9,7 @@ import { marketsMessages } from '../messages.pt-BR'
 import { QuickPriceSheet } from '../QuickPriceSheet'
 import { ProductPicker } from '../receipt/ProductPicker'
 import { ListItemRow } from './ListItemRow'
+import { SaveTemplateSheet } from './SaveTemplateSheet'
 import {
   useAddListItem,
   useClearChecked,
@@ -61,6 +62,7 @@ export function ShoppingListPage() {
   const [notice, setNotice] = useState<Notice | null>(null)
   const [confirmingClear, setConfirmingClear] = useState(false)
   const [quickItem, setQuickItem] = useState<ShoppingListItem | null>(null)
+  const [saveTemplateOpen, setSaveTemplateOpen] = useState(false)
 
   const items = [...(list.data ?? [])].sort((a, b) => a.position - b.position)
   const open = items.filter((each) => !each.checked)
@@ -130,9 +132,19 @@ export function ShoppingListPage() {
       </h1>
       <PageTip id="shopping-list" />
 
-      <Link to="/mais/feira/comparar" className={`${outline} self-start`}>
-        <FormattedMessage id="markets.compare.link" />
-      </Link>
+      <div className="flex flex-wrap gap-2">
+        <Link to="/mais/feira/comparar" className={outline}>
+          <FormattedMessage id="markets.compare.link" />
+        </Link>
+        <Link to="/mais/feira/modelos" className={outline}>
+          <FormattedMessage id="markets.templates.link" />
+        </Link>
+        {canRemove && items.length > 0 && (
+          <button type="button" onClick={() => setSaveTemplateOpen(true)} className={outline}>
+            <FormattedMessage id="markets.templates.saveCurrent" />
+          </button>
+        )}
+      </div>
 
       {canEdit && ws !== undefined && (
         <section className="flex flex-col gap-2">
@@ -255,6 +267,9 @@ export function ShoppingListPage() {
           }}
           knownMarkets={knownMarkets}
         />
+      )}
+      {saveTemplateOpen && ws !== undefined && (
+        <SaveTemplateSheet ws={ws} open onClose={() => setSaveTemplateOpen(false)} />
       )}
     </main>
   )

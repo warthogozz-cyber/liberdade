@@ -57,6 +57,7 @@ export const marketsKeys = {
     [...marketsKeys.all(ws), 'products', { view: 'history', id, window }] as const,
   inflation: (ws: string) => [...marketsKeys.all(ws), 'products', { view: 'inflation' }] as const,
   list: (ws: string) => [...marketsKeys.all(ws), 'list'] as const,
+  templates: (ws: string) => [...marketsKeys.all(ws), 'list', 'templates'] as const,
   compare: (ws: string, refs: readonly string[]) =>
     [...marketsKeys.all(ws), 'compare', refs] as const,
 }
@@ -382,4 +383,58 @@ export async function clearCheckedItems(ws: string): Promise<number> {
     client.POST('/v1/workspaces/{ws}/markets/list/clear-checked', { params: { path: { ws } } }),
   )
   return view.removed
+}
+
+export type ListTemplate = Schemas['ListTemplateView']
+export type ListTemplateItem = Schemas['ListTemplateItemView']
+export type CreateTemplateBody = Schemas['CreateTemplateRequest']
+export type UpdateTemplateBody = Schemas['UpdateTemplateRequest']
+export type ApplyTemplateResult = Schemas['ApplyTemplateView']
+export type SplitComparison = NonNullable<Schemas['SplitComparisonView']>
+
+/** Reusable shopping list templates of the family, ordered by name. */
+export async function getListTemplates(ws: string): Promise<ListTemplate[]> {
+  const view = await unwrap(
+    client.GET('/v1/workspaces/{ws}/markets/list/templates', { params: { path: { ws } } }),
+  )
+  return view.templates
+}
+
+/** Creates a template from explicit items or from the current active list. */
+export function createListTemplate(ws: string, body: CreateTemplateBody): Promise<ListTemplate> {
+  return unwrap(
+    client.POST('/v1/workspaces/{ws}/markets/list/templates', { params: { path: { ws } }, body }),
+  )
+}
+
+/** Renames a template and/or replaces its items atomically. */
+export function updateListTemplate(
+  ws: string,
+  id: string,
+  body: UpdateTemplateBody,
+): Promise<ListTemplate> {
+  return unwrap(
+    client.PATCH('/v1/workspaces/{ws}/markets/list/templates/{id}', {
+      params: { path: { ws, id } },
+      body,
+    }),
+  )
+}
+
+/** Deletes a template and its items. */
+export async function deleteListTemplate(ws: string, id: string): Promise<void> {
+  await unwrap(
+    client.DELETE('/v1/workspaces/{ws}/markets/list/templates/{id}', {
+      params: { path: { ws, id } },
+    }),
+  )
+}
+
+/** Idempotently merges missing template items into the active shopping list. */
+export function applyListTemplate(ws: string, id: string): Promise<ApplyTemplateResult> {
+  return unwrap(
+    client.POST('/v1/workspaces/{ws}/markets/list/templates/{id}/apply', {
+      params: { path: { ws, id } },
+    }),
+  )
 }
