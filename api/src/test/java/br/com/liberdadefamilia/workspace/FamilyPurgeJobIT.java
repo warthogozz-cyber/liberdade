@@ -164,6 +164,18 @@ class FamilyPurgeJobIT {
                 .param("ws", ws)
                 .param("product", product)
                 .update();
+        UUID template = jdbc.sql(
+                        "insert into shopping_list_templates (workspace_id, name) values (:ws, 'Compra do mês') returning id")
+                .param("ws", ws)
+                .query(UUID.class)
+                .single();
+        jdbc.sql("""
+                        insert into shopping_list_template_items (workspace_id, template_id, product_id, quantity, position)
+                        values (:ws, :template, :product, 1, 0)""")
+                .param("ws", ws)
+                .param("template", template)
+                .param("product", product)
+                .update();
         jdbc.sql("insert into product_join_dismissals (workspace_id, product_a, product_b) values (:ws, :a, :b)")
                 .param("ws", ws)
                 .param("a", product.compareTo(other) < 0 ? product : other)
@@ -235,6 +247,8 @@ class FamilyPurgeJobIT {
             "receipts",
             "price_records",
             "shopping_list_items",
+            "shopping_list_templates",
+            "shopping_list_template_items",
             "product_join_dismissals",
             "ventures",
             "venture_products",
