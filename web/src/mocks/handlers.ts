@@ -1544,6 +1544,8 @@ function marketsHandlers() {
                 unit: found.unit ?? product.unit,
                 observedOn: found.observedOn,
                 old: today - Date.parse(`${found.observedOn}T00:00:00Z`) > 60 * DAY,
+                normalizedUnitPrice: null,
+                normalizedUnit: null,
               }
             : null
         })
