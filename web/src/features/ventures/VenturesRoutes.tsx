@@ -18,6 +18,10 @@ const ActualVsPlannedPage = lazy(() =>
   import('./ActualVsPlannedPage').then((m) => ({ default: m.ActualVsPlannedPage })),
 )
 
+const RegisterSalePage = lazy(() =>
+  import('./RegisterSalePage').then((m) => ({ default: m.RegisterSalePage })),
+)
+
 const InvestmentsPage = lazy(() =>
   import('./investments/InvestmentsPage').then((m) => ({ default: m.InvestmentsPage })),
 )
@@ -44,6 +48,7 @@ const venturesRoutes: RouteObject[] = [
   { path: 'comecar', element: <StartPage /> },
   { path: ':id/editar', element: <VentureEditPage /> },
   { path: ':id/real', element: <ActualVsPlannedPage /> },
+  { path: ':id/vender', element: <RegisterSalePage /> },
   { path: ':id', element: <VenturePage /> },
   { path: 'investimentos', element: <InvestmentsPage /> },
   { path: 'investimentos/simulador', element: <InvestmentSimulatorPage /> },

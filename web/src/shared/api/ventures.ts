@@ -27,6 +27,7 @@ export type SimulationRequest = Schemas['SimulationRequest']
 export type InvestmentSimulationRequest = Schemas['InvestmentSimulationRequest']
 export type InvestmentSimulationView = Schemas['InvestmentSimulationView']
 export type ActualVsPlanned = Schemas['ActualVsPlannedView']
+export type ProductSaleView = Schemas['ProductSaleView']
 export type StepView = Schemas['StepView']
 export type CreateStepRequest = Schemas['CreateStepRequest']
 export type UpdateStepRequest = Schemas['UpdateStepRequest']
@@ -168,7 +169,7 @@ export function useVenture(ws: string, id: string) {
     queryKey: venturesKeys.detail(ws, id),
     queryFn: () => getVenture(ws, id),
     enabled: ws !== '' && id !== '',
-    meta: { persist: false },
+    meta: { persist: true },
   })
 }
 
