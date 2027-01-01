@@ -175,12 +175,21 @@ final class MarketViews {
     /** The last prices of a market, by product name. */
     record PricesView(List<PriceView> prices) {}
 
+    /** The newest price of a product across all markets of the family; {@code unitPrice} has four decimals. */
+    record LastPriceView(
+            @Schema(example = "4.9900") String unitPrice,
+            ProductUnit unit,
+            LocalDate observedOn,
+            @Nullable @Schema(nullable = true) String marketName) {}
+
     /** A product of the family. */
     record FamilyProductView(
             UUID id,
             String name,
             String unit,
-            @Nullable @Schema(nullable = true) String gtin) {}
+            @Nullable @Schema(nullable = true) String gtin,
+            @Nullable @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+            LastPriceView lastPrice) {}
 
     /** The last price of a product at one market; {@code unitPrice} is decimal text with four places. */
     record ProductPriceView(

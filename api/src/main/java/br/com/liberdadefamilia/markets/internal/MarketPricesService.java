@@ -3,12 +3,16 @@ package br.com.liberdadefamilia.markets.internal;
 import br.com.liberdadefamilia.markets.domain.FamilyRef;
 import br.com.liberdadefamilia.markets.domain.MarketRef;
 import br.com.liberdadefamilia.markets.domain.OsmRef;
+import br.com.liberdadefamilia.markets.domain.ProductUnit;
 import br.com.liberdadefamilia.markets.internal.MarketViews.FamilyProductView;
 import br.com.liberdadefamilia.markets.internal.MarketViews.FamilyProductsView;
+import br.com.liberdadefamilia.markets.internal.MarketViews.LastPriceView;
 import br.com.liberdadefamilia.markets.internal.MarketViews.PriceView;
 import br.com.liberdadefamilia.markets.internal.MarketViews.PricesView;
+import br.com.liberdadefamilia.markets.internal.ProductRepository.ProductRow;
 import java.math.RoundingMode;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -61,8 +65,23 @@ class MarketPricesService {
 
     @Transactional(readOnly = true)
     FamilyProductsView products(UUID workspaceId, String q) {
-        return new FamilyProductsView(products.search(workspaceId, q.strip(), MAX_PRODUCTS).stream()
-                .map(each -> new FamilyProductView(each.id(), each.name(), each.unit(), each.gtin()))
+        var found = products.search(workspaceId, q.strip(), MAX_PRODUCTS);
+        Map<UUID, PriceRepository.LatestPrice> latest = prices.latestOverall(
+                workspaceId, found.stream().map(ProductRow::id).toList());
+        return new FamilyProductsView(found.stream()
+                .map(each -> {
+                    PriceRepository.LatestPrice price = latest.get(each.id());
+                    LastPriceView lastPrice = price == null
+                            ? null
+                            : new LastPriceView(
+                                    price.unitPrice()
+                                            .setScale(PRICE_SCALE, RoundingMode.HALF_EVEN)
+                                            .toPlainString(),
+                                    ProductUnit.valueOf(price.unit()),
+                                    price.observedOn(),
+                                    price.marketName());
+                    return new FamilyProductView(each.id(), each.name(), each.unit(), each.gtin(), lastPrice);
+                })
                 .toList());
     }
 }

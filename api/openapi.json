@@ -6157,6 +6157,14 @@
             "type": "string",
             "format": "uuid"
           },
+          "lastPrice": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LastPriceView"
+              }
+            ],
+            "nullable": true
+          },
           "name": {
             "type": "string"
           },
@@ -6651,6 +6659,37 @@
             "nullable": true
           }
         }
+      },
+      "LastPriceView": {
+        "type": "object",
+        "properties": {
+          "marketName": {
+            "type": "string",
+            "nullable": true
+          },
+          "observedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "UN",
+              "KG",
+              "G",
+              "L",
+              "ML",
+              "CX",
+              "PCT",
+              "DZ"
+            ]
+          },
+          "unitPrice": {
+            "type": "string",
+            "example": "4.99"
+          }
+        },
+        "nullable": true
       },
       "LeftItem": {
         "type": "object",

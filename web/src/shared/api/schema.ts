@@ -2037,6 +2037,7 @@ export interface components {
             gtin: string | null;
             /** Format: uuid */
             id: string;
+            lastPrice: components["schemas"]["LastPriceView"] | null;
             name: string;
             unit: string;
         };
@@ -2195,6 +2196,15 @@ export interface components {
             role: "OWNER" | "ADULT" | "YOUTH" | "VIEWER";
             token: string | null;
         };
+        LastPriceView: {
+            marketName: string | null;
+            /** Format: date */
+            observedOn: string;
+            /** @enum {string} */
+            unit: "UN" | "KG" | "G" | "L" | "ML" | "CX" | "PCT" | "DZ";
+            /** @example 4.99 */
+            unitPrice: string;
+        } | null;
         LeftItem: {
             cnpj: string | null;
             ref: string;
