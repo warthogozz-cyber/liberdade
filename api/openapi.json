@@ -6182,6 +6182,9 @@
           "breakEven": {
             "$ref": "#/components/schemas/BreakEvenView"
           },
+          "cardFee": {
+            "$ref": "#/components/schemas/Money"
+          },
           "fixedMonthly": {
             "$ref": "#/components/schemas/Money"
           },
@@ -6214,6 +6217,14 @@
             "items": {
               "$ref": "#/components/schemas/ProductFiguresView"
             }
+          },
+          "profitPayingLabour": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              }
+            ],
+            "nullable": true
           },
           "roi12mPercent": {
             "type": "string",
@@ -7578,8 +7589,19 @@
             "format": "int64",
             "nullable": true
           },
+          "labourPerUnit": {
+            "$ref": "#/components/schemas/Money"
+          },
           "margin": {
             "$ref": "#/components/schemas/Money"
+          },
+          "marginPayingLabour": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              }
+            ],
+            "nullable": true
           },
           "marginPercent": {
             "type": "string",
@@ -7587,16 +7609,50 @@
           },
           "priceCoversCost": {
             "type": "boolean"
+          },
+          "priceMarginPercent": {
+            "type": "string",
+            "example": "49.3"
+          },
+          "suggestedPrice": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              }
+            ],
+            "nullable": true
+          },
+          "unitCost": {
+            "$ref": "#/components/schemas/Money"
           }
         }
       },
       "ProductInput": {
         "type": "object",
         "properties": {
+          "costMode": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "MANUAL",
+              "RECIPE"
+            ]
+          },
           "id": {
             "type": "string",
             "format": "uuid",
             "nullable": true
+          },
+          "labourMinutes": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "lossPercent": {
+            "pattern": "^[0-9]+([.][0-9])?$",
+            "type": "string",
+            "nullable": true,
+            "example": "5.0"
           },
           "name": {
             "type": "string"
@@ -7604,6 +7660,18 @@
           "plannedUnitsMonth": {
             "type": "integer",
             "format": "int32"
+          },
+          "recipeLines": {
+            "type": "array",
+            "nullable": true,
+            "items": {
+              "$ref": "#/components/schemas/RecipeLineInput"
+            }
+          },
+          "recipeYield": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
           },
           "unitPrice": {
             "pattern": "^[0-9]+([.][0-9]{1,2})?$",
@@ -7613,6 +7681,7 @@
           "unitVariableCost": {
             "pattern": "^[0-9]+([.][0-9]{1,2})?$",
             "type": "string",
+            "nullable": true,
             "example": "1.8"
           }
         }
@@ -7688,6 +7757,13 @@
       "ProductView": {
         "type": "object",
         "properties": {
+          "costMode": {
+            "type": "string",
+            "enum": [
+              "MANUAL",
+              "RECIPE"
+            ]
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -7695,12 +7771,31 @@
           "isExample": {
             "type": "boolean"
           },
+          "labourMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lossPercent": {
+            "type": "string",
+            "example": "5.0"
+          },
           "name": {
             "type": "string"
           },
           "plannedUnitsMonth": {
             "type": "integer",
             "format": "int32"
+          },
+          "recipeLines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecipeLineView"
+            }
+          },
+          "recipeYield": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
           },
           "unitPrice": {
             "$ref": "#/components/schemas/Money"
@@ -7840,6 +7935,58 @@
           "unitPrice": {
             "type": "string",
             "example": "4.99"
+          }
+        }
+      },
+      "RecipeLineInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "per": {
+            "type": "string",
+            "enum": [
+              "BATCH",
+              "UNIT"
+            ]
+          },
+          "quantity": {
+            "pattern": "^\\d{1,15}(\\.\\d{1,4})?$",
+            "type": "string",
+            "example": "250"
+          },
+          "supplyIndex": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "nullable": true
+      },
+      "RecipeLineView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "per": {
+            "type": "string",
+            "enum": [
+              "BATCH",
+              "UNIT"
+            ]
+          },
+          "quantity": {
+            "pattern": "^\\d{1,15}(\\.\\d{1,4})?$",
+            "type": "string",
+            "example": "250.0"
+          },
+          "supplyId": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -8390,6 +8537,81 @@
             "items": {
               "$ref": "#/components/schemas/SuggestedPair"
             }
+          }
+        }
+      },
+      "SupplyInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "INGREDIENT",
+              "PACKAGING",
+              "OTHER"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "packagePrice": {
+            "pattern": "^[0-9]+([.][0-9]{1,2})?$",
+            "type": "string",
+            "example": "29.9"
+          },
+          "packageQuantity": {
+            "pattern": "^[0-9]+([.][0-9]{1,3})?$",
+            "type": "string",
+            "example": "500"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "G",
+              "ML",
+              "UN"
+            ]
+          }
+        },
+        "nullable": true
+      },
+      "SupplyView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "INGREDIENT",
+              "PACKAGING",
+              "OTHER"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "packagePrice": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "packageQuantity": {
+            "type": "string",
+            "example": "500.0"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "G",
+              "ML",
+              "UN"
+            ]
           }
         }
       },
@@ -9109,11 +9331,23 @@
         ],
         "type": "object",
         "properties": {
+          "cardFeePercent": {
+            "pattern": "^[0-9]+([.][0-9])?$",
+            "type": "string",
+            "nullable": true,
+            "example": "3.0"
+          },
           "fixedItems": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CostItemInput"
             }
+          },
+          "hourlyRate": {
+            "pattern": "^[0-9]+([.][0-9]{1,2})?$",
+            "type": "string",
+            "nullable": true,
+            "example": "15.0"
           },
           "initialItems": {
             "type": "array",
@@ -9134,6 +9368,19 @@
             "type": "string",
             "format": "date",
             "nullable": true
+          },
+          "supplies": {
+            "type": "array",
+            "nullable": true,
+            "items": {
+              "$ref": "#/components/schemas/SupplyInput"
+            }
+          },
+          "targetMarginPercent": {
+            "pattern": "^[0-9]+([.][0-9])?$",
+            "type": "string",
+            "nullable": true,
+            "example": "50.0"
           },
           "type": {
             "type": "string",
@@ -9237,6 +9484,10 @@
       "VentureView": {
         "type": "object",
         "properties": {
+          "cardFeePercent": {
+            "type": "string",
+            "example": "0.0"
+          },
           "closedOn": {
             "type": "string",
             "format": "date",
@@ -9253,6 +9504,9 @@
             "items": {
               "$ref": "#/components/schemas/CostItemView"
             }
+          },
+          "hourlyRate": {
+            "$ref": "#/components/schemas/Money"
           },
           "id": {
             "type": "string",
@@ -9292,6 +9546,16 @@
             "items": {
               "$ref": "#/components/schemas/StepView"
             }
+          },
+          "supplies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplyView"
+            }
+          },
+          "targetMarginPercent": {
+            "type": "string",
+            "example": "50.0"
           },
           "templateKey": {
             "type": "string",

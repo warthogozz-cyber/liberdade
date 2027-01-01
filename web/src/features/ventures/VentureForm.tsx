@@ -235,6 +235,11 @@ export function VentureForm({ workspace, venture, onReload }: VentureFormProps) 
         unitPrice: centsToApi(parseAmount(row.unitPrice) ?? 0n),
         unitVariableCost: centsToApi(parseAmount(row.unitVariableCost) ?? 0n),
         plannedUnitsMonth: parseUnits(row.plannedUnits) ?? 0,
+        costMode: 'MANUAL',
+        recipeYield: null,
+        lossPercent: null,
+        labourMinutes: null,
+        recipeLines: null,
       })),
     }
   }

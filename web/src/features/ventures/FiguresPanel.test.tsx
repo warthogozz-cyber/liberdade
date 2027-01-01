@@ -59,10 +59,15 @@ describe('FiguresPanel', () => {
       breakEven: { state: 'NO_BREAK_EVEN', revenue: null, weightedMarginPercent: null },
       products: [
         {
+          unitCost: { amount: '4.50', currency: 'BRL' },
           margin: { amount: '-0.50', currency: 'BRL' },
           marginPercent: '-12.5',
           priceCoversCost: false,
           breakEvenUnits: null,
+          labourPerUnit: { amount: '0.00', currency: 'BRL' },
+          marginPayingLabour: null,
+          suggestedPrice: { amount: '9.00', currency: 'BRL' },
+          priceMarginPercent: '-12.5',
         },
       ],
     }

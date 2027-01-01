@@ -8,6 +8,7 @@ import br.com.liberdadefamilia.ventures.domain.RoiState;
 import br.com.liberdadefamilia.ventures.domain.VentureFigures;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Currency;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -20,9 +21,13 @@ record FiguresView(
         Money initialInvestment,
         Money fixedMonthly,
         Money plannedRevenue,
+        Money cardFee,
         Money plannedCost,
         Money totalMargin,
         Money monthlyProfit,
+
+        @Nullable @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+        Money profitPayingLabour,
 
         @Nullable @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED, example = "710.0")
         String roi12mPercent,
@@ -39,19 +44,21 @@ record FiguresView(
     static FiguresView of(VentureFigures figures, Currency currency) {
         BreakEven breakEven = figures.breakEven();
         return new FiguresView(
-                Money.of(figures.initialInvestment(), currency),
-                Money.of(figures.fixedMonthly(), currency),
-                Money.of(figures.plannedRevenue(), currency),
-                Money.of(figures.plannedCost(), currency),
-                Money.of(figures.totalMargin(), currency),
-                Money.of(figures.monthlyProfit(), currency),
+                money(figures.initialInvestment(), currency),
+                money(figures.fixedMonthly(), currency),
+                money(figures.plannedRevenue(), currency),
+                money(figures.cardFee(), currency),
+                money(figures.plannedCost(), currency),
+                money(figures.totalMargin(), currency),
+                money(figures.monthlyProfit(), currency),
+                figures.profitPayingLabour() == null ? null : money(figures.profitPayingLabour(), currency),
                 text(figures.roi12mPercent()),
                 figures.roiState(),
                 figures.paybackMonths(),
                 figures.paybackState(),
                 new BreakEvenView(
                         breakEven.state(),
-                        breakEven.revenue() == null ? null : Money.of(breakEven.revenue(), currency),
+                        breakEven.revenue() == null ? null : money(breakEven.revenue(), currency),
                         text(breakEven.weightedMarginPercent())),
                 figures.products().stream()
                         .map(product -> productOf(product, currency))
@@ -60,10 +67,19 @@ record FiguresView(
 
     private static ProductFiguresView productOf(ProductFigures product, Currency currency) {
         return new ProductFiguresView(
-                Money.of(product.margin(), currency),
+                money(product.unitCost(), currency),
+                money(product.margin(), currency),
                 product.marginPercent().toPlainString(),
                 product.priceCoversCost(),
-                product.breakEvenUnits());
+                product.breakEvenUnits(),
+                money(product.labourPerUnit(), currency),
+                product.marginPayingLabour() == null ? null : money(product.marginPayingLabour(), currency),
+                product.suggestedPrice() == null ? null : money(product.suggestedPrice(), currency),
+                product.priceMarginPercent().toPlainString());
+    }
+
+    private static Money money(BigDecimal value, Currency currency) {
+        return Money.of(value.setScale(2, RoundingMode.HALF_EVEN), currency);
     }
 
     private static @Nullable String text(@Nullable BigDecimal percent) {

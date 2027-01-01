@@ -8,7 +8,9 @@ import br.com.liberdadefamilia.ventures.VentureChanged;
 import br.com.liberdadefamilia.ventures.VentureClosed;
 import br.com.liberdadefamilia.ventures.VentureDeleted;
 import br.com.liberdadefamilia.ventures.domain.CostLine;
+import br.com.liberdadefamilia.ventures.domain.Pricing;
 import br.com.liberdadefamilia.ventures.domain.ProductLine;
+import br.com.liberdadefamilia.ventures.domain.RecipeCalculator;
 import br.com.liberdadefamilia.ventures.domain.StatusTransition;
 import br.com.liberdadefamilia.ventures.domain.VentureCalculator;
 import br.com.liberdadefamilia.ventures.domain.VentureFigures;
@@ -16,6 +18,8 @@ import br.com.liberdadefamilia.ventures.domain.VentureStatus;
 import br.com.liberdadefamilia.ventures.domain.VentureType;
 import br.com.liberdadefamilia.workspace.Role;
 import br.com.liberdadefamilia.workspace.WorkspaceMember;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -132,11 +136,10 @@ class VentureService {
     }
 
     /**
-     * Replaces the project's name, type, start day, items and products. A line the caller keeps by id stays an
-     * example only if nothing in it changed.
+     * Updates the project's fields, pricing, cost items, supplies, products and recipe lines by id (D1, D2, D5–D7).
      *
      * @throws VentureNotFoundException when the family has no such project
-     * @throws VentureRejectedException when a field is wrong or the version is not the project's
+     * @throws VentureRejectedException when a field is wrong, an id is foreign or the version is stale
      */
     @Transactional
     VentureView update(WorkspaceMember member, UUID id, UpdateVentureRequest request) {
@@ -145,25 +148,67 @@ class VentureService {
         if (request.version() != stored.version()) {
             throw VentureRejectedException.versionConflict();
         }
+        BigDecimal hourlyRate = request.hourlyRate() == null ? BigDecimal.ZERO : request.hourlyRate();
+        BigDecimal cardFeePercent = request.cardFeePercent() == null ? BigDecimal.ZERO : request.cardFeePercent();
+        BigDecimal targetMarginPercent = request.targetMarginPercent() == null
+                ? VentureValidation.DEFAULT_TARGET_MARGIN_PERCENT
+                : request.targetMarginPercent();
+        List<SupplyInput> supplies = request.supplies() == null ? List.of() : request.supplies();
+
         VentureValidation.projectName(request.name());
         VentureValidation.itemCount(request.initialItems());
         VentureValidation.itemCount(request.fixedItems());
         VentureValidation.productCount(request.products());
+        VentureValidation.pricing(hourlyRate, cardFeePercent, targetMarginPercent);
+        VentureValidation.supplies(supplies, true);
         request.initialItems().forEach(VentureService::check);
         request.fixedItems().forEach(VentureService::check);
-        request.products().forEach(VentureService::check);
+        List<ProductPlan> productPlans = new ArrayList<>(request.products().size());
+        for (ProductInput product : request.products()) {
+            VentureValidation.productName(product.name());
+            productPlans.add(VentureValidation.productPlan(
+                    product.costMode(),
+                    product.unitVariableCost(),
+                    product.unitPrice(),
+                    product.plannedUnitsMonth(),
+                    product.recipeYield(),
+                    product.lossPercent(),
+                    product.labourMinutes(),
+                    product.recipeLines(),
+                    supplies.size()));
+        }
         checkStartedOn(stored.status(), stored.closedOn(), request.startedOn(), today(member));
+
+        VentureRepository.VentureIds owned = ventures.idsOf(workspaceId, id);
+        checkOwnedIds(owned, supplies, request.products(), productPlans);
+
+        Pricing pricing = new Pricing(hourlyRate, cardFeePercent, targetMarginPercent);
+        List<ProductLine> resolved = ProductCosting.resolve(supplies, productPlans, pricing);
+        VentureFigures preview = VentureCalculator.calculate(
+                request.initialItems().stream()
+                        .map(item -> new CostLine(item.amount()))
+                        .toList(),
+                request.fixedItems().stream()
+                        .map(item -> new CostLine(item.amount()))
+                        .toList(),
+                resolved,
+                pricing);
+        VentureValidation.figuresResult(preview);
+
         if (!ventures.update(
                 workspaceId,
                 id,
                 request.name(),
                 request.type(),
                 request.startedOn(),
+                hourlyRate,
+                cardFeePercent,
+                targetMarginPercent,
                 request.version(),
                 clock.instant())) {
             throw VentureRejectedException.versionConflict();
         }
-        ventures.clearLines(workspaceId, id);
+        ventures.clearItems(workspaceId, id);
         writeItems(
                 workspaceId,
                 id,
@@ -178,7 +223,12 @@ class VentureService {
                 request.fixedItems(),
                 stored.fixedItems(),
                 stored.currency());
-        writeProducts(workspaceId, id, request.products(), stored.products(), stored.currency());
+        List<UUID> supplyIds = writeSupplies(workspaceId, id, supplies);
+        List<UUID> productIds =
+                writeProducts(workspaceId, id, request.products(), productPlans, resolved, stored.products(), stored.currency());
+        writeRecipeLines(workspaceId, id, productIds, productPlans, supplyIds);
+        ventures.deleteProductsNotIn(workspaceId, id, new HashSet<>(productIds));
+        ventures.deleteSuppliesNotIn(workspaceId, id, new HashSet<>(supplyIds));
         events.publishEvent(new VentureChanged(workspaceId, id));
         return view(ventures.find(workspaceId, id).orElseThrow());
     }
@@ -240,7 +290,7 @@ class VentureService {
         return view(ventures.find(workspaceId, id).orElseThrow());
     }
 
-    /** Deletes the project with its items, products and steps. */
+    /** Deletes the project with its items, supplies, products, recipe lines and steps. */
     @Transactional
     void delete(WorkspaceMember member, UUID id) {
         UUID workspaceId = member.workspaceId();
@@ -253,17 +303,7 @@ class VentureService {
 
     /** The figures of the stored project: what the screen shows and what the actuals are measured against (9.2). */
     VentureFigures figuresOf(StoredVenture venture) {
-        return VentureCalculator.calculate(
-                venture.initialItems().stream()
-                        .map(item -> new CostLine(item.amount()))
-                        .toList(),
-                venture.fixedItems().stream()
-                        .map(item -> new CostLine(item.amount()))
-                        .toList(),
-                venture.products().stream()
-                        .map(product -> new ProductLine(
-                                product.unitVariableCost(), product.unitPrice(), product.plannedUnitsMonth()))
-                        .toList());
+        return figures(venture);
     }
 
     private void copyValues(UUID workspaceId, UUID id, Template template, String currency) {
@@ -309,6 +349,41 @@ class VentureService {
         }
     }
 
+    private static void checkOwnedIds(
+            VentureRepository.VentureIds owned,
+            List<SupplyInput> supplies,
+            List<ProductInput> products,
+            List<ProductPlan> plans) {
+        Set<UUID> seenSupplies = new HashSet<>();
+        for (SupplyInput supply : supplies) {
+            UUID supplyId = supply.id();
+            if (supplyId != null && (!owned.supplyIds().contains(supplyId) || !seenSupplies.add(supplyId))) {
+                throw VentureValidation.foreignItem();
+            }
+        }
+        Set<UUID> seenProducts = new HashSet<>();
+        for (int i = 0; i < products.size(); i++) {
+            UUID productId = products.get(i).id();
+            if (productId != null && (!owned.productIds().contains(productId) || !seenProducts.add(productId))) {
+                throw VentureValidation.foreignItem();
+            }
+            ProductPlan plan = plans.get(i);
+            if (plan.costMode() != CostMode.RECIPE) {
+                continue;
+            }
+            Set<UUID> knownLines = productId == null
+                    ? Set.of()
+                    : owned.recipeLineIdsByProduct().getOrDefault(productId, Set.of());
+            Set<UUID> seenLines = new HashSet<>();
+            for (RecipeLineInput line : plan.lines()) {
+                UUID lineId = line.id();
+                if (lineId != null && (!knownLines.contains(lineId) || !seenLines.add(lineId))) {
+                    throw VentureValidation.foreignItem();
+                }
+            }
+        }
+    }
+
     private void writeItems(
             UUID workspaceId,
             UUID id,
@@ -331,45 +406,97 @@ class VentureService {
         }
     }
 
-    private void writeProducts(
-            UUID workspaceId, UUID id, List<ProductInput> inputs, List<StoredVenture.Product> known, String currency) {
-        Map<UUID, StoredVenture.Product> byId =
-                known.stream().collect(Collectors.toMap(StoredVenture.Product::id, Function.identity()));
-        Set<UUID> used = new HashSet<>();
+    private List<UUID> writeSupplies(UUID workspaceId, UUID id, List<SupplyInput> inputs) {
+        List<UUID> ids = new ArrayList<>(inputs.size());
         for (int i = 0; i < inputs.size(); i++) {
-            ProductInput input = inputs.get(i);
-            StoredVenture.Product before = input.id() == null ? null : byId.get(input.id());
-            UUID keep = before != null && used.add(before.id()) ? before.id() : null;
-            boolean example = keep != null
-                    && before.isExample()
-                    && before.name().equals(input.name())
-                    && before.unitVariableCost().compareTo(input.unitVariableCost()) == 0
-                    && before.unitPrice().compareTo(input.unitPrice()) == 0
-                    && before.plannedUnitsMonth() == input.plannedUnitsMonth();
-            ventures.insertProduct(
+            SupplyInput input = inputs.get(i);
+            ids.add(ventures.upsertSupply(
                     workspaceId,
                     id,
-                    keep,
+                    input.id(),
                     input.name(),
-                    input.unitVariableCost(),
-                    input.unitPrice(),
-                    input.plannedUnitsMonth(),
+                    input.kind(),
+                    input.unit(),
+                    input.packageQuantity(),
+                    input.packagePrice(),
+                    i));
+        }
+        return ids;
+    }
+
+    private List<UUID> writeProducts(
+            UUID workspaceId,
+            UUID id,
+            List<ProductInput> inputs,
+            List<ProductPlan> plans,
+            List<ProductLine> resolved,
+            List<StoredVenture.Product> known,
+            String currency) {
+        Map<UUID, StoredVenture.Product> byId =
+                known.stream().collect(Collectors.toMap(StoredVenture.Product::id, Function.identity()));
+        List<UUID> ids = new ArrayList<>(inputs.size());
+        for (int i = 0; i < inputs.size(); i++) {
+            ProductInput input = inputs.get(i);
+            ProductPlan plan = plans.get(i);
+            ProductLine line = resolved.get(i);
+            StoredVenture.Product before = input.id() == null ? null : byId.get(input.id());
+            boolean example = before != null
+                    && before.isExample()
+                    && plan.costMode() == CostMode.MANUAL
+                    && before.costMode() == CostMode.MANUAL
+                    && before.name().equals(input.name())
+                    && before.unitVariableCost().compareTo(line.unitVariableCost()) == 0
+                    && before.unitPrice().compareTo(plan.unitPrice()) == 0
+                    && before.plannedUnitsMonth() == plan.plannedUnitsMonth();
+            Integer recipeYield = plan.costMode() == CostMode.RECIPE ? plan.recipeYield() : null;
+            BigDecimal lossPercent =
+                    plan.costMode() == CostMode.RECIPE ? plan.lossPercent() : VentureValidation.DEFAULT_LOSS_PERCENT;
+            int labourMinutes = plan.costMode() == CostMode.RECIPE ? plan.labourMinutes() : 0;
+            ids.add(ventures.upsertProduct(
+                    workspaceId,
+                    id,
+                    input.id(),
+                    input.name(),
+                    line.unitVariableCost(),
+                    plan.unitPrice(),
+                    plan.plannedUnitsMonth(),
                     currency,
                     example,
-                    i);
+                    i,
+                    plan.costMode(),
+                    recipeYield,
+                    lossPercent,
+                    labourMinutes));
+        }
+        return ids;
+    }
+
+    private void writeRecipeLines(
+            UUID workspaceId,
+            UUID ventureId,
+            List<UUID> productIds,
+            List<ProductPlan> plans,
+            List<UUID> supplyIds) {
+        for (int i = 0; i < productIds.size(); i++) {
+            UUID productId = productIds.get(i);
+            ProductPlan plan = plans.get(i);
+            Set<UUID> keep = new HashSet<>();
+            if (plan.costMode() == CostMode.RECIPE) {
+                for (int j = 0; j < plan.lines().size(); j++) {
+                    RecipeLineInput line = plan.lines().get(j);
+                    UUID supplyId = supplyIds.get(line.supplyIndex());
+                    UUID lineId = ventures.upsertRecipeLine(
+                            workspaceId, ventureId, productId, line.id(), supplyId, line.quantity(), line.per(), j);
+                    keep.add(lineId);
+                }
+            }
+            ventures.deleteRecipeLinesNotIn(workspaceId, productId, keep);
         }
     }
 
     private static void check(CostItemInput item) {
         VentureValidation.itemName(item.name());
         VentureValidation.itemAmount(item.amount());
-    }
-
-    private static void check(ProductInput product) {
-        VentureValidation.productName(product.name());
-        VentureValidation.unitCost(product.unitVariableCost());
-        VentureValidation.unitPrice(product.unitPrice());
-        VentureValidation.plannedUnits(product.plannedUnitsMonth());
     }
 
     /** In planning there is no start day; after it there must be one, not in the future and not after the end. */
@@ -442,6 +569,18 @@ class VentureService {
                 venture.startedOn(),
                 venture.closedOn(),
                 venture.currency(),
+                money2(venture.hourlyRate(), currency),
+                percent1(venture.cardFeePercent()),
+                percent1(venture.targetMarginPercent()),
+                venture.supplies().stream()
+                        .map(supply -> new SupplyView(
+                                supply.id(),
+                                supply.name(),
+                                supply.kind(),
+                                supply.unit(),
+                                qty3(supply.packageQuantity()),
+                                money2(supply.packagePrice(), currency)))
+                        .toList(),
                 venture.initialItems().stream()
                         .map(item -> itemView(item, currency))
                         .toList(),
@@ -452,10 +591,18 @@ class VentureService {
                         .map(product -> new ProductView(
                                 product.id(),
                                 product.name(),
-                                Money.of(product.unitVariableCost(), currency),
-                                Money.of(product.unitPrice(), currency),
+                                money2(product.unitVariableCost(), currency),
+                                money2(product.unitPrice(), currency),
                                 product.plannedUnitsMonth(),
-                                product.isExample()))
+                                product.isExample(),
+                                product.costMode(),
+                                product.recipeYield(),
+                                percent1(product.lossPercent()),
+                                product.labourMinutes(),
+                                product.recipeLines().stream()
+                                        .map(line -> new RecipeLineView(
+                                                line.id(), line.supplyId(), qty3(line.quantity()), line.per()))
+                                        .toList()))
                         .toList(),
                 steps,
                 FiguresView.of(figures, currency),
@@ -463,7 +610,19 @@ class VentureService {
     }
 
     private static CostItemView itemView(StoredVenture.Item item, Currency currency) {
-        return new CostItemView(item.id(), item.name(), Money.of(item.amount(), currency), item.isExample());
+        return new CostItemView(item.id(), item.name(), money2(item.amount(), currency), item.isExample());
+    }
+
+    private static Money money2(BigDecimal value, Currency currency) {
+        return Money.of(value.setScale(2, RoundingMode.HALF_EVEN), currency);
+    }
+
+    private static String percent1(BigDecimal value) {
+        return value.setScale(1, RoundingMode.HALF_EVEN).toPlainString();
+    }
+
+    private static String qty3(BigDecimal value) {
+        return value.setScale(3, RoundingMode.HALF_EVEN).toPlainString();
     }
 
     private static TemplatesView.TemplateView templateView(Template template, Currency brl) {
@@ -487,8 +646,8 @@ class VentureService {
                 template.products().stream()
                         .map(product -> new TemplatesView.TemplateProductView(
                                 product.name(),
-                                Money.of(product.unitVariableCost(), brl),
-                                Money.of(product.unitPrice(), brl),
+                                money2(product.unitVariableCost(), brl),
+                                money2(product.unitPrice(), brl),
                                 product.plannedUnitsMonth()))
                         .toList(),
                 template.steps(),
@@ -496,10 +655,11 @@ class VentureService {
     }
 
     private static TemplatesView.TemplateItemView templateItem(TemplateItem item, Currency brl) {
-        return new TemplatesView.TemplateItemView(item.name(), Money.of(item.amount(), brl));
+        return new TemplatesView.TemplateItemView(item.name(), money2(item.amount(), brl));
     }
 
     private static VentureFigures figures(StoredVenture venture) {
+        Pricing pricing = new Pricing(venture.hourlyRate(), venture.cardFeePercent(), venture.targetMarginPercent());
         return VentureCalculator.calculate(
                 venture.initialItems().stream()
                         .map(item -> new CostLine(item.amount()))
@@ -508,8 +668,18 @@ class VentureService {
                         .map(item -> new CostLine(item.amount()))
                         .toList(),
                 venture.products().stream()
-                        .map(product -> new ProductLine(
-                                product.unitVariableCost(), product.unitPrice(), product.plannedUnitsMonth()))
-                        .toList());
+                        .map(product -> {
+                            BigDecimal labour = product.costMode() == CostMode.RECIPE && product.recipeYield() != null
+                                    ? RecipeCalculator.labourPerUnit(
+                                            venture.hourlyRate(), product.labourMinutes(), product.recipeYield())
+                                    : BigDecimal.ZERO;
+                            return new ProductLine(
+                                    product.unitVariableCost(),
+                                    product.unitPrice(),
+                                    product.plannedUnitsMonth(),
+                                    labour);
+                        })
+                        .toList(),
+                pricing);
     }
 }
