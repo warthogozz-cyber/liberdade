@@ -80,6 +80,72 @@ public final class ActualVsPlanned {
         return new ActualVsPlannedResult(shown, totals, realPayback(realStart, end, byMonth));
     }
 
+    /**
+     * Season actual-vs-planned: every entry up to {@code seasonEndsOn} (or {@code closedOn}, if earlier) counts,
+     * including pre-season purchases. Monthly rows keep their planned columns empty, and the totals row carries the
+     * single planned season figure when the venture is no longer {@link VentureStatus#PLANNING}.
+     */
+    public static ActualVsPlannedResult computeSeason(
+            VentureFigures planned,
+            @Nullable LocalDate startedOn,
+            @Nullable LocalDate closedOn,
+            LocalDate seasonStartsOn,
+            LocalDate seasonEndsOn,
+            VentureStatus status,
+            List<VentureMonth> actualUntilEnd,
+            @Nullable Integer paidBackUnit) {
+        LocalDate endDate = (closedOn != null && closedOn.isBefore(seasonEndsOn)) ? closedOn : seasonEndsOn;
+        YearMonth end = YearMonth.from(endDate);
+
+        Map<YearMonth, VentureMonth> byMonth = new HashMap<>();
+        for (VentureMonth m : actualUntilEnd) {
+            if (!m.month().isAfter(end)) {
+                byMonth.put(m.month(), m);
+            }
+        }
+        YearMonth realStart =
+                byMonth.keySet().stream().min(Comparator.naturalOrder()).orElse(null);
+        YearMonth planAnchor = earliest(
+                startedOn == null ? null : YearMonth.from(startedOn), YearMonth.from(seasonStartsOn));
+        YearMonth start = earliest(realStart, planAnchor);
+
+        List<MonthRow> rows = new ArrayList<>();
+        BigDecimal income = BigDecimal.ZERO;
+        BigDecimal expense = BigDecimal.ZERO;
+        if (start != null) {
+            for (YearMonth month = start; !month.isAfter(end); month = month.plusMonths(1)) {
+                VentureMonth real = byMonth.get(month);
+                BigDecimal in = real == null ? BigDecimal.ZERO : real.income();
+                BigDecimal out = real == null ? BigDecimal.ZERO : real.expense();
+                income = income.add(in);
+                expense = expense.add(out);
+                rows.add(row(month, in, out, null));
+            }
+        }
+        Collections.reverse(rows);
+
+        boolean hasPlan = status != VentureStatus.PLANNING;
+        BigDecimal result = income.subtract(expense);
+        BigDecimal plannedIncome = hasPlan ? planned.plannedRevenue() : null;
+        BigDecimal plannedCost = hasPlan ? planned.plannedCost() : null;
+        BigDecimal plannedResult = hasPlan ? planned.monthlyProfit() : null;
+        ActualVsPlannedResult.Totals totals = new ActualVsPlannedResult.Totals(
+                money(income),
+                money(expense),
+                money(result),
+                moneyOrNull(plannedIncome),
+                moneyOrNull(plannedCost),
+                moneyOrNull(plannedResult),
+                plannedResult == null ? null : compare(result, plannedResult),
+                plannedResult == null ? null : money(result.subtract(plannedResult).abs()));
+
+        RealPayback monthlyStyle = realPayback(realStart, end, byMonth);
+        RealPayback seasonReal = monthlyStyle.state() == RealPaybackState.PAID_BACK
+                ? new RealPayback(RealPaybackState.PAID_BACK, monthlyStyle.investment(), null, null, paidBackUnit)
+                : new RealPayback(monthlyStyle.state(), monthlyStyle.investment(), null, monthlyStyle.missing(), null);
+        return new ActualVsPlannedResult(rows, totals, seasonReal);
+    }
+
     private static MonthRow row(YearMonth month, BigDecimal in, BigDecimal out, @Nullable VentureFigures planned) {
         BigDecimal result = money(in.subtract(out));
         if (planned == null) {

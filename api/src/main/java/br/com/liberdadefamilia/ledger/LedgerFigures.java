@@ -63,6 +63,12 @@ public interface LedgerFigures {
      */
     List<VentureMonth> ventureMonths(UUID workspaceId, UUID ventureId);
 
+    /**
+     * Same as {@link #ventureMonths}, keeping only transactions dated on or before {@code until} so a bounded season
+     * cuts off strictly at its end day.
+     */
+    List<VentureMonth> ventureMonthsUntil(UUID workspaceId, UUID ventureId, LocalDate until);
+
     /** Every date the rule already has an occurrence for, skipped (deleted) ones included. */
     Set<LocalDate> occupiedDates(UUID workspaceId, UUID ruleId);
 }

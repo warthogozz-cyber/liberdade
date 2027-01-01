@@ -115,6 +115,23 @@ class LedgerFiguresVentureIT {
         assertThat(figures.ventureMonths(stranger.workspaceId(), venture)).isEmpty();
     }
 
+    @Test
+    void ventureMonthsUntilCutsAtDateAndKeepsEarlierMonths() {
+        Family f = family();
+        UUID venture = venture(f);
+        mark(f, venture, "EXPENSE", "260.00", date(2026, 10, 15), "CONFIRMED", false);
+        mark(f, venture, "INCOME", "100.00", date(2026, 12, 24), "CONFIRMED", false);
+        mark(f, venture, "INCOME", "999.00", date(2026, 12, 25), "CONFIRMED", false);
+
+        List<VentureMonth> months = figures.ventureMonthsUntil(f.workspaceId(), venture, date(2026, 12, 24));
+
+        assertThat(months)
+                .extracting(VentureMonth::month)
+                .containsExactly(YearMonth.of(2026, 10), YearMonth.of(2026, 12));
+        assertThat(months.get(0).expense()).isEqualByComparingTo("260.00");
+        assertThat(months.get(1).income()).isEqualByComparingTo("100.00");
+    }
+
     private static LocalDate date(int year, int month, int day) {
         return LocalDate.of(year, month, day);
     }
