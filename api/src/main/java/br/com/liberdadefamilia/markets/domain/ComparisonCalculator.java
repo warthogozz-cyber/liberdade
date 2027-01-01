@@ -107,6 +107,90 @@ public final class ComparisonCalculator {
         return new Comparison(totals, missing, common.size(), common, mismatch);
     }
 
+    /** Neutral split across exactly two markets over the common items only. */
+    public record SplitTwoMarkets(
+            Set<UUID> firstIds,
+            BigDecimal firstSubtotal,
+            Set<UUID> secondIds,
+            BigDecimal secondSubtotal,
+            Set<UUID> tiedIds,
+            BigDecimal tiedSubtotal,
+            BigDecimal combinedTotal,
+            BigDecimal differenceVsFirst,
+            BigDecimal differenceVsSecond) {}
+
+    /**
+     * Splits the common items between two markets by lower exact line cost (normalized when convertible). Returns
+     * {@code null} when there are not exactly two markets or no common items. Differences are computed from the
+     * rounded totals displayed in {@code comparison}.
+     */
+    public static @Nullable SplitTwoMarkets computeSplit(
+            List<ItemPrices> items, List<UUID> markets, Comparison comparison) {
+        if (markets.size() != 2 || comparison.commonCount() == 0) {
+            return null;
+        }
+        UUID first = markets.get(0);
+        UUID second = markets.get(1);
+        Set<UUID> firstIds = new LinkedHashSet<>();
+        Set<UUID> secondIds = new LinkedHashSet<>();
+        Set<UUID> tiedIds = new LinkedHashSet<>();
+        BigDecimal firstRaw = BigDecimal.ZERO;
+        BigDecimal secondRaw = BigDecimal.ZERO;
+        BigDecimal tiedRaw = BigDecimal.ZERO;
+        BigDecimal combinedRaw = BigDecimal.ZERO;
+
+        for (ItemPrices item : items) {
+            if (!comparison.common().contains(item.productId())) {
+                continue;
+            }
+            PricePoint pointA = item.byMarket().get(first);
+            PricePoint pointB = item.byMarket().get(second);
+            if (pointA == null || pointB == null) {
+                continue;
+            }
+            boolean convert = pointA.unit() != pointB.unit();
+            BigDecimal quantity =
+                    convert ? UnitNormalizer.normalizeQuantity(item.quantity(), item.productUnit()) : item.quantity();
+            BigDecimal priceA = convert
+                    ? UnitNormalizer.normalizePrice(pointA.unitPrice(), pointA.unit())
+                            .unitPrice()
+                    : pointA.unitPrice();
+            BigDecimal priceB = convert
+                    ? UnitNormalizer.normalizePrice(pointB.unitPrice(), pointB.unit())
+                            .unitPrice()
+                    : pointB.unitPrice();
+            BigDecimal costA = priceA.multiply(quantity);
+            BigDecimal costB = priceB.multiply(quantity);
+            int cmp = costA.compareTo(costB);
+            if (cmp < 0) {
+                firstIds.add(item.productId());
+                firstRaw = firstRaw.add(costA);
+                combinedRaw = combinedRaw.add(costA);
+            } else if (cmp > 0) {
+                secondIds.add(item.productId());
+                secondRaw = secondRaw.add(costB);
+                combinedRaw = combinedRaw.add(costB);
+            } else {
+                tiedIds.add(item.productId());
+                tiedRaw = tiedRaw.add(costA);
+                combinedRaw = combinedRaw.add(costA);
+            }
+        }
+        BigDecimal combinedTotal = combinedRaw.setScale(TOTAL_SCALE, RoundingMode.HALF_EVEN);
+        BigDecimal totalFirst = comparison.totals().getOrDefault(first, BigDecimal.ZERO);
+        BigDecimal totalSecond = comparison.totals().getOrDefault(second, BigDecimal.ZERO);
+        return new SplitTwoMarkets(
+                firstIds,
+                firstRaw.setScale(TOTAL_SCALE, RoundingMode.HALF_EVEN),
+                secondIds,
+                secondRaw.setScale(TOTAL_SCALE, RoundingMode.HALF_EVEN),
+                tiedIds,
+                tiedRaw.setScale(TOTAL_SCALE, RoundingMode.HALF_EVEN),
+                combinedTotal,
+                totalFirst.subtract(combinedTotal),
+                totalSecond.subtract(combinedTotal));
+    }
+
     private static boolean convertible(Set<ProductUnit> units, @Nullable ProductUnit productUnit) {
         if (productUnit == null) {
             return false;

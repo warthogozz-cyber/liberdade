@@ -123,12 +123,37 @@ class CompareService {
                         comparison.totals().get(market.id()).toPlainString(),
                         comparison.missing().get(market.id())))
                 .toList();
+        ComparisonCalculator.SplitTwoMarkets split = ComparisonCalculator.computeSplit(
+                items, chosen.stream().map(Chosen::id).toList(), comparison);
+        MarketViews.SplitComparisonView splitView = split == null
+                ? null
+                : new MarketViews.SplitComparisonView(
+                        new MarketViews.SplitBucketView(
+                                chosen.get(0).text(),
+                                chosen.get(0).name(),
+                                split.firstIds().size(),
+                                split.firstSubtotal().toPlainString(),
+                                List.copyOf(split.firstIds())),
+                        new MarketViews.SplitBucketView(
+                                chosen.get(1).text(),
+                                chosen.get(1).name(),
+                                split.secondIds().size(),
+                                split.secondSubtotal().toPlainString(),
+                                List.copyOf(split.secondIds())),
+                        new MarketViews.SplitTiedView(
+                                split.tiedIds().size(),
+                                split.tiedSubtotal().toPlainString(),
+                                List.copyOf(split.tiedIds())),
+                        split.combinedTotal().toPlainString(),
+                        split.differenceVsFirst().toPlainString(),
+                        split.differenceVsSecond().toPlainString());
         return new CompareView(
                 suggested(rows, prices),
                 marketViews,
                 comparison.commonCount(),
                 comparison.unitMismatch().size(),
-                itemViews);
+                itemViews,
+                splitView);
     }
 
     private List<Chosen> choose(UUID workspaceId, @Nullable String marketsParam) {

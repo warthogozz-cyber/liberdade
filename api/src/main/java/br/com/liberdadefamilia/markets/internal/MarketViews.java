@@ -294,7 +294,29 @@ final class MarketViews {
             List<CompareMarketView> markets,
             int commonCount,
             int unitMismatchCount,
-            List<CompareItemView> items) {}
+            List<CompareItemView> items,
+            @Nullable @Schema(nullable = true) SplitComparisonView splitTwoMarkets) {}
+
+    /** Subset of common items with lower recorded price at one of the two compared markets. */
+    record SplitBucketView(
+            String ref,
+            @Nullable @Schema(nullable = true) String name,
+            int itemCount,
+            @Schema(example = "12.50") String subtotal,
+            List<UUID> productIds) {}
+
+    /** Subset of common items with the exact same recorded price in both compared markets. */
+    record SplitTiedView(
+            int itemCount, @Schema(example = "5.00") String subtotal, List<UUID> productIds) {}
+
+    /** Neutral split across two markets over the common items only. */
+    record SplitComparisonView(
+            SplitBucketView first,
+            SplitBucketView second,
+            SplitTiedView tied,
+            @Schema(example = "20.00") String combinedTotal,
+            @Schema(example = "2.00") String differenceVsFirst,
+            @Schema(example = "1.00") String differenceVsSecond) {}
 
     /** A chosen market with its total over the common items and how many list items it has no price for. */
     record CompareMarketView(
