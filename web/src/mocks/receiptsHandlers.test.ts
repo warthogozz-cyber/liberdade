@@ -105,4 +105,97 @@ describe('receipt mock handlers', () => {
     const unknown = await call(`${base}/osm-n-1/prices`)
     expect(unknown.status).toBe(404)
   })
+
+  it('enforcesVersionAndPRules', async () => {
+    const base = family()
+    const chave = makeChave({ number: 11 })
+
+    expect((await call(`${base}/receipts/lookup`, 'POST', { chave })).status).toBe(422)
+    expect((await call(`${base}/receipts/lookup`, 'POST', { chave, version: null })).status).toBe(
+      422,
+    )
+    expect((await call(`${base}/receipts/lookup`, 'POST', { chave, version: 4 })).status).toBe(422)
+    expect(
+      (await call(`${base}/receipts/lookup`, 'POST', { chave, version: 0, p: `${chave}|3|1` }))
+        .status,
+    ).toBe(422)
+    expect(
+      (await call(`${base}/receipts/lookup`, 'POST', { chave, version: 1, p: `${chave}|2|1|1` }))
+        .status,
+    ).toBe(422)
+    expect((await call(`${base}/receipts/lookup`, 'POST', { chave, version: 2 })).status).toBe(422)
+    expect(
+      (await call(`${base}/receipts/lookup`, 'POST', { chave, version: 2, p: `${chave}|2|2|1` }))
+        .status,
+    ).toBe(422)
+    expect(
+      (await call(`${base}/receipts/lookup`, 'POST', { chave, version: 2, p: `${chave}|2|1|1` }))
+        .status,
+    ).toBe(200)
+    expect(
+      (await call(`${base}/receipts/lookup`, 'POST', { chave, version: 3, p: `${chave}|3|2` }))
+        .status,
+    ).toBe(422)
+    expect(
+      (await call(`${base}/receipts/lookup`, 'POST', { chave, version: 3, p: `${chave}|3|1` }))
+        .status,
+    ).toBe(200)
+  })
+
+  it('checksDuplicateBeforeInvalidPAndReturnsMatchingMarketByCnpj', async () => {
+    const base = family()
+    const firstKey = makeChave({ number: 20 })
+    const secondKey = makeChave({ number: 21 })
+    const ref = FAKE_OSM_MARKETS[0]!.ref
+    const otherRef = FAKE_OSM_MARKETS[1]!.ref
+
+    const saved = await call(`${base}/receipts`, 'POST', {
+      chave: firstKey,
+      version: 0,
+      issuedOn: '2026-11-10',
+      market: { ref },
+      items: [{ newProductName: 'Aveia', unit: 'PCT', unitPrice: '6.50' }],
+    })
+    expect(saved.status).toBe(201)
+
+    const dup = await call(`${base}/receipts/lookup`, 'POST', {
+      chave: firstKey,
+      version: 3,
+      p: `${firstKey}|3|2`,
+    })
+    expect(dup.status).toBe(409)
+    expect(dup.body.code).toBe('receipt.duplicate')
+
+    const matched = await call(`${base}/receipts/lookup`, 'POST', {
+      chave: secondKey,
+      version: 0,
+    })
+    expect(matched.status).toBe(200)
+    expect(matched.body.market).toMatchObject({
+      ref,
+      name: FAKE_OSM_MARKETS[0]!.name,
+      status: 'ACTIVE',
+    })
+
+    const cnpjTaken = await call(`${base}/receipts`, 'POST', {
+      chave: secondKey,
+      version: 0,
+      issuedOn: '2026-11-11',
+      market: { ref: otherRef },
+      items: [{ newProductName: 'Aveia', unit: 'PCT', unitPrice: '6.50' }],
+    })
+    expect(cnpjTaken.status).toBe(409)
+    expect(cnpjTaken.body.code).toBe('market.cnpj_taken')
+
+    const otherCnpjKey = `432611${'99999999000191'.padEnd(38, '0')}`
+    const differs = await call(`${base}/receipts`, 'POST', {
+      chave: otherCnpjKey,
+      version: 0,
+      issuedOn: '2026-11-11',
+      market: { ref },
+      items: [{ newProductName: 'Aveia', unit: 'PCT', unitPrice: '6.50' }],
+    })
+    expect(differs.status).toBe(409)
+    expect(differs.body.code).toBe('receipt.market_cnpj_differs')
+  })
 })

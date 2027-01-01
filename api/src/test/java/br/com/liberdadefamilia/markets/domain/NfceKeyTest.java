@@ -73,6 +73,37 @@ class NfceKeyTest {
     }
 
     @Test
+    void canonicalConstructorValidatesTheKey() {
+        String valid = NfceKeyFixtures.make("43", "2611");
+
+        assertThat(new NfceKey(valid).digits()).isEqualTo(valid);
+        assertThatThrownBy(() -> new NfceKey(null)).isInstanceOf(InvalidKeyException.class);
+        assertThatThrownBy(() -> new NfceKey(valid.substring(0, 43))).isInstanceOf(InvalidKeyException.class);
+        assertThatThrownBy(() -> new NfceKey(valid + " ")).isInstanceOf(InvalidKeyException.class);
+        String alphanumeric = NfceKeyFixtures.make("35", "2501", "12ABC34501DE", 2, 77, 1);
+        assertThatThrownBy(() -> new NfceKey(alphanumeric.toLowerCase())).isInstanceOf(InvalidKeyException.class);
+        assertThatThrownBy(() -> new NfceKey(NfceKeyFixtures.make("99", "2611")))
+                .isInstanceOfSatisfying(
+                        InvalidKeyException.class, e -> assertThat(e.reason()).isEqualTo(Reason.UF));
+        assertThatThrownBy(() -> new NfceKey(NfceKeyFixtures.make("43", "2613")))
+                .isInstanceOfSatisfying(
+                        InvalidKeyException.class, e -> assertThat(e.reason()).isEqualTo(Reason.MONTH));
+        assertThatThrownBy(() -> new NfceKey(NfceKeyFixtures.make("43", "0912")))
+                .isInstanceOfSatisfying(
+                        InvalidKeyException.class, e -> assertThat(e.reason()).isEqualTo(Reason.MONTH));
+        assertThatThrownBy(() -> new NfceKey(
+                        valid.substring(0, 19) + (valid.charAt(19) == '0' ? '1' : '0') + valid.substring(20)))
+                .isInstanceOfSatisfying(
+                        InvalidKeyException.class, e -> assertThat(e.reason()).isEqualTo(Reason.CNPJ));
+        assertThatThrownBy(() -> new NfceKey(valid.substring(0, 20) + "55" + valid.substring(22)))
+                .isInstanceOfSatisfying(
+                        InvalidKeyException.class, e -> assertThat(e.reason()).isEqualTo(Reason.MODEL));
+        assertThatThrownBy(() -> new NfceKey(NfceKeyFixtures.withWrongCheckDigit(valid)))
+                .isInstanceOfSatisfying(
+                        InvalidKeyException.class, e -> assertThat(e.reason()).isEqualTo(Reason.CHECK_DIGIT));
+    }
+
+    @Test
     void toStringHidesTheKey() {
         NfceKey key = NfceKey.parse(NfceKeyFixtures.make("43", "2611"), NOW);
         String text = key.toString();

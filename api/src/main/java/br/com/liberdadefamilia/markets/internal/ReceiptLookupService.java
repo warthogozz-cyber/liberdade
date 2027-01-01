@@ -51,21 +51,21 @@ class ReceiptLookupService {
     }
 
     /**
-     * The key rules (D2), the {@code p} rules (D7) and the duplicate, in this order. The save repeats it, so the
+     * The key rules (D2), the duplicate (409) and the {@code p} rules (D7), in this order. The save repeats it, so the
      * device is never trusted for a hash or a CNPJ.
      *
      * @throws br.com.liberdadefamilia.markets.domain.InvalidKeyException when the key breaks a rule (422)
-     * @throws br.com.liberdadefamilia.shared.DomainException 422 {@code receipt.key_invalid} for the {@code p}, 409 {@code receipt.duplicate}
+     * @throws br.com.liberdadefamilia.shared.DomainException 409 {@code receipt.duplicate} if already saved, 422 {@code receipt.key_invalid} for missing {@code version} or bad {@code p}
      */
     @Transactional(readOnly = true)
     ValidatedKey validate(UUID workspaceId, LookupRequest body) {
         NfceKey key = NfceKey.parse(body.chave(), YearMonth.now(clock.withZone(SAO_PAULO)));
-        if (!acceptsP(key, body.version(), body.p())) {
-            throw ReceiptRuleException.keyInvalid();
-        }
         String hash = KeyHash.of(workspaceId, key);
         if (receipts.existsByHash(workspaceId, hash)) {
             throw ReceiptRuleException.duplicate();
+        }
+        if (!acceptsP(key, body.version(), body.p())) {
+            throw ReceiptRuleException.keyInvalid();
         }
         return new ValidatedKey(key, hash);
     }
@@ -81,10 +81,14 @@ class ReceiptLookupService {
     }
 
     /**
-     * Version 1 and 0 have no {@code p}. Version 2 keeps its {@code p} (up to 300 characters, production) and it is
-     * dropped here. Version 3 is exactly {@code <key>|3|1}: the offline form carries the buyer's document.
+     * A missing {@code version} is rejected. Version 1 and 0 take no {@code p}. Version 2 sends its {@code p} (up to
+     * 300 characters, production), which is checked here for shape and environment and is never stored or forwarded.
+     * Version 3 is exactly {@code <key>|3|1}: the offline form carries the buyer's document.
      */
-    private static boolean acceptsP(NfceKey key, int version, @Nullable String p) {
+    private static boolean acceptsP(NfceKey key, @Nullable Integer version, @Nullable String p) {
+        if (version == null) {
+            return false;
+        }
         return switch (version) {
             case 0, 1 -> p == null;
             case 2 -> p != null && p.length() <= MAX_V2_P && p.startsWith(key.digits() + "|2|1|");

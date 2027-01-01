@@ -3,6 +3,7 @@
  * (plan 10.2, D15). It is pure and runs on the device. The buyer's document (v1 `cDest`, v3
  * `idDest`) is read past and never leaves this file: not in the result, not in the body the API gets.
  */
+import type { ReceiptLookupBody } from '@/shared/api/markets'
 
 export type NfceVersion = 0 | 1 | 2 | 3
 
@@ -109,19 +110,37 @@ function httpOnly(link: URL): string | undefined {
   return undefined
 }
 
+/** The date string `YYYY-MM-DD` when it falls in the key's month and is not after `today`. */
+function validIssuedOn(
+  chave: string,
+  issuedOn: string | undefined,
+  today: Date,
+): string | undefined {
+  if (issuedOn === undefined) return undefined
+  const keyMonth = `20${chave.slice(2, 4)}-${chave.slice(4, 6)}`
+  const todayIso = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`
+  if (issuedOn.slice(0, 7) !== keyMonth || issuedOn > todayIso) return undefined
+  return issuedOn
+}
+
 function parseLink(link: URL, today: Date): ParsedNfce | NfceInputError {
   const finish = (
     parsed: ParsedNfce,
     tpAmb: string | null | undefined,
     withBuyerDocument: boolean,
   ): ParsedNfce | NfceInputError => {
-    const error = checkKey(parsed.chave, today)
-    if (error) return { error }
-    // Only 1 (production) and 2 (homologation) exist: a missing or odd value is not an NFC-e link.
+    // Only 1 (production) and 2 (homologation) exist: check environment before key details so a
+    // homologation link with a test/invalid key still says homologation.
     if (tpAmb === '2') return { error: 'homologation' }
     if (tpAmb !== '1') return { error: 'not-nfce' }
+    const error = checkKey(parsed.chave, today)
+    if (error) return { error }
+    const issuedOn = validIssuedOn(parsed.chave, parsed.issuedOn, today)
+    const clean: ParsedNfce = { ...parsed }
+    if (issuedOn === undefined) delete clean.issuedOn
+    else clean.issuedOn = issuedOn
     const sefazUrl = withBuyerDocument ? undefined : httpOnly(link)
-    return sefazUrl === undefined ? parsed : { ...parsed, sefazUrl }
+    return sefazUrl === undefined ? clean : { ...clean, sefazUrl }
   }
 
   const params = link.searchParams
@@ -179,11 +198,7 @@ export function parseNfceInput(raw: string, today: Date): ParsedNfce | NfceInput
 }
 
 /** The body of `lookup` and of the save: the only way to build it, so nothing else goes along. */
-export function lookupBody(parsed: ParsedNfce): {
-  chave: string
-  version: NfceVersion
-  p?: string
-} {
+export function lookupBody(parsed: ParsedNfce): ReceiptLookupBody & { version: NfceVersion } {
   return {
     chave: parsed.chave,
     version: parsed.version,

@@ -46,7 +46,9 @@ Faça com o navegador, sem robô, e sem pressa. Marque cada item e anote a data.
 5. **Cabe numa tabela só?** Diga se a página é a mesma para todos os estados do portal (SVRS) ou se
    cada estado tem a sua.
 
-Passou nos cinco **e** o plano do leitor prevê cache, limite de requisições e a identificação do robô (as cinco regras abaixo, regra 2): registre na tabela do fim e peça o plano 10.2.x. Sem essas três condições, o estado não passa.
+Passou nos cinco **e** o plano do leitor prevê cache, limite de requisições e a identificação do robô
+(conforme a regra 2 abaixo): registre na tabela do fim e peça o plano 10.2.x. Sem essas três
+condições, o estado não passa.
 
 ## Como salvar a página de exemplo
 
@@ -69,24 +71,27 @@ Cada plano de leitor segue estas regras (spec 6.5, "Leitor por estado"):
    estado na configuração (`liberdade.markets.nfce.states.<UF>.url`) e do `p` do QR. **Nunca abre uma
    URL vinda do aparelho** (sem SSRF).
 2. **Cache, limite e identificação do robô.** Uma nota já lida não é buscada de novo (cache). Abre a
-   página uma vez (tempo limite de 10 s, sem nova tentativa), com `User-Agent` do robô, no máximo 1 requisição a cada 4 s por estado em cada
-   processo (staging e produção dividem o IP) e 30 notas por família por dia. Lê o HTML e devolve o
-   nome do emitente, a data e, para cada item, descrição, código, GTIN (se a página mostrar),
-   quantidade, unidade e preço unitário.
+   página uma vez (tempo limite de 10 s, sem nova tentativa), com `User-Agent` do robô, no máximo 1
+   requisição a cada 4 s por estado em cada processo (staging e produção dividem o IP) e 30 notas por
+   família por dia. Lê o HTML e devolve o nome do emitente, a data e, para cada item, descrição,
+   código, GTIN (se a página mostrar), quantidade, unidade e preço unitário.
 3. **Ignora a parte do consumidor** (CPF, nome) e nunca guarda nem registra a página em log. Captcha,
    HTML que o leitor não entende, erro ou tempo esgotado: cai no modo manual, com
    `MARKETS_ALERT type=NFCE_PARSE_FAILED uf=<UF>` (sem a chave).
 4. **O teste usa uma página de exemplo** feita a partir da página real, com a parte do consumidor
    trocada por dados inventados. A página real nunca entra no repositório.
 5. **Primeiro o staging, depois a produção.** Depois do merge do plano, ponha o estado em
-   `LIBERDADE_MARKETS_NFCE_FETCH_STATES` do staging só durante a conferência; só depois que ela passar, na produção.
+   `LIBERDADE_MARKETS_NFCE_FETCH_STATES` do staging só durante a conferência; só depois que ela
+   passar, na produção.
 
 O primeiro plano 10.2.x também traz a política nova (a API passa a consultar a SEFAZ) e a linha da
 NFC-e na página `/robo`.
 
 ## Registro das conferências
 
-Preencha uma linha por estado conferido. "Resultado" diz passou ou parou, e em qual item da lista, e **precisa dizer que o cache, o limite de requisições e a identificação do robô estão previstos** (um estado sem eles não passa).
+Preencha uma linha por estado conferido. "Resultado" diz passou ou parou, e em qual item da lista, e
+**precisa dizer que o cache, o limite de requisições e a identificação do robô estão previstos** (um
+estado sem eles não passa).
 
 | Estado | Data | Resultado | Plano |
 | --- | --- | --- | --- |

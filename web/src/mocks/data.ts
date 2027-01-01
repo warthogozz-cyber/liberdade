@@ -28,6 +28,7 @@ export interface MockFamilyMarket {
   archived: boolean
   instagram: string | null
   website: string | null
+  cnpj?: string | null
 }
 
 /** What the Feira keeps for one family: its markets, its address, and the person's OSM links. */
@@ -37,6 +38,8 @@ export interface MockMarkets {
   /** Links the family set on an OpenStreetMap market, by its `osm-<type>-<id>` ref. */
   osmLinks: Record<string, { instagram: string | null; website: string | null }>
   archivedOsm: string[]
+  /** CNPJs assigned to OpenStreetMap markets, by `osm-<type>-<id>` ref. */
+  osmCnpjs?: Record<string, string>
   /** The keys of the receipts already saved (the real API keeps only a hash). */
   receipts?: string[]
   /** Products the family's receipts created. */

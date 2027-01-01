@@ -38,7 +38,7 @@ class MarketsExceptionHandler {
     /** The key failed a rule of the key itself. The answer never says which rule, and never carries the key. */
     @ExceptionHandler(InvalidKeyException.class)
     ResponseEntity<ProblemDetail> handleInvalidKey(InvalidKeyException ex) {
-        return unprocessable("receipt.key_invalid", "Esta chave não parece de uma nota fiscal de consumidor válida.");
+        return unprocessable(ReceiptRuleException.KEY_INVALID_CODE, ReceiptRuleException.KEY_INVALID_DETAIL);
     }
 
     private static ResponseEntity<ProblemDetail> unprocessable(String code, String detail) {

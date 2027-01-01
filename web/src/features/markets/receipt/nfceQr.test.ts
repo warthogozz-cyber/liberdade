@@ -76,6 +76,35 @@ describe('parseNfceInput', () => {
     })
   })
 
+  it('homologationTakesPrecedenceOverInvalidKey', () => {
+    const bad = withWrongCheckDigit(chave)
+    expect(parseNfceInput(v1(bad, '', 2), TODAY)).toEqual({ error: 'homologation' })
+    expect(parseNfceInput(`https://x.test/qr?p=${bad}|2|2|000001|ABCDEF`, TODAY)).toEqual({
+      error: 'homologation',
+    })
+    expect(parseNfceInput(`https://x.test/qr?p=${bad}|3|2`, TODAY)).toEqual({
+      error: 'homologation',
+    })
+  })
+
+  it('dropsIssuedOnOutsideKeyMonthOrAfterToday', () => {
+    const wrongMonth = hex('2026-10-15T10:30:00-03:00')
+    expect(ok(parseNfceInput(v1(chave, `&dhEmi=${wrongMonth}`), TODAY)).issuedOn).toBeUndefined()
+
+    const future = hex('2026-11-26T10:30:00-03:00')
+    expect(ok(parseNfceInput(v1(chave, `&dhEmi=${future}`), TODAY)).issuedOn).toBeUndefined()
+
+    const v2Future = `${chave}|2|1|26|10.00|abc|000001|ABCDEF`
+    expect(
+      ok(parseNfceInput(`https://sefaz.example.test/qr?p=${v2Future}`, TODAY)).issuedOn,
+    ).toBeUndefined()
+
+    const v3Future = `${chave}|3|1|26|10.00|1|${BUYER}|c2lnbmF0dXJl`
+    expect(
+      ok(parseNfceInput(`https://sefaz.example.test/qr?p=${v3Future}`, TODAY)).issuedOn,
+    ).toBeUndefined()
+  })
+
   it('typedKey', () => {
     const spaced = chave.replace(/(.{4})/g, '$1 ').trim()
     const parsed = ok(parseNfceInput(spaced, TODAY))

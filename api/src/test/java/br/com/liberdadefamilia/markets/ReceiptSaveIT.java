@@ -10,11 +10,13 @@ import br.com.liberdadefamilia.support.CsrfSession;
 import br.com.liberdadefamilia.support.TestClock;
 import br.com.liberdadefamilia.support.TestUsers;
 import br.com.liberdadefamilia.support.TestWorkspaces;
+import com.jayway.jsonpath.JsonPath;
 import java.sql.Types;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
@@ -164,7 +166,8 @@ class ReceiptSaveIT {
         assertThat(row.get("target_type")).isEqualTo("MARKET");
         assertThat(row.get("target_id")).isEqualTo(market);
         assertThat(row.get("actor_user_id")).isEqualTo(ana);
-        assertThat(row.get("metadata").toString().replace(" ", "")).isEqualTo("{\"change\":\"CNPJ\"}");
+        assertThat(JsonPath.<Map<String, Object>>read(row.get("metadata").toString(), "$"))
+                .isEqualTo(Map.of("change", "CNPJ"));
         assertThat(row.toString()).doesNotContain(CNPJ).doesNotContain(KEY.substring(0, 20));
     }
 
@@ -389,6 +392,63 @@ class ReceiptSaveIT {
         assertThat(count("receipts")).isEqualTo(1);
         assertThat(count("price_records")).isEqualTo(1);
         assertThat(count("products")).isEqualTo(1);
+    }
+
+    @Test
+    void concurrentCnpjSavesOneWins() throws Exception {
+        UUID first = familyMarket("Mercado Um", null);
+        UUID second = familyMarket("Mercado Dois", null);
+        String keyOne = NfceKeyFixtures.make("43", "2611", NfceKeyFixtures.CNPJ_BASE, 1, 101, 1);
+        String keyTwo = NfceKeyFixtures.make("43", "2611", NfceKeyFixtures.CNPJ_BASE, 1, 102, 1);
+        String bodyOne = body(keyOne, "2026-11-10", first.toString(), null, item("Arroz", "1", "4.99"));
+        String bodyTwo = body(keyTwo, "2026-11-10", second.toString(), null, item("Feijao", "1", "6.99"));
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            List<Callable<MvcTestResult>> calls = List.of(() -> save(bodyOne), () -> save(bodyTwo));
+            List<MvcTestResult> results = new ArrayList<>();
+            for (Future<MvcTestResult> future : pool.invokeAll(calls)) {
+                results.add(future.get());
+            }
+            assertThat(results.stream().filter(r -> r.getResponse().getStatus() == 201))
+                    .hasSize(1);
+            List<MvcTestResult> conflicts = results.stream()
+                    .filter(r -> r.getResponse().getStatus() == 409)
+                    .toList();
+            assertThat(conflicts).hasSize(1);
+            assertThat(conflicts.get(0)).bodyJson().extractingPath("$.code").isEqualTo("market.cnpj_taken");
+        } finally {
+            pool.shutdownNow();
+        }
+        assertThat(jdbc.sql("select count(*) from markets where workspace_id = :ws and cnpj = :cnpj")
+                        .param("ws", ws)
+                        .param("cnpj", CNPJ)
+                        .query(Long.class)
+                        .single())
+                .isEqualTo(1);
+        assertThat(count("receipts")).isEqualTo(1);
+    }
+
+    @Test
+    void saoPauloMidnightRollover() {
+        UUID market = familyMarket("Mercado Exemplo", CNPJ);
+        // 02:30Z on Nov 21 is still 23:30 on Nov 20 in America/Sao_Paulo (UTC-3).
+        clock.freeze(Instant.parse("2026-11-21T02:30:00Z"));
+        assertThat(save(body(KEY, "2026-11-21", market.toString(), null, item("Arroz", "1", "4.99"))))
+                .hasStatus(422)
+                .bodyJson()
+                .extractingPath("$.code")
+                .isEqualTo("receipt.date_invalid");
+        assertThat(save(body(KEY, "2026-11-20", market.toString(), null, item("Arroz", "1", "4.99"))))
+                .hasStatus(201);
+
+        // 02:30Z on Dec 1 is still 23:30 on Nov 30 in America/Sao_Paulo, so AAMM=2612 is next month.
+        clock.freeze(Instant.parse("2026-12-01T02:30:00Z"));
+        String decemberKey = NfceKeyFixtures.make("43", "2612", NfceKeyFixtures.CNPJ_BASE, 1, 200, 1);
+        assertThat(save(body(decemberKey, "2026-12-01", market.toString(), null, item("Leite", "1", "5.00"))))
+                .hasStatus(422)
+                .bodyJson()
+                .extractingPath("$.code")
+                .isEqualTo("receipt.key_invalid");
     }
 
     @Test

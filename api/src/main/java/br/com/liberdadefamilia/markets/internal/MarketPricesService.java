@@ -7,6 +7,7 @@ import br.com.liberdadefamilia.markets.internal.MarketViews.FamilyProductView;
 import br.com.liberdadefamilia.markets.internal.MarketViews.FamilyProductsView;
 import br.com.liberdadefamilia.markets.internal.MarketViews.PriceView;
 import br.com.liberdadefamilia.markets.internal.MarketViews.PricesView;
+import java.math.RoundingMode;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -51,14 +52,16 @@ class MarketPricesService {
                         each.productId(),
                         each.name(),
                         each.unit(),
-                        each.unitPrice().setScale(PRICE_SCALE).toPlainString(),
+                        each.unitPrice()
+                                .setScale(PRICE_SCALE, RoundingMode.HALF_EVEN)
+                                .toPlainString(),
                         each.observedOn()))
                 .toList());
     }
 
     @Transactional(readOnly = true)
     FamilyProductsView products(UUID workspaceId, String q) {
-        return new FamilyProductsView(products.search(workspaceId, q, MAX_PRODUCTS).stream()
+        return new FamilyProductsView(products.search(workspaceId, q.strip(), MAX_PRODUCTS).stream()
                 .map(each -> new FamilyProductView(each.id(), each.name(), each.unit(), each.gtin()))
                 .toList());
     }

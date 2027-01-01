@@ -61,8 +61,10 @@ class MarketPricesIT {
     @Test
     void latestPerProduct() {
         UUID rice = product(ws, "Arroz Exemplo");
-        price(ws, market, rice, receipt, "2026-11-10", "4.00");
+        // Insert newest date first (with lower price) so neither insertion order nor price magnitude fools the
+        // assertion.
         price(ws, market, rice, receipt, "2026-11-20", "5.00");
+        price(ws, market, rice, receipt, "2026-11-10", "9.00");
 
         MvcTestResult result = prices(market.toString());
 
@@ -78,8 +80,9 @@ class MarketPricesIT {
     @Test
     void sameDayLatestCreatedWins() {
         UUID rice = product(ws, "Arroz Exemplo");
-        price(ws, market, rice, receipt, "2026-11-20", "4.00");
-        price(ws, market, rice, receipt, "2026-11-20", "6.00");
+        // Insert the newer created_at row first so created_at desc (not insertion order or id desc) decides the winner.
+        priceAt(ws, market, rice, receipt, "2026-11-20", "6.00", "2026-11-20T12:00:00Z");
+        priceAt(ws, market, rice, receipt, "2026-11-20", "4.00", "2026-11-20T11:00:00Z");
 
         assertThat(prices(market.toString()))
                 .bodyJson()
@@ -144,6 +147,10 @@ class MarketPricesIT {
                 .extractingPath("$.products[*].name")
                 .isEqualTo(List.of("Leite Exemplo", "Leite Integral Exemplo"));
         assertThat(products("?q=LÉITE"))
+                .bodyJson()
+                .extractingPath("$.products[*].name")
+                .isEqualTo(List.of("Leite Exemplo", "Leite Integral Exemplo"));
+        assertThat(products("?q=  LÉITE  "))
                 .bodyJson()
                 .extractingPath("$.products[*].name")
                 .isEqualTo(List.of("Leite Exemplo", "Leite Integral Exemplo"));
@@ -225,6 +232,29 @@ class MarketPricesIT {
                 .param("receipt", receiptId)
                 .param("day", day)
                 .param("price", unitPrice)
+                .update();
+    }
+
+    private void priceAt(
+            UUID workspace,
+            UUID marketId,
+            UUID product,
+            UUID receiptId,
+            String day,
+            String unitPrice,
+            String createdAt) {
+        jdbc.sql("""
+                        insert into price_records
+                            (workspace_id, market_id, product_id, receipt_id, observed_on, unit, unit_price, created_at)
+                        values (:ws, :market, :product, :receipt, cast(:day as date), 'UN', cast(:price as numeric),
+                                cast(:createdAt as timestamptz))""")
+                .param("ws", workspace)
+                .param("market", marketId)
+                .param("product", product)
+                .param("receipt", receiptId)
+                .param("day", day)
+                .param("price", unitPrice)
+                .param("createdAt", createdAt)
                 .update();
     }
 }

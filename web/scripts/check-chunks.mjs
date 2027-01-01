@@ -4,24 +4,6 @@ import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
 import { checkBudget, composition, lazyOnly, scannerFiles } from './chunk-budget.mjs'
 
-const dist = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist')
-const manifest = JSON.parse(readFileSync(join(dist, '.vite', 'manifest.json'), 'utf8'))
-const gzipSize = (file) => gzipSync(readFileSync(join(dist, file)), { level: 9 }).length
-
-const { ok, rows } = checkBudget(manifest, gzipSize)
-console.table(rows)
-
-// What the initial load is made of (estimated gzip, split by rendered size), top 15 of each kind.
-const modulesPath = join(dist, 'chunk-modules.json')
-if (existsSync(modulesPath)) {
-  const parts = composition(manifest, JSON.parse(readFileSync(modulesPath, 'utf8')), gzipSize)
-  for (const kind of ['package', 'src']) {
-    console.log(
-      `Initial load by ${kind === 'package' ? 'node_modules package' : 'src folder'} (KB):`,
-    )
-    console.table(parts.filter((p) => p.kind === kind).slice(0, 15))
-  }
-}
 // The achievement sound's synthesizer loads only when a sound plays (D13). The offline database
 // and Dexie load only through `openOfflineDb()` (the lazy offline database plan, 2026-11-25). The
 // Feira (screens, embeds, the home section and its API client) loads only with its routes (D17);
@@ -49,20 +31,47 @@ const marketsFiles = [
   'receipt/ReceiptPage.tsx',
   'ThirdPartyNotice.tsx',
 ].map((file) => `src/features/markets/${file}`)
-const lazy = lazyOnly(
-  manifest,
-  [
-    'src/shared/sound/synth.ts',
-    'src/shared/offline/db.ts',
-    'node_modules/dexie/dist/dexie.js',
-    ...marketsFiles,
-    ...scannerFiles,
-    'src/features/members/MarketHomeSection.tsx',
-    'src/shared/api/markets.ts',
-  ],
-  existsSync(modulesPath) ? JSON.parse(readFileSync(modulesPath, 'utf8')) : {},
-)
-if (!lazy.ok)
-  console.error('Loaded in the first load, must be on demand: ' + lazy.offenders.join(', '))
-if (!ok) console.error('A chunk is over its budget (gzip, KB).')
-if (!ok || !lazy.ok) process.exit(1)
+
+export const lazyOnlyFiles = [
+  'src/shared/sound/synth.ts',
+  'src/shared/offline/db.ts',
+  'node_modules/dexie/dist/dexie.js',
+  ...marketsFiles,
+  ...scannerFiles,
+  'src/features/members/MarketHomeSection.tsx',
+  'src/shared/api/markets.ts',
+]
+
+function main() {
+  const dist = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist')
+  const manifest = JSON.parse(readFileSync(join(dist, '.vite', 'manifest.json'), 'utf8'))
+  const gzipSize = (file) => gzipSync(readFileSync(join(dist, file)), { level: 9 }).length
+
+  const { ok, rows } = checkBudget(manifest, gzipSize)
+  console.table(rows)
+
+  // What the initial load is made of (estimated gzip, split by rendered size), top 15 of each kind.
+  const modulesPath = join(dist, 'chunk-modules.json')
+  if (existsSync(modulesPath)) {
+    const parts = composition(manifest, JSON.parse(readFileSync(modulesPath, 'utf8')), gzipSize)
+    for (const kind of ['package', 'src']) {
+      console.log(
+        `Initial load by ${kind === 'package' ? 'node_modules package' : 'src folder'} (KB):`,
+      )
+      console.table(parts.filter((p) => p.kind === kind).slice(0, 15))
+    }
+  }
+  const lazy = lazyOnly(
+    manifest,
+    lazyOnlyFiles,
+    existsSync(modulesPath) ? JSON.parse(readFileSync(modulesPath, 'utf8')) : {},
+  )
+  if (!lazy.ok)
+    console.error('Loaded in the first load, must be on demand: ' + lazy.offenders.join(', '))
+  if (!ok) console.error('A chunk is over its budget (gzip, KB).')
+  if (!ok || !lazy.ok) process.exit(1)
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  main()
+}

@@ -223,6 +223,45 @@ describe('ReceiptPage', () => {
     expect(await screen.findByRole('heading', { name: 'Os preços' })).toHaveFocus()
   })
 
+  it('backButtonMovesBetweenStepsAndKeepsDraft', async () => {
+    seed()
+    answerLookup(null)
+    render()
+
+    await typeKey()
+    expect(await screen.findByRole('heading', { name: 'O mercado' })).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar' }))
+    expect(await screen.findByRole('heading', { name: 'A nota' })).toBeVisible()
+
+    await typeKey()
+    fireEvent.click(await screen.findByRole('radio', { name: /Mercado Exemplo 3/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    await screen.findByLabelText('Data da compra')
+    fireEvent.change(screen.getByLabelText('Produto'), { target: { value: 'arr' } })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar' }))
+    expect(await screen.findByRole('heading', { name: 'O mercado' })).toBeVisible()
+    fireEvent.click(screen.getByRole('radio', { name: /Mercado Exemplo 3/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    expect(await screen.findByLabelText('Produto')).toHaveValue('arr')
+  })
+
+  it('backButtonOnItemsStepWorksForKnownMarket', async () => {
+    seed()
+    answerLookup(KNOWN)
+    render()
+
+    await typeKey()
+    await screen.findByText('Esta nota é deste mercado')
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    await screen.findByLabelText('Data da compra')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar' }))
+    expect(await screen.findByText('Esta nota é deste mercado')).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar' }))
+    expect(await screen.findByRole('heading', { name: 'A nota' })).toBeVisible()
+  })
+
   it('marketSearchShowsLoading', async () => {
     seed()
     answerLookup(null)

@@ -1,13 +1,6 @@
-import type { APIRequestContext, Page, Request } from '@playwright/test'
-import {
-  buyFamilyPlan,
-  createFamily,
-  expect,
-  newUser,
-  setModules,
-  signInWithGoogle,
-  test,
-} from './support.ts'
+import type { Page, Request } from '@playwright/test'
+import { openFeira } from './receipts.ts'
+import { expect, test } from './support.ts'
 
 // The service worker could answer a request before the routes below see it; blocked, every request
 // goes through them.
@@ -47,34 +40,6 @@ const thirdPartyUrls = (seen: Request[]): string[] =>
 /** The nearest fake market, which the list shows first. */
 function marketLink(page: Page) {
   return page.getByRole('link', { name: /Mercado Exemplo 3/ })
-}
-
-/**
- * A new family on the Família plan (billing is on here and the Feira needs it) with every module on,
- * on the Feira with a typed address, listing the fake markets.
- */
-async function openFeira(page: Page, request: APIRequestContext): Promise<void> {
-  await signInWithGoogle(page, newUser())
-  await createFamily(page)
-  await buyFamilyPlan(page, request)
-  await setModules(page, true)
-
-  // Right after the plan and the modules change, a fresh load can still read the old ones from the
-  // cache and bounce: load again until the Feira holds with the address option.
-  const chooser = page.getByRole('dialog', { name: 'Onde procurar mercados?' })
-  const typed = chooser.getByRole('radio', { name: 'Digitar um endereço' })
-  await expect(async () => {
-    await page.goto('/mais/feira')
-    await expect(typed).toBeVisible({ timeout: 3_000 })
-    await expect(page).toHaveURL(/\/mais\/feira$/)
-  }).toPass({ timeout: 45_000 })
-  await typed.check()
-  await chooser.getByLabel('Endereço', { exact: true }).fill('Rua Exemplo')
-  await chooser.getByRole('button', { name: 'Buscar', exact: true }).click()
-  await chooser.getByRole('radio', { name: 'Bairro Exemplo, Cidade Exemplo' }).check()
-  await chooser.getByRole('button', { name: 'Continuar', exact: true }).click()
-  await expect(chooser).toBeHidden()
-  await expect(marketLink(page)).toBeVisible()
 }
 
 async function openCard(page: Page): Promise<void> {

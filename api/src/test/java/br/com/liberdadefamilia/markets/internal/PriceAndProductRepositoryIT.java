@@ -22,7 +22,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 
 /** The family's latest prices and product lookups: the newest wins, and a family sees only its own. */
 @SpringBootTest
-@AutoConfigureMockMvc
+@AutoConfigureMockMvc // Required by TestWorkspaces (injects ObjectProvider<MockMvcTester>).
 @Import(TestcontainersConfiguration.class)
 class PriceAndProductRepositoryIT {
 
@@ -135,12 +135,27 @@ class PriceAndProductRepositoryIT {
     void searchIgnoresCaseAndAccentsAndFiltersByFamily() {
         products.create(ws, "Feijão Preto", ProductUnit.KG);
         products.create(ws, "Arroz", ProductUnit.UN);
+        products.create(ws, "Café 100% Arábica", ProductUnit.PCT);
+        products.create(ws, "Cafe 1000 Arabica", ProductUnit.PCT);
         products.create(other, "Feijão do outro", ProductUnit.KG);
 
         assertThat(products.search(ws, "FEIJAO", 10))
                 .extracting(ProductRow::name)
                 .containsExactly("Feijão Preto");
-        assertThat(products.search(ws, "", 10)).extracting(ProductRow::name).containsExactly("Arroz", "Feijão Preto");
+        assertThat(products.search(ws, "  feijão!  ", 10))
+                .extracting(ProductRow::name)
+                .containsExactly("Feijão Preto");
+        assertThat(products.search(ws, "cafe 100 arabica", 10))
+                .extracting(ProductRow::name)
+                .containsExactly("Café 100% Arábica");
+        assertThat(products.search(ws, "caf_ 100", 10)).isEmpty();
+        assertThat(products.search(ws, "%", 10))
+                .extracting(ProductRow::name)
+                .containsExactly("Arroz", "Cafe 1000 Arabica", "Café 100% Arábica", "Feijão Preto");
+        assertThat(products.search(ws, "", 10))
+                .extracting(ProductRow::name)
+                .containsExactly("Arroz", "Cafe 1000 Arabica", "Café 100% Arábica", "Feijão Preto");
+        assertThat(products.search(ws, "   ", 10)).hasSize(4);
         assertThat(products.search(ws, "", 1)).hasSize(1);
         assertThat(products.search(ws, "zzz", 10)).isEmpty();
     }

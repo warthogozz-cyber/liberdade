@@ -36,6 +36,6 @@ final class ReceiptViews {
             LookupMode mode,
             String uf,
             @Schema(example = "2026-11") String issuedMonth,
-            @Nullable @Schema(nullable = true) LookupMarket market,
+            @Nullable LookupMarket market,
             List<LookupItem> items) {}
 }

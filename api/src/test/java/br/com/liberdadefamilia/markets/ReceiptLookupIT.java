@@ -136,6 +136,40 @@ class ReceiptLookupIT {
     }
 
     @Test
+    void duplicateKeyWithInvalidPStillReturns409() {
+        UUID market = marketWithCnpj("Mercado Exemplo");
+        jdbc.sql("""
+                        insert into receipts (workspace_id, market_id, key_hash, issued_on, mode, item_count)
+                        values (:ws, :market, :hash, '2026-11-10', 'MANUAL', 1)""")
+                .param("ws", ws)
+                .param("market", market)
+                .param("hash", KeyHash.of(ws, NfceKey.parse(KEY, YearMonth.of(2026, 12))))
+                .update();
+
+        MvcTestResult result = lookup(KEY, 3, KEY + "|3|2");
+
+        assertThat(result).hasStatus(409);
+        assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("receipt.duplicate");
+    }
+
+    @Test
+    void missingOrNullVersionIs422() {
+        var session = TestUsers.signedIn(ana, null);
+        for (String payload :
+                new String[] {"{\"chave\":\"" + KEY + "\"}", "{\"chave\":\"" + KEY + "\",\"version\":null}"}) {
+            MvcTestResult result = mvc.post()
+                    .uri("/v1/workspaces/" + ws + "/markets/receipts/lookup")
+                    .with(session)
+                    .with(CsrfSession.start(mvc, session))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(payload)
+                    .exchange();
+            assertThat(result).hasStatus(422);
+            assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("receipt.key_invalid");
+        }
+    }
+
+    @Test
     void badKeyIs422() {
         MvcTestResult result = lookup(NfceKeyFixtures.withWrongCheckDigit(KEY), 0, null);
 

@@ -77,6 +77,22 @@ describe('ProductPicker', () => {
     expect(await screen.findByRole('button', { name: 'Novo: zzz sem par' })).toBeVisible()
   })
 
+  it('newOptionShownWhenSearchFails', async () => {
+    server.use(
+      http.get(`${API_URL}/v1/workspaces/:ws/markets/products`, () =>
+        HttpResponse.json(
+          { title: 'Erro', status: 500, code: 'internal' },
+          { status: 500, headers: { 'Content-Type': 'application/problem+json' } },
+        ),
+      ),
+    )
+    render()
+
+    fireEvent.change(screen.getByLabelText('Produto'), { target: { value: 'produto offline' } })
+
+    expect(await screen.findByRole('button', { name: 'Novo: produto offline' })).toBeVisible()
+  })
+
   it('newOptionHiddenWhenExactMatchExists', async () => {
     render()
 

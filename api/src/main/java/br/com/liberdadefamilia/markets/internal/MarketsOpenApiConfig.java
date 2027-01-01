@@ -22,7 +22,8 @@ class MarketsOpenApiConfig {
             new NullableRef("MarketCardView", "instagram"),
             new NullableRef("MarketCardView", "flyer"),
             new NullableRef("SaveReceiptRequest", "market"),
-            new NullableRef("SaveReceiptRequest", "newMarket"));
+            new NullableRef("SaveReceiptRequest", "newMarket"),
+            new NullableRef("LookupView", "market"));
 
     /** A bare {@code $ref} cannot say the property may be null, so it is wrapped: {@code nullable} next to an allOf. */
     @Bean

@@ -99,6 +99,14 @@ export function ReceiptPage() {
           ? intl.formatMessage({ id: 'markets.receipt.items.saveFailed' })
           : null
 
+  const backToKey = () => {
+    lookup.reset()
+    save.reset()
+    setFound(null)
+    setChoice(null)
+    setDraft(null)
+  }
+
   const changeMarket = () => {
     save.reset()
     setChoice(null)
@@ -149,6 +157,9 @@ export function ReceiptPage() {
       ) : choice === null ? (
         <Step id="markets.receipt.step.market">
           <ReceiptMarketStep ws={ws} known={found.market} onChosen={setChoice} />
+          <button type="button" onClick={backToKey} className={`${outline} self-start`}>
+            <FormattedMessage id="markets.receipt.back" />
+          </button>
         </Step>
       ) : (
         <Step id="markets.receipt.step.items">
@@ -163,11 +174,15 @@ export function ReceiptPage() {
             error={saveError}
             onSubmit={onSubmit}
           />
-          {marketRefused && found.market === null && (
-            <button type="button" onClick={changeMarket} className={`${outline} self-start`}>
-              <FormattedMessage id="markets.receipt.items.changeMarket" />
-            </button>
-          )}
+          <button type="button" onClick={changeMarket} className={`${outline} self-start`}>
+            <FormattedMessage
+              id={
+                marketRefused && found.market === null
+                  ? 'markets.receipt.items.changeMarket'
+                  : 'markets.receipt.back'
+              }
+            />
+          </button>
         </Step>
       )}
     </main>

@@ -8,6 +8,7 @@ import br.com.liberdadefamilia.markets.internal.MarketViews.ProductPriceView;
 import br.com.liberdadefamilia.markets.internal.MarketViews.ProductsOverview;
 import br.com.liberdadefamilia.markets.internal.PriceRepository.LatestPrice;
 import br.com.liberdadefamilia.markets.internal.ProductRepository.ProductRow;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -87,7 +88,9 @@ class ProductsService {
                     .add(new ProductPriceView(
                             price.marketRef(),
                             price.marketName(),
-                            price.unitPrice().setScale(PRICE_SCALE).toPlainString(),
+                            price.unitPrice()
+                                    .setScale(PRICE_SCALE, RoundingMode.HALF_EVEN)
+                                    .toPlainString(),
                             ProductUnit.valueOf(price.unit()),
                             price.observedOn()));
         }

@@ -14,5 +14,10 @@ record LookupRequest(
         @NotNull @Size(max = 100) @Schema(description = "The 44 positions; spaces and dots are ignored")
         String chave,
 
-        @Schema(allowableValues = {"0", "1", "2", "3"}) int version,
+        @Nullable
+        @Schema(
+                nullable = true,
+                allowableValues = {"0", "1", "2", "3"})
+        Integer version,
+
         @Nullable @Size(max = 1000) @Schema(nullable = true) String p) {}

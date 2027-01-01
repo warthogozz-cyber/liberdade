@@ -39,7 +39,7 @@ class ReceiptController {
     @WorkspaceScoped(allow = {OWNER, ADULT})
     @RequiresPlan(value = PlanKey.FAMILY, openWhileBillingOff = true)
     @ResponseStatus(HttpStatus.CREATED)
-    SaveView save(@Valid @RequestBody SaveReceiptRequest request, WorkspaceMember member) {
+    SaveView saveReceipt(@Valid @RequestBody SaveReceiptRequest request, WorkspaceMember member) {
         return save.save(member, request);
     }
 
