@@ -15,13 +15,14 @@ import { expect, money, NO_SERVICE_WORKER, test } from './support.ts'
 // goes through them.
 test.use(NO_SERVICE_WORKER)
 
-/** Only the app, its API and the stubbed checkout host run locally; anything else would leave. */
+/** Only the app, its API, the mock OAuth2 server and the stubbed checkout host run locally; anything else would leave. */
 const isOutside = (url: string): boolean => {
   const parsed = new URL(url)
   // data: and blob: URLs have no host and never leave the page.
   return (
     /^(https?|wss?):$/.test(parsed.protocol) &&
     parsed.hostname !== 'localhost' &&
+    parsed.hostname !== '127.0.0.1' &&
     parsed.hostname !== 'checkout.e2e.test'
   )
 }
