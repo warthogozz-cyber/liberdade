@@ -1,32 +1,43 @@
 import { useIntl } from 'react-intl'
 import { useFormatMoney } from '@/shared/api'
-import type { ActualVsPlanned } from '@/shared/api/ventures'
+import type { ActualVsPlanned, PeriodKind } from '@/shared/api/ventures'
 import { parseCents } from '@/shared/money'
 
 interface Props {
+  periodKind?: PeriodKind
   planned: ActualVsPlanned['planned']
   real: ActualVsPlanned['real']
 }
 
 /** The planned investment and payback beside the real ones, in the words of each state. */
-export function RealPaybackCards({ planned, real }: Props) {
+export function RealPaybackCards({ periodKind = 'MONTHLY', planned, real }: Props) {
   const intl = useIntl()
   const formatMoney = useFormatMoney()
   const money = (amount: { amount: string }) => formatMoney(parseCents(amount.amount))
   const none = intl.formatMessage({ id: 'ventures.real.none' })
+  const isSeason = periodKind === 'SEASON'
 
   const plannedPayback =
-    planned.paybackState === 'NEVER' || planned.paybackMonths === null
-      ? intl.formatMessage({ id: 'ventures.payback.never' })
-      : intl.formatMessage({ id: 'ventures.payback.months' }, { months: planned.paybackMonths })
+    planned.paybackState === 'UNITS' && planned.paybackUnits != null
+      ? intl.formatMessage({ id: 'ventures.figures.paybackUnits' }, { units: planned.paybackUnits })
+      : planned.paybackState === 'NEVER' || planned.paybackMonths === null
+        ? intl.formatMessage({
+            id: isSeason ? 'ventures.figures.paybackNeverSeason' : 'ventures.payback.never',
+          })
+        : intl.formatMessage({ id: 'ventures.payback.months' }, { months: planned.paybackMonths })
 
   const realPayback = () => {
     switch (real.state) {
       case 'PAID_BACK':
+        if (isSeason) {
+          return real.units != null
+            ? intl.formatMessage({ id: 'ventures.real.paidBackUnit' }, { units: real.units })
+            : intl.formatMessage({ id: 'ventures.real.paidBackSeason' })
+        }
         return intl.formatMessage({ id: 'ventures.real.paidBack' }, { months: real.months ?? 0 })
       case 'NOT_YET':
         return intl.formatMessage(
-          { id: 'ventures.real.notYet' },
+          { id: isSeason ? 'ventures.real.notYetSeason' : 'ventures.real.notYet' },
           { missing: real.missing ? money(real.missing) : none },
         )
       case 'NEVER_NEGATIVE':

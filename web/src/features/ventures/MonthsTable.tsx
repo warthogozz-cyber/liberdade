@@ -1,10 +1,11 @@
 import { useIntl } from 'react-intl'
 import { useFormatMoney } from '@/shared/api'
-import type { ActualVsPlanned } from '@/shared/api/ventures'
+import type { ActualVsPlanned, PeriodKind } from '@/shared/api/ventures'
 import { parseCents } from '@/shared/money'
 import type { venturesMessages } from './messages.pt-BR'
 
 interface Props {
+  periodKind?: PeriodKind
   months: ActualVsPlanned['months']
   totals: ActualVsPlanned['totals']
 }
@@ -29,7 +30,7 @@ const rowHead =
   'px-3 py-2 text-left font-medium max-md:block max-md:px-0 max-md:pb-1 max-md:text-base'
 
 /** The months, newest first, and a total row. It only formats what the API sent. */
-export function MonthsTable({ months, totals }: Props) {
+export function MonthsTable({ periodKind = 'MONTHLY', months, totals }: Props) {
   const intl = useIntl()
   const formatMoney = useFormatMoney()
   const money = (value: Money) => (value ? formatMoney(parseCents(value.amount)) : null)
@@ -102,7 +103,7 @@ export function MonthsTable({ months, totals }: Props) {
         )}
         {row(
           'total',
-          label('ventures.real.total'),
+          label(periodKind === 'SEASON' ? 'ventures.real.totalSeason' : 'ventures.real.total'),
           {
             income: totals.income,
             expense: totals.expense,

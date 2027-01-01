@@ -102,7 +102,14 @@ export function NewVentureSheet({ workspaceId, template, onClose }: NewVentureSh
               <Row label={intl.formatMessage({ id: 'ventures.sheet.investment' })}>
                 {formatMoney(parseCents(template.figures.initialInvestment.amount))}
               </Row>
-              <Row label={intl.formatMessage({ id: 'ventures.profit' })}>
+              <Row
+                label={intl.formatMessage({
+                  id:
+                    template.periodKind === 'SEASON'
+                      ? 'ventures.figures.seasonProfit'
+                      : 'ventures.profit',
+                })}
+              >
                 {formatMoney(parseCents(template.figures.monthlyProfit.amount))}
               </Row>
               <Row label={intl.formatMessage({ id: 'ventures.payback' })}>

@@ -219,4 +219,41 @@ describe('VentureForm', () => {
     expect(screen.getByLabelText('Como calcular o custo')).toHaveValue('MANUAL')
     expect(screen.getByLabelText('Custo por unidade (R$)')).toHaveValue('1,80')
   })
+
+  it('switchesToSeasonAndSendsPlannedUnits', async () => {
+    let sent: Record<string, unknown> | undefined
+    const venture = foodSweetsVenture()
+    server.use(
+      http.put(`${API_URL}/v1/workspaces/:ws/ventures/:id`, async ({ request }) => {
+        sent = (await request.json()) as Record<string, unknown>
+        return HttpResponse.json({
+          ...venture,
+          periodKind: 'SEASON',
+          seasonStartsOn: '2026-11-01',
+          seasonEndsOn: '2026-12-24',
+        })
+      }),
+    )
+    render(venture)
+
+    fireEvent.change(await screen.findByLabelText('Período'), { target: { value: 'SEASON' } })
+    expect(screen.getByRole('heading', { name: 'Custos fixos da temporada' })).toBeVisible()
+    expect(screen.getByLabelText('Vendas previstas na temporada')).toBeVisible()
+
+    fireEvent.change(screen.getByLabelText('Início da temporada'), {
+      target: { value: '2026-11-01' },
+    })
+    fireEvent.change(screen.getByLabelText('Fim da temporada'), {
+      target: { value: '2026-12-24' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+    await waitFor(() => expect(sent).toBeDefined())
+
+    expect(sent?.periodKind).toBe('SEASON')
+    expect(sent?.seasonStartsOn).toBe('2026-11-01')
+    expect(sent?.seasonEndsOn).toBe('2026-12-24')
+    const products = sent?.products as Array<Record<string, unknown>>
+    expect(products[0]?.plannedUnits).toBe(200)
+    expect('plannedUnitsMonth' in products[0]!).toBe(false)
+  })
 })

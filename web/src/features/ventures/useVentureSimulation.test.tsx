@@ -18,6 +18,9 @@ function draft(units: string, overrides: Partial<VentureDraft> = {}): VentureDra
     name: 'Doces',
     type: 'FOOD',
     startedOn: null,
+    periodKind: 'MONTHLY',
+    seasonStartsOn: '',
+    seasonEndsOn: '',
     hourlyRate: '0,00',
     cardFeePercent: '0',
     targetMarginPercent: '50',
@@ -167,6 +170,7 @@ describe('useVentureSimulation', () => {
     // Timers never fire early, so this holds on a slow machine too: only a shorter delay fails it.
     expect(arrivedAt[0]! - lastChange).toBeGreaterThanOrEqual(390)
     expect(bodies[0]).toEqual({
+      periodKind: 'MONTHLY',
       initialItems: [{ amount: '600.00' }],
       fixedItems: [{ amount: '60.00' }],
       hourlyRate: '0.00',
@@ -178,7 +182,7 @@ describe('useVentureSimulation', () => {
           costMode: 'MANUAL',
           unitPrice: '4.50',
           unitVariableCost: '1.80',
-          plannedUnitsMonth: 40,
+          plannedUnits: 40,
           recipeYield: null,
           lossPercent: null,
           labourMinutes: null,
@@ -215,8 +219,8 @@ describe('useVentureSimulation', () => {
     const fast = { ...prdExampleFigures(), monthlyProfit: { amount: '2.00', currency: 'BRL' } }
     server.use(
       http.post(URL, async ({ request }) => {
-        const body = (await request.json()) as { products: { plannedUnitsMonth: number }[] }
-        if (body.products[0]?.plannedUnitsMonth === 20) {
+        const body = (await request.json()) as { products: { plannedUnits: number }[] }
+        if (body.products[0]?.plannedUnits === 20) {
           await new Promise((resolve) => setTimeout(resolve, 1000))
           return HttpResponse.json(slow)
         }

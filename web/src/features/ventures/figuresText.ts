@@ -11,16 +11,21 @@ export function percentText(percent: string): string {
   return `${negative ? '−' : ''}${digits.replace('.', ',')}%`
 }
 
-/** How long the investment takes to come back, or the neutral "does not pay back" text. */
+/** How long (or how many units) the investment takes to come back, or the neutral text. */
 export function paybackText(figures: VentureFigures): string {
+  if (figures.paybackState === 'UNITS' && figures.paybackUnits !== null) {
+    return text['ventures.figures.paybackUnits'].replace('{units}', String(figures.paybackUnits))
+  }
   if (figures.paybackState === 'NEVER' || figures.paybackMonths === null) {
-    return text['ventures.figures.paybackNever']
+    return figures.periodKind === 'SEASON'
+      ? text['ventures.figures.paybackNeverSeason']
+      : text['ventures.figures.paybackNever']
   }
   const months = figures.paybackMonths
   return `${months} ${months === 1 ? text['ventures.figures.month'] : text['ventures.figures.months']}`
 }
 
-/** The twelve-month return, or "no initial investment" when there is nothing to divide by. */
+/** The return (12 months for monthly, whole season for season), or "no initial investment". */
 export function roiText(figures: VentureFigures): string {
   if (figures.roiState === 'NO_INVESTMENT' || figures.roi12mPercent === null) {
     return text['ventures.figures.roiNoInvestment']
@@ -34,7 +39,9 @@ export function breakEvenText(figures: VentureFigures): string | undefined {
     case 'NO_BREAK_EVEN':
       return text['ventures.figures.noBreakEven']
     case 'NEEDS_PLANNED_UNITS':
-      return text['ventures.figures.needsPlannedUnits']
+      return figures.periodKind === 'SEASON'
+        ? text['ventures.figures.needsPlannedUnitsSeason']
+        : text['ventures.figures.needsPlannedUnits']
     case 'NO_PRODUCTS':
       return text['ventures.figures.noProducts']
     case 'OK':

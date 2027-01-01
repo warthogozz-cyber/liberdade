@@ -40,25 +40,41 @@ export function HowWeCalculate({ venture }: { venture: VentureView }) {
   })
 
   const fixed = money(figures.fixedMonthly.amount)
+  const investment = money(figures.initialInvestment.amount)
+  const isSeason = figures.periodKind === 'SEASON'
   const edge = breakEvenText(figures)
   const onlyProduct = figures.products[0]
   if (edge !== undefined) {
     lines.push(t('ventures.how.breakEvenEdge', { text: edge }))
   } else if (products.length === 1 && onlyProduct && onlyProduct.breakEvenUnits !== null) {
     lines.push(
-      t('ventures.how.breakEvenUnits', {
-        fixed,
-        margin: money(onlyProduct.margin.amount),
-        units: onlyProduct.breakEvenUnits,
-      }),
+      isSeason
+        ? t('ventures.how.breakEvenUnitsSeason', {
+            investment,
+            fixed,
+            margin: money(onlyProduct.margin.amount),
+            units: onlyProduct.breakEvenUnits,
+          })
+        : t('ventures.how.breakEvenUnits', {
+            fixed,
+            margin: money(onlyProduct.margin.amount),
+            units: onlyProduct.breakEvenUnits,
+          }),
     )
   } else if (figures.breakEven.revenue && figures.breakEven.weightedMarginPercent !== null) {
     lines.push(
-      t('ventures.how.breakEvenRevenue', {
-        fixed,
-        percent: percentText(figures.breakEven.weightedMarginPercent),
-        revenue: money(figures.breakEven.revenue.amount),
-      }),
+      isSeason
+        ? t('ventures.how.breakEvenRevenueSeason', {
+            investment,
+            fixed,
+            percent: percentText(figures.breakEven.weightedMarginPercent),
+            revenue: money(figures.breakEven.revenue.amount),
+          })
+        : t('ventures.how.breakEvenRevenue', {
+            fixed,
+            percent: percentText(figures.breakEven.weightedMarginPercent),
+            revenue: money(figures.breakEven.revenue.amount),
+          }),
     )
   } else {
     lines.push(
@@ -69,8 +85,27 @@ export function HowWeCalculate({ venture }: { venture: VentureView }) {
   }
 
   const profit = money(figures.monthlyProfit.amount)
-  const investment = money(figures.initialInvestment.amount)
-  lines.push(t('ventures.how.profit', { margin: money(figures.totalMargin.amount), fixed, profit }))
+  lines.push(
+    isSeason
+      ? t('ventures.how.seasonProfit', {
+          margin: money(figures.totalMargin.amount),
+          fixed,
+          investment,
+          profit,
+        })
+      : t('ventures.how.profit', { margin: money(figures.totalMargin.amount), fixed, profit }),
+  )
+
+  if (isSeason && figures.investmentPerUnit !== null) {
+    const totalUnits = products.reduce((sum, product) => sum + product.plannedUnits, 0)
+    lines.push(
+      t('ventures.how.investmentPerUnit', {
+        investment,
+        units: totalUnits,
+        perUnit: money(figures.investmentPerUnit.amount),
+      }),
+    )
+  }
 
   const investmentCents = parseCents(figures.initialInvestment.amount)
   const profitCents = parseCents(figures.monthlyProfit.amount)
@@ -88,9 +123,19 @@ export function HowWeCalculate({ venture }: { venture: VentureView }) {
   }
 
   if (figures.roiState === 'OK' && figures.roi12mPercent !== null) {
-    lines.push(t('ventures.how.roi', { profit, investment, roi: roiText(figures) }))
+    lines.push(
+      t(isSeason ? 'ventures.how.seasonRoi' : 'ventures.how.roi', {
+        profit,
+        investment,
+        roi: roiText(figures),
+      }),
+    )
   } else {
-    lines.push(t('ventures.how.roiEdge', { text: roiText(figures) }))
+    lines.push(
+      t(isSeason ? 'ventures.how.seasonRoiEdge' : 'ventures.how.roiEdge', {
+        text: roiText(figures),
+      }),
+    )
   }
 
   if (products.some((product) => product.costMode === 'RECIPE')) {

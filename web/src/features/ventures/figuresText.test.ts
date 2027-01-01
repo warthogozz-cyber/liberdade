@@ -30,4 +30,27 @@ describe('figuresText', () => {
       }),
     ).toBe('informe a venda prevista')
   })
+
+  it('paybackTextHandlesUnits', () => {
+    const base = prdExampleFigures()
+    expect(
+      paybackText({
+        ...base,
+        periodKind: 'SEASON',
+        paybackState: 'UNITS',
+        paybackMonths: null,
+        paybackUnits: 19,
+      }),
+    ).toBe('Se paga na unidade 19')
+    expect(
+      paybackText({
+        ...base,
+        periodKind: 'SEASON',
+        paybackState: 'NEVER',
+        paybackMonths: null,
+        paybackUnits: null,
+      }),
+    ).toBe('Não se paga nesta temporada')
+    expect(paybackText(base)).toBe('2 meses')
+  })
 })

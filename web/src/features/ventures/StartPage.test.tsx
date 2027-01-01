@@ -57,13 +57,25 @@ describe('StartPage', () => {
     expect(router.state.location.pathname).toBe('/mais/projetos/investimentos')
   })
 
+  it('foodOpensTwoTemplates', async () => {
+    render()
+
+    const track = await screen.findByRole('button', { name: /Culinária/ })
+    expect(track).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(track)
+
+    expect(track).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('button', { name: 'Doces caseiros' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Doces de Natal' })).toBeVisible()
+  })
+
   it('aSingleTemplateOpensTheSheetWithItsSummary', async () => {
     render()
 
-    fireEvent.click(await screen.findByRole('button', { name: /Culinária/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /Produtos digitais/ }))
 
     const sheet = await screen.findByRole('dialog')
-    expect(within(sheet).getByLabelText('Nome do projeto')).toHaveValue('Doces caseiros')
+    expect(within(sheet).getByLabelText('Nome do projeto')).toHaveValue('E-book ou curso curto')
     expect(within(sheet).getByText(/R\$\s600,00/)).toBeVisible()
     expect(within(sheet).getByText(/R\$\s540,00/)).toBeVisible()
     expect(within(sheet).getByText('2 meses')).toBeVisible()
