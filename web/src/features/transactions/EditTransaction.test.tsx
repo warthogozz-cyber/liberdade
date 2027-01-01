@@ -215,4 +215,67 @@ describe('EditTransaction project', () => {
     expect(bodies[0]).toMatchObject({ kind: 'TRANSFER', clearVenture: true })
     expect(bodies[0]).not.toHaveProperty('ventureId')
   })
+
+  it('editFormKeepsSaleFieldsUnchanged', async () => {
+    const bodies = recordPatches()
+    const workspace = seedMockFamily()
+    const venture = seedVentureFixture(workspace)
+    const salary = mockState.categories.find((each) => each.kind === 'INCOME')!
+    const body = outboxPayload(EDIT_ID, {
+      kind: 'INCOME',
+      accountId: mockState.accounts[0]!.id,
+      categoryId: salary.id,
+      amount: { amount: '99.00', currency: 'BRL' },
+      ventureId: venture.id,
+      ventureProductId: venture.products[0]!.id,
+      quantity: 3,
+    })
+    mockState.transactions.push({ ...transactionView(body), memberId: workspace.membershipId })
+
+    const { router } = renderEdit()
+    await waitFor(() =>
+      expect(screen.getByRole('status', { name: 'Valor' })).toHaveTextContent('R$ 99,00'),
+    )
+    expect(screen.queryByLabelText('Produto')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Quantidade')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: '5' }))
+    fireEvent.click(saveButton())
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/lancamentos'))
+    expect(bodies).toHaveLength(1)
+    expect(bodies[0]).not.toHaveProperty('ventureProductId')
+    expect(bodies[0]).not.toHaveProperty('quantity')
+    expect(mockState.transactions[0]!.ventureProductId).toBe(venture.products[0]!.id)
+    expect(mockState.transactions[0]!.quantity).toBe(3)
+  })
+
+  it('showsClearErrorWhenSwitchingSaleKind', async () => {
+    const detail = 'Esta venda está ligada a um produto. Para mudar o tipo, apague e lance de novo.'
+    const workspace = seedMockFamily()
+    const venture = seedVentureFixture(workspace)
+    const salary = mockState.categories.find((each) => each.kind === 'INCOME')!
+    const body = outboxPayload(EDIT_ID, {
+      kind: 'INCOME',
+      accountId: mockState.accounts[0]!.id,
+      categoryId: salary.id,
+      amount: { amount: '99.00', currency: 'BRL' },
+      ventureId: venture.id,
+      ventureProductId: venture.products[0]!.id,
+      quantity: 3,
+    })
+    mockState.transactions.push({ ...transactionView(body), memberId: workspace.membershipId })
+    server.use(http.patch(PATCH_URL, () => problem(422, 'transaction.sale-kind-invalid', detail)))
+
+    renderEdit()
+    await waitFor(() =>
+      expect(screen.getByRole('status', { name: 'Valor' })).toHaveTextContent('R$ 99,00'),
+    )
+    fireEvent.click(screen.getByRole('tab', { name: 'Gasto' }))
+    fireEvent.click(await screen.findByText('🛒 Mercado'))
+    await waitFor(() => expect(saveButton()).toBeEnabled())
+    fireEvent.click(saveButton())
+
+    expect(await screen.findByText(detail)).toBeVisible()
+  })
 })

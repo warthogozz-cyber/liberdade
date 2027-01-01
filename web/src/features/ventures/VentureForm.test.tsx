@@ -256,4 +256,51 @@ describe('VentureForm', () => {
     expect(products[0]?.plannedUnits).toBe(200)
     expect('plannedUnitsMonth' in products[0]!).toBe(false)
   })
+
+  it('confirmsBeforeRemovingProductWithSales', async () => {
+    const base = foodSweetsVenture()
+    const venture: VentureView = {
+      ...base,
+      products: [
+        { ...base.products[0]!, name: 'Brigadeiro', salesCount: 3 },
+        {
+          ...base.products[0]!,
+          id: '0192f3a4-0000-7000-8000-0000000000c2',
+          name: 'Beijinho',
+          salesCount: 0,
+        },
+      ],
+    }
+    render(venture)
+
+    const soldGroup = await screen.findByRole('group', { name: 'Produto 1' })
+    fireEvent.click(within(soldGroup).getByRole('button', { name: 'Remover Produto 1' }))
+
+    const dialog = await screen.findByRole('alertdialog')
+    expect(
+      within(dialog).getByText('As 3 vendas continuam no orçamento, sem produto.'),
+    ).toBeVisible()
+
+    // Cancel keeps the product.
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Produto 1' })).toBeVisible()
+
+    // Confirm removes the product.
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Produto 1' })).getByRole('button', {
+        name: 'Remover Produto 1',
+      }),
+    )
+    fireEvent.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remover' }),
+    )
+    expect(screen.queryByDisplayValue('Brigadeiro')).not.toBeInTheDocument()
+
+    // Product with salesCount: 0 is removed immediately without a dialog.
+    const unsoldGroup = screen.getByRole('group', { name: 'Produto 1' })
+    fireEvent.click(within(unsoldGroup).getByRole('button', { name: 'Remover Produto 1' }))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(screen.queryByDisplayValue('Beijinho')).not.toBeInTheDocument()
+  })
 })

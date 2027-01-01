@@ -87,7 +87,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Service
 class ExportService {
 
-    private static final int FORMAT_VERSION = 13;
+    private static final int FORMAT_VERSION = 14;
     private static final ZoneId FORTALEZA = ZoneId.of("America/Fortaleza");
     private static final List<String> TRANSACTION_HEADER = List.of(
             "data",
@@ -103,7 +103,9 @@ class ExportService {
             "status",
             "forma_pagamento",
             "tags",
-            "projeto");
+            "projeto",
+            "produto_projeto",
+            "quantidade");
 
     /** The download: its file name and the writer of its bytes. */
     /**
@@ -159,7 +161,10 @@ class ExportService {
             @Nullable UUID recurringRuleId,
             @Nullable String importKey,
             @Nullable UUID ventureId,
-            @JsonIgnore @Nullable String ventureName) {}
+            @Nullable UUID ventureProductId,
+            @Nullable Integer quantity,
+            @JsonIgnore @Nullable String ventureName,
+            @JsonIgnore @Nullable String ventureProductName) {}
 
     /** A tag the person created, with the family it belongs to. */
     private record PersonalTag(
@@ -356,9 +361,13 @@ class ExportService {
             membershipRows.add(new PersonalMembership(
                     m.membershipId(), m.workspaceId(), family, m.role(), m.nickname(), m.status()));
             names.computeIfAbsent(m.workspaceId(), this::namesOf);
-            Map<UUID, String> ventureNames = m.role() == Role.YOUTH ? Map.of() : ventureNamesOf(m.workspaceId());
+            boolean youth = m.role() == Role.YOUTH;
+            Map<UUID, String> ventureNames = youth ? Map.of() : ventureNamesOf(m.workspaceId());
+            Map<UUID, String> productNames = youth ? Map.of() : ventureProductNamesOf(m.workspaceId());
             for (ExportedTransaction t : ledger.transactionsOf(m.workspaceId(), m.membershipId(), m.role())) {
                 String ventureName = t.ventureId() == null ? null : ventureNames.get(t.ventureId());
+                String productName =
+                        youth || t.ventureProductId() == null ? null : productNames.get(t.ventureProductId());
                 transactions.add(new PersonalTransaction(
                         m.workspaceId(),
                         family,
@@ -380,7 +389,10 @@ class ExportService {
                         t.recurringRuleId(),
                         t.importKey(),
                         ventureName == null ? null : t.ventureId(),
-                        ventureName));
+                        youth ? null : t.ventureProductId(),
+                        youth ? null : t.quantity(),
+                        ventureName,
+                        productName));
             }
             for (ExportedTag t : ledger.tagsCreatedBy(m.workspaceId(), m.membershipId())) {
                 tags.add(new PersonalTag(m.workspaceId(), family, t.id(), t.name(), t.createdAt(), t.archivedAt()));
@@ -485,6 +497,13 @@ class ExportService {
         return names;
     }
 
+    /** The name of each product across all of the family's ventures. */
+    private Map<UUID, String> ventureProductNamesOf(UUID workspaceId) {
+        Map<UUID, String> names = new HashMap<>();
+        ventures.ventures(workspaceId).forEach(v -> v.products().forEach(p -> names.put(p.id(), p.name())));
+        return names;
+    }
+
     /** Each membership's display name: the family nickname, else the person's name; absent once the account is gone. */
     private Map<UUID, String> namesOf(UUID workspaceId) {
         List<MemberSummary> all = memberships.all(workspaceId);
@@ -552,7 +571,9 @@ class ExportService {
                     t.status(),
                     t.paymentMethod(),
                     t.tags(),
-                    t.ventureName()));
+                    t.ventureName(),
+                    t.ventureProductName(),
+                    t.quantity()));
             rows.add(row);
         }
         List<String> header = new ArrayList<>(List.of("familia"));
@@ -620,7 +641,11 @@ class ExportService {
         root.put("plan", data.plan());
 
         Map<UUID, String> ventureNames = new HashMap<>();
-        data.ventures().forEach(v -> ventureNames.put(v.id(), v.name()));
+        Map<UUID, String> productNames = new HashMap<>();
+        data.ventures().forEach(v -> {
+            ventureNames.put(v.id(), v.name());
+            v.products().forEach(p -> productNames.put(p.id(), p.name()));
+        });
         List<List<String>> transactionRows = new ArrayList<>();
         for (ExportedTransaction t : data.transactions()) {
             transactionRows.add(transactionCells(
@@ -636,7 +661,9 @@ class ExportService {
                     t.status(),
                     t.paymentMethod(),
                     t.tags(),
-                    t.ventureId() == null ? null : ventureNames.get(t.ventureId())));
+                    t.ventureId() == null ? null : ventureNames.get(t.ventureId()),
+                    t.ventureProductId() == null ? null : productNames.get(t.ventureProductId()),
+                    t.quantity()));
         }
         List<List<String>> accountRows = new ArrayList<>();
         for (ExportedAccount a : data.accounts()) {
@@ -1047,7 +1074,9 @@ class ExportService {
             String status,
             @Nullable PaymentMethod paymentMethod,
             List<String> tags,
-            @Nullable String ventureName) {
+            @Nullable String ventureName,
+            @Nullable String ventureProductName,
+            @Nullable Integer quantity) {
         return List.of(
                 occurredOn.toString(),
                 Labels.transactionKind(kind),
@@ -1062,7 +1091,9 @@ class ExportService {
                 Labels.transactionStatus(status),
                 Labels.paymentMethod(paymentMethod),
                 String.join("; ", tags),
-                orEmpty(ventureName));
+                orEmpty(ventureName),
+                orEmpty(ventureProductName),
+                quantity == null ? "" : Integer.toString(quantity));
     }
 
     private static String orEmpty(@Nullable String value) {

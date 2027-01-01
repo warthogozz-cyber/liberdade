@@ -76,7 +76,7 @@ class VentureExportIT {
         Map<String, byte[]> files = unzip(exportFamily(ana, ws));
         String json = text(files.get("dados.json"));
 
-        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(13);
+        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(14);
         assertThat(JsonPath.<List<String>>read(json, "$.ventures[*].id"))
                 .containsExactly(doces.toString(), loja.toString());
         assertThat(JsonPath.<String>read(json, "$.ventures[0].name")).isEqualTo("Doces");
@@ -126,7 +126,7 @@ class VentureExportIT {
         Map<String, byte[]> files = unzip(exportFamily(ana, ws));
         String json = text(files.get("dados.json"));
 
-        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(13);
+        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(14);
         assertThat(JsonPath.<String>read(json, "$.ventures[0].periodKind")).isEqualTo("SEASON");
         assertThat(JsonPath.<String>read(json, "$.ventures[0].seasonStartsOn")).isEqualTo("2026-11-01");
         assertThat(JsonPath.<String>read(json, "$.ventures[0].seasonEndsOn")).isEqualTo("2026-12-24");
@@ -145,7 +145,7 @@ class VentureExportIT {
 
         String json = text(unzip(exportMine(bia)).get("dados.json"));
 
-        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(13);
+        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(14);
         assertThat(JsonPath.<List<String>>read(json, "$.ventures[*].id")).containsExactly(biasVenture.toString());
         assertThat(JsonPath.<String>read(json, "$.ventures[0].familyName")).isNotEmpty();
         assertThat(JsonPath.<String>read(json, "$.ventures[0].items[0].name")).isEqualTo("Contas");
@@ -171,29 +171,52 @@ class VentureExportIT {
     @Test
     void transactionsCarryVenture() {
         UUID doces = venture("Doces", "FOOD", "ACTIVE", "2026-10-01", null, "food-sweets", anaMember);
+        UUID chocotone = jdbc.sql("""
+                        insert into venture_products (workspace_id, venture_id, name, unit_variable_cost, unit_price,
+                                                      planned_units_month, currency, position)
+                        values (:ws, :venture, 'Chocotone 250 g', 11.58, 33.00, 100, 'BRL', 0)
+                        returning id""")
+                .param("ws", ws)
+                .param("venture", doces)
+                .query(UUID.class)
+                .single();
         UUID account = account("Conta da casa", null);
         UUID marked = transaction(account, "INCOME", "Venda de bolo", anaMember, doces);
+        UUID sold = saleTransaction(account, "Venda chocotone", anaMember, doces, chocotone, 3);
         UUID plain = transaction(account, "EXPENSE", "Mercado", anaMember, null);
 
         Map<String, byte[]> familyFiles = unzip(exportFamily(ana, ws));
         String family = text(familyFiles.get("dados.json"));
-        assertThat(JsonPath.<Integer>read(family, "$.formatVersion")).isEqualTo(13);
+        assertThat(JsonPath.<Integer>read(family, "$.formatVersion")).isEqualTo(14);
         assertThat(JsonPath.<List<String>>read(family, "$.transactions[?(@.id=='" + marked + "')].ventureId"))
                 .containsExactly(doces.toString());
+        assertThat(JsonPath.<List<Object>>read(family, "$.transactions[?(@.id=='" + marked + "')].ventureProductId"))
+                .containsExactly((Object) null);
+        assertThat(JsonPath.<List<Object>>read(family, "$.transactions[?(@.id=='" + marked + "')].quantity"))
+                .containsExactly((Object) null);
+        assertThat(JsonPath.<List<String>>read(family, "$.transactions[?(@.id=='" + sold + "')].ventureProductId"))
+                .containsExactly(chocotone.toString());
+        assertThat(JsonPath.<List<Integer>>read(family, "$.transactions[?(@.id=='" + sold + "')].quantity"))
+                .containsExactly(3);
         assertThat(JsonPath.<List<Object>>read(family, "$.transactions[?(@.id=='" + plain + "')].ventureId"))
                 .containsExactly((Object) null);
 
-        assertThat(firstLine(familyFiles.get("lancamentos.csv"))).endsWith(";tags;projeto");
+        assertThat(firstLine(familyFiles.get("lancamentos.csv"))).endsWith(";tags;projeto;produto_projeto;quantidade");
         assertThat(text(familyFiles.get("lancamentos.csv")))
-                .containsPattern("Venda de bolo[^\n]*;Doces\r?\n")
-                .containsPattern("Mercado[^\n]*;\r?\n");
+                .containsPattern("Venda de bolo[^\n]*;Doces;;\r?\n")
+                .containsPattern("Venda chocotone[^\n]*;Doces;Chocotone 250 g;3\r?\n")
+                .containsPattern("Mercado[^\n]*;;;\r?\n");
 
         Map<String, byte[]> mine = unzip(exportMine(ana));
         assertThat(JsonPath.<List<String>>read(
-                        text(mine.get("dados.json")), "$.transactions[?(@.id=='" + marked + "')].ventureId"))
-                .containsExactly(doces.toString());
-        assertThat(firstLine(mine.get("lancamentos.csv"))).endsWith(";tags;projeto");
-        assertThat(text(mine.get("lancamentos.csv"))).containsPattern("Venda de bolo[^\n]*;Doces\r?\n");
+                        text(mine.get("dados.json")), "$.transactions[?(@.id=='" + sold + "')].ventureProductId"))
+                .containsExactly(chocotone.toString());
+        assertThat(JsonPath.<List<Integer>>read(
+                        text(mine.get("dados.json")), "$.transactions[?(@.id=='" + sold + "')].quantity"))
+                .containsExactly(3);
+        assertThat(firstLine(mine.get("lancamentos.csv"))).endsWith(";tags;projeto;produto_projeto;quantidade");
+        assertThat(text(mine.get("lancamentos.csv")))
+                .containsPattern("Venda chocotone[^\n]*;Doces;Chocotone 250 g;3\r?\n");
     }
 
     @Test
@@ -201,8 +224,17 @@ class VentureExportIT {
         UUID davi = users.create("Davi Teste", "davi@example.com");
         UUID daviMember = workspaces.addMember(ws, davi, Role.YOUTH, "Davi");
         UUID doces = venture("Doces", "FOOD", "ACTIVE", "2026-10-01", null, "food-sweets", anaMember);
+        UUID chocotone = jdbc.sql("""
+                        insert into venture_products (workspace_id, venture_id, name, unit_variable_cost, unit_price,
+                                                      planned_units_month, currency, position)
+                        values (:ws, :venture, 'Chocotone 250 g', 11.58, 33.00, 100, 'BRL', 0)
+                        returning id""")
+                .param("ws", ws)
+                .param("venture", doces)
+                .query(UUID.class)
+                .single();
         UUID account = account("Mesada", daviMember);
-        transaction(account, "INCOME", "Venda da mesada", daviMember, doces);
+        saleTransaction(account, "Venda da mesada", daviMember, doces, chocotone, 3);
 
         Map<String, byte[]> files = unzip(exportMine(davi));
 
@@ -210,8 +242,16 @@ class VentureExportIT {
         assertThat(JsonPath.<List<String>>read(json, "$.transactions[*].description"))
                 .containsExactly("Venda da mesada");
         assertThat(json).doesNotContain(doces.toString());
+        assertThat(json).doesNotContain(chocotone.toString());
+        assertThat(JsonPath.<List<Object>>read(json, "$.transactions[*].ventureProductId"))
+                .containsExactly((Object) null);
+        assertThat(JsonPath.<List<Object>>read(json, "$.transactions[*].quantity"))
+                .containsExactly((Object) null);
         assertThat(JsonPath.<List<Object>>read(json, "$.ventures")).isEmpty();
-        assertThat(text(files.get("lancamentos.csv"))).doesNotContain("Doces");
+        assertThat(text(files.get("lancamentos.csv")))
+                .doesNotContain("Doces")
+                .doesNotContain("Chocotone 250 g")
+                .containsPattern("Venda da mesada[^\n]*;;;\r?\n");
     }
 
     @Test
@@ -261,7 +301,7 @@ class VentureExportIT {
         Map<String, byte[]> files = unzip(exportFamily(ana, ws));
         String json = text(files.get("dados.json"));
 
-        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(13);
+        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(14);
         assertThat(JsonPath.<String>read(json, "$.ventures[0].hourlyRate.amount"))
                 .isEqualTo("15.00");
         assertThat(JsonPath.<Number>read(json, "$.ventures[0].cardFeePercent").doubleValue())
@@ -322,6 +362,29 @@ class VentureExportIT {
                 .param("description", description)
                 .param("member", member)
                 .param("venture", venture)
+                .update();
+        return id;
+    }
+
+    private UUID saleTransaction(
+            UUID account, String description, UUID member, UUID venture, UUID productId, int quantity) {
+        UUID id = TestIds.v7();
+        jdbc.sql("""
+                        insert into transactions
+                            (id, workspace_id, kind, amount, currency, occurred_on, account_id, category_id, description,
+                             member_id, created_by, venture_id, venture_product_id, quantity)
+                        values (:id, :ws, 'INCOME', 99, 'BRL', date '2026-11-10', :account,
+                                (select id from categories where workspace_id = :ws and kind = 'INCOME'
+                                 and parent_id is null order by name limit 1), :description, :member,
+                                :member, :venture, :productId, :quantity)""")
+                .param("id", id)
+                .param("ws", ws)
+                .param("account", account)
+                .param("description", description)
+                .param("member", member)
+                .param("venture", venture)
+                .param("productId", productId)
+                .param("quantity", quantity)
                 .update();
         return id;
     }

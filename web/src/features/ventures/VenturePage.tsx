@@ -69,6 +69,14 @@ export function VenturePage() {
           </p>
           {canWrite && (
             <div className="flex flex-wrap gap-2">
+              {data.status !== 'CLOSED' && (
+                <Link
+                  to={`/mais/projetos/${data.id}/vender`}
+                  className={`flex min-h-12 items-center rounded-field bg-primary px-4 font-medium text-on-primary ${focus}`}
+                >
+                  {intl.formatMessage({ id: 'ventures.sale.action' })}
+                </Link>
+              )}
               <button type="button" onClick={() => setStatusOpen(true)} className={outline}>
                 {intl.formatMessage({ id: 'ventures.page.changeStatus' })}
               </button>

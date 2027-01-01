@@ -93,6 +93,7 @@ class TransactionService {
             return new Recorded(shown(member, repeated(member, scope, stored.get(), request, memberId)), false);
         }
 
+        checkNewSale(member, request.kind(), request.ventureId(), request.ventureProductId(), request.quantity());
         checkNewVenture(member, request.kind(), request.ventureId());
         checkAgainstFamily(member, scope, Proposed.of(request, memberId), null);
         Optional<TransactionView> created;
@@ -476,10 +477,50 @@ class TransactionService {
         return isYouth(member) ? transaction.withoutVenture() : transaction;
     }
 
+    private static final String SALE_PRODUCT_INVALID_DETAIL =
+            "Esse produto não existe mais neste projeto. Escolha outro produto e envie de novo.";
+    private static final String SALE_COMBINATION_DETAIL =
+            "Informe o produto e a quantidade (de 1 a 100.000) em uma receita do projeto.";
+    private static final String SALE_KIND_INVALID_DETAIL =
+            "Esta venda está ligada a um produto. Para mudar o tipo, apague e lance de novo.";
+
     private static LedgerRejectedException ventureInvalid() {
         return new LedgerRejectedException(
                 "transaction.venture-invalid",
                 "Esse projeto não existe mais nesta família. Tire o projeto do lançamento e envie de novo.");
+    }
+
+    private static LedgerRejectedException saleInvalid(String detail) {
+        return new LedgerRejectedException("transaction.venture-product-invalid", detail);
+    }
+
+    private static LedgerRejectedException saleKindInvalid() {
+        return new LedgerRejectedException("transaction.sale-kind-invalid", SALE_KIND_INVALID_DETAIL);
+    }
+
+    /**
+     * Rules for product sale fields on a new transaction: both null or both present, with a venture, INCOME only,
+     * quantity 1..100000, and never YOUTH. Whether the product belongs to the venture and family is enforced by the
+     * composite FK (see {@link #translated}).
+     */
+    private static void checkNewSale(
+            WorkspaceMember member,
+            TransactionKind kind,
+            @Nullable UUID ventureId,
+            @Nullable UUID ventureProductId,
+            @Nullable Integer quantity) {
+        if (ventureProductId == null && quantity == null) {
+            return;
+        }
+        if (isYouth(member)
+                || ventureId == null
+                || ventureProductId == null
+                || quantity == null
+                || kind != TransactionKind.INCOME
+                || quantity < 1
+                || quantity > 100_000) {
+            throw saleInvalid(SALE_COMBINATION_DETAIL);
+        }
     }
 
     /**
@@ -494,9 +535,10 @@ class TransactionService {
 
     /**
      * The venture an edited transaction ends with: the one it has when the request says nothing, none with {@code
-     * clearVenture}, or the one sent. The youth sends neither field, and both together make no sense. A transfer cannot
-     * keep one, so turning a marked transaction into a transfer needs {@code clearVenture}. The youth never sees the
-     * venture and cannot send that, so their transfer drops it here.
+     * clearVenture}, or the one sent. The youth sends neither field, and both together make no sense. A sale row keeps
+     * its kind ({@code INCOME}) and venture until deleted. A transfer cannot keep one, so turning a marked transaction
+     * into a transfer needs {@code clearVenture}. The youth never sees the venture and cannot send that, so their
+     * transfer drops it here.
      */
     private static @Nullable UUID editedVenture(
             WorkspaceMember member, UpdateTransactionRequest request, TransactionView current) {
@@ -504,6 +546,13 @@ class TransactionService {
         UUID sent = request.ventureId();
         if ((isYouth(member) && (sent != null || clear)) || (sent != null && clear)) {
             throw ventureInvalid();
+        }
+        boolean isSale = current.ventureProductId() != null || current.quantity() != null;
+        if (isSale
+                && (request.kind() != TransactionKind.INCOME
+                        || clear
+                        || (sent != null && !sent.equals(current.ventureId())))) {
+            throw saleKindInvalid();
         }
         if (isYouth(member) && request.kind() == TransactionKind.TRANSFER) {
             return null;
@@ -516,11 +565,15 @@ class TransactionService {
     }
 
     /**
-     * What a failed write means: a venture that is not the family's (no such row for this family, deleted or from
-     * another one) or one on a transfer is the 422 of the venture rules; any other violation stays what it is.
+     * What a failed write means: a venture or venture product that is not the family's (or violates the kind check) is
+     * translated to its 422; any other violation stays what it is.
      */
     private static RuntimeException translated(DataIntegrityViolationException failure) {
         String message = String.valueOf(failure.getMostSpecificCause().getMessage());
+        if (message.contains("transactions_venture_product_fkey")
+                || message.contains("transactions_venture_product_kind")) {
+            return saleInvalid(SALE_PRODUCT_INVALID_DETAIL);
+        }
         if (message.contains("transactions_workspace_id_venture_id_fkey")
                 || message.contains("transactions_venture_kind")) {
             return ventureInvalid();
@@ -654,6 +707,9 @@ class TransactionService {
                 && Objects.equals(stored.categoryId(), request.categoryId())
                 && Objects.equals(stored.description(), request.description())
                 && stored.paymentMethod() == request.paymentMethod()
+                && Objects.equals(stored.ventureId(), request.ventureId())
+                && Objects.equals(stored.ventureProductId(), request.ventureProductId())
+                && Objects.equals(stored.quantity(), request.quantity())
                 && tagKeys(stored.tags()).equals(tagKeys(request.tags()));
     }
 

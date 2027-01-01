@@ -18,4 +18,5 @@ record ProductView(
         @Nullable @Schema(nullable = true) Integer recipeYield,
         @Schema(example = "5.0") String lossPercent,
         int labourMinutes,
-        List<RecipeLineView> recipeLines) {}
+        List<RecipeLineView> recipeLines,
+        int salesCount) {}

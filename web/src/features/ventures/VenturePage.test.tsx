@@ -90,10 +90,31 @@ describe('VenturePage', () => {
     render('VIEWER')
 
     expect(await screen.findByText('Planejando')).toBeVisible()
+    expect(screen.queryByRole('link', { name: 'Registrar venda' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Editar' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Mudar o status' })).not.toBeInTheDocument()
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
     expect(screen.getByText('Testar a receita')).toBeVisible()
+  })
+
+  it('showsButtonForActiveInVenturePage', async () => {
+    const active = render(undefined, 'ACTIVE')
+    expect(await screen.findByRole('link', { name: 'Registrar venda' })).toHaveAttribute(
+      'href',
+      `/mais/projetos/${active.id}/vender`,
+    )
+  })
+
+  it('hidesButtonForClosedAndViewerInVenturePage', async () => {
+    render(undefined, 'CLOSED', { startedOn: '2026-09-01', closedOn: '2026-10-01' })
+    expect(await screen.findByText('Encerrado')).toBeVisible()
+    expect(screen.queryByRole('link', { name: 'Registrar venda' })).not.toBeInTheDocument()
+  })
+
+  it('hidesButtonForViewerInVenturePage', async () => {
+    render('VIEWER', 'ACTIVE')
+    expect(await screen.findByText('Em andamento')).toBeVisible()
+    expect(screen.queryByRole('link', { name: 'Registrar venda' })).not.toBeInTheDocument()
   })
 
   it('showsAGoneProjectWithALinkBack', async () => {

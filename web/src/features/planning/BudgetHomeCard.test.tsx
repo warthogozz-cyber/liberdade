@@ -49,6 +49,8 @@ function setUp(role: 'OWNER' | 'VIEWER' = 'OWNER') {
         recurringRuleId: null,
         importKey: null,
         ventureId: null,
+        ventureProductId: null,
+        quantity: null,
         createdAt: new Date().toISOString(),
         memberId: workspace.membershipId,
         version: 0,

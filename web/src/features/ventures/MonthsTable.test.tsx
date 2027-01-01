@@ -21,6 +21,8 @@ const months: ActualVsPlanned['months'] = [
     plannedResult: brl('270.00'),
     comparison: 'BELOW',
     difference: brl('70.00'),
+    productSales: [],
+    otherIncome: brl('0.00'),
   },
   {
     month: '2026-10',
@@ -32,6 +34,8 @@ const months: ActualVsPlanned['months'] = [
     plannedResult: brl('270.00'),
     comparison: 'ABOVE',
     difference: brl('130.00'),
+    productSales: [],
+    otherIncome: brl('0.00'),
   },
 ]
 const totals: ActualVsPlanned['totals'] = {
@@ -81,6 +85,8 @@ describe('MonthsTable', () => {
       plannedResult: null,
       comparison: null,
       difference: null,
+      productSales: [],
+      otherIncome: brl('0.00'),
     }
     renderWithProviders(
       <MonthsTable
@@ -117,6 +123,8 @@ describe('MonthsTable', () => {
         plannedResult: null,
         comparison: null,
         difference: null,
+        productSales: [],
+        otherIncome: brl('0.00'),
       },
     ]
     const seasonTotals: ActualVsPlanned['totals'] = {

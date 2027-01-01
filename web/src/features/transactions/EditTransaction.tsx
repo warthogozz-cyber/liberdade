@@ -164,6 +164,14 @@ function EditForm({ userId, workspace, opened, month }: EditFormProps) {
         (error.status === 404 || (error.status === 409 && error.code === 'transaction.deleted'))
       ) {
         setConflict({ kind: 'deleted' })
+      } else if (
+        error instanceof ApiError &&
+        error.status === 422 &&
+        error.code === 'transaction.sale-kind-invalid'
+      ) {
+        toast.show({
+          message: error.detail ?? intl.formatMessage({ id: 'expense.saveFailed' }),
+        })
       } else {
         console.error(error)
         toast.show({ message: intl.formatMessage({ id: 'expense.saveFailed' }) })

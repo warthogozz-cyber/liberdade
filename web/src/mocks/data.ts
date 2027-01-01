@@ -639,6 +639,7 @@ export function foodSweetsVenture(
         lossPercent: '5.0',
         labourMinutes: 0,
         recipeLines: [],
+        salesCount: 0,
       },
     ],
     steps: [
@@ -891,6 +892,7 @@ export function recipeVenture(
             per: 'UNIT',
           },
         ],
+        salesCount: 0,
       },
     ],
     steps: [],
@@ -1004,6 +1006,7 @@ export function christmasSeasonVenture(
         lossPercent: '5.0',
         labourMinutes: 0,
         recipeLines: [],
+        salesCount: 0,
       },
     ],
     steps: [
@@ -1149,6 +1152,8 @@ export function seedPlanningFixture(workspace: MeWorkspace): void {
     recurringRuleId: null,
     importKey: null,
     ventureId: null,
+    ventureProductId: null,
+    quantity: null,
     createdAt: new Date().toISOString(),
     memberId: workspace.membershipId,
     version: 0,

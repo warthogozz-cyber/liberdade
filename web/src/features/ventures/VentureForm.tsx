@@ -119,6 +119,7 @@ function draftFrom(venture: VentureView): VentureDraft {
       recipeYield: item.recipeYield === null ? '' : String(item.recipeYield),
       lossPercent: percentInput(item.lossPercent),
       labourMinutes: String(item.labourMinutes),
+      salesCount: item.salesCount,
       recipeLines: item.recipeLines.map((line): DraftRecipeLine => ({
         key: line.id,
         id: line.id,
@@ -154,6 +155,7 @@ export function VentureForm({ workspace, venture, onReload }: VentureFormProps) 
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [failure, setFailure] = useState<string>()
   const [conflict, setConflict] = useState(false)
+  const [removingProduct, setRemovingProduct] = useState<DraftProduct | null>(null)
   const focusId = useRef<string | undefined>(undefined)
   const setFocusId = (id: string) => {
     focusId.current = id
@@ -313,6 +315,7 @@ export function VentureForm({ workspace, venture, onReload }: VentureFormProps) 
           recipeYield: '',
           lossPercent: '5',
           labourMinutes: '0',
+          salesCount: 0,
           recipeLines: [],
         },
       ],
@@ -325,12 +328,21 @@ export function VentureForm({ workspace, venture, onReload }: VentureFormProps) 
     setFocusId(idOf(list, 'add'))
   }
 
-  function removeProduct(key: string) {
+  function deleteProductNow(key: string) {
     setDraft((current) => ({
       ...current,
       products: current.products.filter((row) => row.key !== key),
     }))
     setFocusId(idOf('products', 'add'))
+  }
+
+  function removeProduct(key: string) {
+    const target = draft.products.find((row) => row.key === key)
+    if (target && target.salesCount > 0) {
+      setRemovingProduct(target)
+      return
+    }
+    deleteProductNow(key)
   }
 
   /** The field errors of the draft, by the id of the field; empty when the draft can be saved. */
@@ -906,6 +918,21 @@ export function VentureForm({ workspace, venture, onReload }: VentureFormProps) 
           onReload?.()
         }}
         onCancel={() => setConflict(false)}
+      />
+      <ConfirmDialog
+        open={removingProduct !== null}
+        title={intl.formatMessage({ id: 'ventures.product.removeSoldTitle' })}
+        body={intl.formatMessage(
+          { id: 'ventures.product.removeSoldBody' },
+          { count: removingProduct?.salesCount ?? 0 },
+        )}
+        confirmLabel={intl.formatMessage({ id: 'ventures.product.removeSoldConfirm' })}
+        cancelLabel={intl.formatMessage({ id: 'ventures.cancel' })}
+        onConfirm={() => {
+          if (removingProduct) deleteProductNow(removingProduct.key)
+          setRemovingProduct(null)
+        }}
+        onCancel={() => setRemovingProduct(null)}
       />
     </main>
   )

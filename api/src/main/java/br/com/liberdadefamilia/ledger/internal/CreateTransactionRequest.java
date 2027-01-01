@@ -43,7 +43,13 @@ record CreateTransactionRequest(
         @Nullable @Schema(nullable = true) @TagNames List<String> tags,
 
         @Nullable @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
-        UUID ventureId) {
+        UUID ventureId,
+
+        @Nullable @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+        UUID ventureProductId,
+
+        @Nullable @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+        Integer quantity) {
 
     static final int MAX_DESCRIPTION_LENGTH = 140;
 

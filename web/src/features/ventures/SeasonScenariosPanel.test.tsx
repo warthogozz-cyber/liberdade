@@ -35,6 +35,7 @@ function seasonDraft(): VentureDraft {
         recipeYield: '',
         lossPercent: '5',
         labourMinutes: '0',
+        salesCount: 0,
         recipeLines: [],
       },
     ],

@@ -8,15 +8,21 @@ import br.com.liberdadefamilia.ledger.MonthTotal;
 import br.com.liberdadefamilia.ledger.ScheduledFlow;
 import br.com.liberdadefamilia.ledger.SpendingSplit;
 import br.com.liberdadefamilia.ledger.TransactionKind;
+import br.com.liberdadefamilia.ledger.VentureFlow;
 import br.com.liberdadefamilia.ledger.VentureMonth;
+import br.com.liberdadefamilia.ledger.VentureProductSale;
 import java.math.BigDecimal;
+import java.sql.Types;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -227,6 +233,76 @@ class JdbcLedgerFigures implements LedgerFigures {
                         YearMonth.from(rs.getObject("month", LocalDate.class)),
                         rs.getBigDecimal("income"),
                         rs.getBigDecimal("expense")))
+                .list();
+    }
+
+    @Override
+    public List<VentureProductSale> ventureProductSales(UUID workspaceId, UUID ventureId, @Nullable LocalDate until) {
+        return jdbc.sql("""
+                        select date_trunc('month', t.occurred_on)::date as month,
+                               t.venture_product_id,
+                               coalesce(sum(t.quantity), 0) as units,
+                               coalesce(sum(t.amount), 0) as revenue
+                        from transactions t
+                        where t.workspace_id = :workspaceId
+                          and t.venture_id = :ventureId
+                          and t.kind = 'INCOME'
+                          and t.status = 'CONFIRMED'
+                          and t.deleted_at is null
+                          and t.venture_product_id is not null
+                          and (cast(:until as date) is null or t.occurred_on <= cast(:until as date))
+                        group by 1, 2
+                        order by 1, 2""")
+                .param("workspaceId", workspaceId)
+                .param("ventureId", ventureId)
+                .param("until", until, Types.DATE)
+                .query((rs, row) -> new VentureProductSale(
+                        YearMonth.from(rs.getObject("month", LocalDate.class)),
+                        rs.getObject("venture_product_id", UUID.class),
+                        rs.getInt("units"),
+                        rs.getBigDecimal("revenue")))
+                .list();
+    }
+
+    @Override
+    public Map<UUID, Integer> ventureSaleCounts(UUID workspaceId, UUID ventureId) {
+        Map<UUID, Integer> counts = new HashMap<>();
+        jdbc.sql("""
+                        select t.venture_product_id, count(*)::int as sales_count
+                        from transactions t
+                        where t.workspace_id = :workspaceId
+                          and t.venture_id = :ventureId
+                          and t.deleted_at is null
+                          and t.venture_product_id is not null
+                        group by 1""")
+                .param("workspaceId", workspaceId)
+                .param("ventureId", ventureId)
+                .query((rs, row) -> Map.entry(rs.getObject("venture_product_id", UUID.class), rs.getInt("sales_count")))
+                .list()
+                .forEach(entry -> counts.put(entry.getKey(), entry.getValue()));
+        return counts;
+    }
+
+    @Override
+    public List<VentureFlow> ventureFlowsUntil(UUID workspaceId, UUID ventureId, LocalDate until) {
+        return jdbc.sql("""
+                        select t.occurred_on, t.kind, t.amount, t.quantity
+                        from transactions t
+                        where t.workspace_id = :workspaceId
+                          and t.venture_id = :ventureId
+                          and t.status = 'CONFIRMED'
+                          and t.deleted_at is null
+                          and t.kind in ('INCOME', 'EXPENSE')
+                          and t.occurred_on <= :until
+                        order by t.occurred_on, t.created_at, t.id""")
+                .param("workspaceId", workspaceId)
+                .param("ventureId", ventureId)
+                .param("until", until)
+                .query((rs, row) -> new VentureFlow(
+                        rs.getObject("occurred_on", LocalDate.class),
+                        TransactionKind.valueOf(rs.getString("kind")),
+                        rs.getBigDecimal("amount"),
+                        rs.getObject("quantity", Integer.class)))
                 .list();
     }
 

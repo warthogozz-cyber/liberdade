@@ -30,4 +30,6 @@ public record ExportedTransaction(
         @Nullable LocalDate scheduledOn,
         @Nullable UUID recurringRuleId,
         @Nullable String importKey,
-        @Nullable UUID ventureId) {}
+        @Nullable UUID ventureId,
+        @Nullable UUID ventureProductId,
+        @Nullable Integer quantity) {}

@@ -2,6 +2,7 @@ package br.com.liberdadefamilia.ventures.internal;
 
 import br.com.liberdadefamilia.billing.PlanKey;
 import br.com.liberdadefamilia.billing.Plans;
+import br.com.liberdadefamilia.ledger.LedgerFigures;
 import br.com.liberdadefamilia.shared.Money;
 import br.com.liberdadefamilia.ventures.VentureActivated;
 import br.com.liberdadefamilia.ventures.VentureChanged;
@@ -50,12 +51,19 @@ class VentureService {
     private static final String BRL = "BRL";
 
     private final VentureRepository ventures;
+    private final LedgerFigures ledger;
     private final Plans plans;
     private final ApplicationEventPublisher events;
     private final Clock clock;
 
-    VentureService(VentureRepository ventures, Plans plans, ApplicationEventPublisher events, Clock clock) {
+    VentureService(
+            VentureRepository ventures,
+            LedgerFigures ledger,
+            Plans plans,
+            ApplicationEventPublisher events,
+            Clock clock) {
         this.ventures = ventures;
+        this.ledger = ledger;
         this.plans = plans;
         this.events = events;
         this.clock = clock;
@@ -71,7 +79,8 @@ class VentureService {
 
     @Transactional(readOnly = true)
     VentureView get(WorkspaceMember member, UUID id) {
-        return view(ventures.find(member.workspaceId(), id).orElseThrow(VentureNotFoundException::new));
+        UUID workspaceId = member.workspaceId();
+        return view(workspaceId, ventures.find(workspaceId, id).orElseThrow(VentureNotFoundException::new));
     }
 
     /** The tracks and models with the figures of each example, in reais. */
@@ -165,7 +174,7 @@ class VentureService {
             ventures.insertStep(workspaceId, id, steps.get(i), i);
         }
         events.publishEvent(new VentureChanged(workspaceId, id));
-        return view(ventures.find(workspaceId, id).orElseThrow());
+        return view(workspaceId, ventures.find(workspaceId, id).orElseThrow());
     }
 
     /**
@@ -269,7 +278,7 @@ class VentureService {
         ventures.deleteProductsNotIn(workspaceId, id, new HashSet<>(productIds));
         ventures.deleteSuppliesNotIn(workspaceId, id, new HashSet<>(supplyIds));
         events.publishEvent(new VentureChanged(workspaceId, id));
-        return view(ventures.find(workspaceId, id).orElseThrow());
+        return view(workspaceId, ventures.find(workspaceId, id).orElseThrow());
     }
 
     /**
@@ -326,7 +335,7 @@ class VentureService {
             events.publishEvent(new VentureClosed(workspaceId, id, member.userId()));
         }
         events.publishEvent(new VentureChanged(workspaceId, id));
-        return view(ventures.find(workspaceId, id).orElseThrow());
+        return view(workspaceId, ventures.find(workspaceId, id).orElseThrow());
     }
 
     /** Deletes the project with its items, supplies, products, recipe lines and steps. */
@@ -621,10 +630,12 @@ class VentureService {
                 venture.version());
     }
 
-    private VentureView view(StoredVenture venture) {
+    private VentureView view(UUID workspaceId, StoredVenture venture) {
         VentureFigures figures = figures(venture);
         VentureValidation.figuresResult(figures);
         Currency currency = Currency.getInstance(venture.currency());
+        Map<UUID, Integer> saleCounts =
+                venture.products().isEmpty() ? Map.of() : ledger.ventureSaleCounts(workspaceId, venture.id());
         List<StepView> steps = new ArrayList<>();
         for (StoredVenture.Step step : venture.steps()) {
             steps.add(new StepView(step.id(), step.title(), step.position(), step.doneAt()));
@@ -674,7 +685,8 @@ class VentureService {
                                 product.recipeLines().stream()
                                         .map(line -> new RecipeLineView(
                                                 line.id(), line.supplyId(), qty3(line.quantity()), line.per()))
-                                        .toList()))
+                                        .toList(),
+                                saleCounts.getOrDefault(product.id(), 0)))
                         .toList(),
                 steps,
                 FiguresView.of(figures, currency),

@@ -7,6 +7,8 @@ import br.com.liberdadefamilia.TestcontainersConfiguration;
 import br.com.liberdadefamilia.billing.Plans;
 import br.com.liberdadefamilia.support.CsrfSession;
 import br.com.liberdadefamilia.support.TestClock;
+import br.com.liberdadefamilia.support.TestIds;
+import br.com.liberdadefamilia.support.TestLedger;
 import br.com.liberdadefamilia.support.TestUsers;
 import br.com.liberdadefamilia.support.TestWorkspaces;
 import br.com.liberdadefamilia.workspace.Role;
@@ -72,6 +74,9 @@ class VenturesIT {
 
     @Autowired
     TestClock clock;
+
+    @Autowired
+    TestLedger ledger;
 
     @MockitoSpyBean
     Plans plans;
@@ -1000,6 +1005,50 @@ class VenturesIT {
                       {"supplyIndex":3,"quantity":"1","per":"UNIT"}
                     ]}
                  ]}""".formatted(version);
+    }
+
+    @Test
+    void productViewExposesSalesCount() {
+        UUID venture = id(create("{\"templateKey\":\"food-sweets\",\"name\":\"Doces\"}"));
+        UUID productId = jdbc.sql("select id from venture_products where venture_id = :v limit 1")
+                .param("v", venture)
+                .query(UUID.class)
+                .single();
+        UUID memberId = workspaces.membershipOf(ws, ana);
+        UUID accountId = ledger.walletOf(ws);
+        UUID categoryId = ledger.categoryOf(ws, "INCOME", "Salário");
+        UUID sale1 = TestIds.v7();
+        UUID sale2 = TestIds.v7();
+        for (UUID saleId : List.of(sale1, sale2)) {
+            jdbc.sql("""
+                            insert into transactions
+                                (id, workspace_id, kind, amount, currency, occurred_on, account_id, category_id,
+                                 member_id, created_by, status, venture_id, venture_product_id, quantity)
+                            values (:id, :ws, 'INCOME', 30.00, 'BRL', date '2026-11-05', :account, :category,
+                                    :member, :member, 'CONFIRMED', :venture, :productId, 2)""")
+                    .param("id", saleId)
+                    .param("ws", ws)
+                    .param("account", accountId)
+                    .param("category", categoryId)
+                    .param("member", memberId)
+                    .param("venture", venture)
+                    .param("productId", productId)
+                    .update();
+        }
+
+        var before = send(HttpMethod.GET, "/ventures/" + venture, null);
+        assertThat(before).hasStatus(200);
+        assertThat(JsonPath.<Integer>read(body(before), "$.products[0].salesCount"))
+                .isEqualTo(2);
+
+        jdbc.sql("update transactions set deleted_at = now() where id = :id")
+                .param("id", sale1)
+                .update();
+
+        var after = send(HttpMethod.GET, "/ventures/" + venture, null);
+        assertThat(after).hasStatus(200);
+        assertThat(JsonPath.<Integer>read(body(after), "$.products[0].salesCount"))
+                .isEqualTo(1);
     }
 
     private void modules(boolean on) {
