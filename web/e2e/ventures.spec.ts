@@ -422,3 +422,60 @@ test('createChristmasSeasonTemplateAndCheckScenarios: creates Doces de Natal sea
   await expect(savedPreview).toContainText('Sobra da temporada')
   await expect(savedPreview).toContainText(money('1.663,00'))
 })
+
+test('offlineSaleSyncsOnce: registers a sale offline, syncs once without duplicating, shows detail and product sales', async ({
+  page,
+  context,
+}) => {
+  await signInWithModules(page)
+  await page.goto('/mais/projetos/comecar')
+  await page.getByRole('button', { name: /^Culinária/ }).click()
+  await page.getByRole('button', { name: 'Doces de Natal', exact: true }).click()
+
+  const sheet = page.getByRole('dialog', { name: 'Começar com o modelo' })
+  await sheet.getByRole('button', { name: 'Criar projeto' }).click()
+  await expect(page).toHaveURL(/\/mais\/projetos\/[^/]+\/editar$/)
+  await page.getByRole('button', { name: 'Salvar', exact: true }).click()
+  await expect(page).toHaveURL(/\/mais\/projetos\/[^/]+$/)
+
+  await page.getByRole('button', { name: 'Mudar o status' }).click()
+  const statusSheet = page.getByRole('dialog', { name: 'Status do projeto' })
+  await statusSheet.getByRole('button', { name: 'Começar a vender', exact: true }).click()
+  await statusSheet.getByRole('button', { name: 'Confirmar' }).click()
+  await expect(statusSheet).toBeHidden()
+  await expect(page.getByText('Em andamento', { exact: true })).toBeVisible()
+
+  const ventureUrl = page.url()
+  await waitForOfflineReady(page)
+
+  // Open Register Sale online once so useVenture is cached on device.
+  await page.getByRole('link', { name: 'Registrar venda' }).click()
+  await expect(page).toHaveURL(/\/mais\/projetos\/[^/]+\/vender$/)
+  await expect(page.getByLabel('Produto')).toBeVisible()
+
+  await context.setOffline(true)
+  await page.getByLabel('Quantidade').fill('3')
+  await page.getByLabel('Preço da unidade (R$)').fill('33,00')
+  await expect(page.getByText(money('99,00'))).toBeVisible()
+  await page.getByRole('button', { name: 'Salvar venda' }).click()
+  await expect(notices(page).getByText('Venda registrada.')).toBeVisible()
+  await expect(page).toHaveURL(ventureUrl)
+
+  await page.goto('/lancamentos')
+  await expect(page.getByText('Aguardando sinal')).toBeVisible()
+
+  await context.setOffline(false)
+  await waitForQueueToEmpty(page)
+
+  await page.goto('/lancamentos')
+  await page.getByText(money('99,00')).first().click()
+  await expect(page.getByText('Venda: 3 × Chocotone 250 g')).toBeVisible()
+
+  await page.goto(ventureUrl)
+  await page.getByRole('link', { name: 'Real vs. planejado ›' }).click()
+  await expect(page).toHaveURL(/\/mais\/projetos\/[^/]+\/real$/)
+  const productTable = page.getByRole('table', { name: 'Vendas por produto' })
+  await expect(productTable).toContainText('Chocotone 250 g')
+  await expect(productTable).toContainText('3')
+  await expect(productTable).toContainText(money('99,00'))
+})
