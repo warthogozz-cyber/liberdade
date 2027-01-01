@@ -285,3 +285,89 @@ test('filterFromTheProject: "Ver lançamentos do projeto" lists only the marked 
   await expect(page.getByRole('listitem').filter({ hasText: '🛒 Mercado' })).toBeVisible()
   await expect(page.getByRole('listitem').filter({ hasText: '🚌 Transporte' })).toHaveCount(0)
 })
+
+test('recipeProductSuggestsAPriceAndSaves: builds a recipe cost sheet, uses the suggested price, saves and reloads', async ({
+  page,
+}) => {
+  await signInWithModules(page)
+  await page.goto('/mais/projetos/comecar')
+  await page.getByRole('button', { name: /^Em branco/ }).click()
+
+  const sheet = page.getByRole('dialog', { name: 'Projeto em branco' })
+  await sheet.getByLabel('Nome do projeto').fill('Chocotones')
+  await sheet.getByLabel('Tipo').selectOption('FOOD')
+  await sheet.getByRole('button', { name: 'Criar projeto' }).click()
+  await expect(page).toHaveURL(/\/mais\/projetos\/[^/]+\/editar$/)
+
+  await page.getByLabel('Valor da sua hora (R$)').fill('15,00')
+  await page.getByLabel('Taxa do cartão (%)').fill('3')
+  await page.getByLabel('Margem desejada (%)').fill('50')
+
+  const supplies = [
+    { name: 'Manteiga', kind: 'INGREDIENT', qty: '500', unit: 'g', price: '29,90' },
+    { name: 'Farinha', kind: 'INGREDIENT', qty: '1000', unit: 'g', price: '6,00' },
+    { name: 'Chocolate', kind: 'INGREDIENT', qty: '1000', unit: 'g', price: '44,10' },
+    { name: 'Forma', kind: 'PACKAGING', qty: '25', unit: 'un', price: '24,00' },
+  ]
+  for (let i = 0; i < supplies.length; i += 1) {
+    const supply = supplies[i]!
+    await page.getByRole('button', { name: 'Acrescentar insumo' }).click()
+    const group = page.getByRole('group', { name: `Insumo ${i + 1}` })
+    await group.getByLabel('Nome').fill(supply.name)
+    await group.getByLabel('Tipo do insumo').selectOption(supply.kind)
+    await group.getByLabel('Unidade').selectOption(supply.unit)
+    await group.getByLabel('Pacote').fill(supply.qty)
+    await group.getByLabel('Preço do pacote (R$)').fill(supply.price)
+  }
+
+  await page.getByRole('button', { name: 'Acrescentar produto' }).click()
+  const product = page.getByRole('group', { name: 'Produto 1' })
+  await product.getByLabel('Nome').fill('Chocotone')
+  await product.getByLabel('Preço de venda (R$)').fill('29,90')
+  await product.getByLabel('Como calcular o custo').selectOption('RECIPE')
+
+  const lines = [
+    { supply: 'Manteiga', qty: '250', per: 'BATCH' },
+    { supply: 'Farinha', qty: '500', per: 'BATCH' },
+    { supply: 'Chocolate', qty: '500', per: 'BATCH' },
+    { supply: 'Forma', qty: '1', per: 'UNIT' },
+  ]
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i]!
+    await product.getByRole('button', { name: 'Acrescentar insumo na ficha' }).click()
+    await product.getByLabel('Insumo').nth(i).selectOption({ label: line.supply })
+    await product.getByLabel('Quantidade').nth(i).fill(line.qty)
+    await product.getByLabel('Aplicação').nth(i).selectOption(line.per)
+  }
+
+  await product.getByLabel('Rendimento').fill('4')
+  await product.getByLabel('Perda (%)').fill('5')
+  await product.getByLabel('Minutos de trabalho').fill('45')
+  await product.getByLabel('Vendas previstas por mês').fill('10')
+
+  await expect(product).toContainText(money('11,46'))
+  await expect(product).toContainText(money('2,81'))
+  await expect(product).toContainText(money('30,50'))
+
+  await product.getByRole('button', { name: 'Usar este preço' }).click()
+  await expect(product.getByLabel('Preço de venda (R$)')).toHaveValue('30,50')
+
+  await page.getByRole('button', { name: 'Salvar', exact: true }).click()
+  await expect(page).toHaveURL(/\/mais\/projetos\/[^/]+$/)
+  await page.reload()
+  await expect(page.getByRole('heading', { level: 1, name: 'Chocotones' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Prévia das contas' })).toContainText(money('2,81'))
+
+  await page.getByRole('link', { name: 'Editar' }).click()
+  await expect(page).toHaveURL(/\/editar$/)
+  await expect(page.getByLabel('Valor da sua hora (R$)')).toHaveValue('15,00')
+  await expect(page.getByLabel('Taxa do cartão (%)')).toHaveValue('3')
+  await expect(page.getByLabel('Margem desejada (%)')).toHaveValue('50')
+  const reloadedProduct = page.getByRole('group', { name: 'Produto 1' })
+  await expect(reloadedProduct.getByLabel('Preço de venda (R$)')).toHaveValue('30,50')
+  await expect(reloadedProduct.getByLabel('Como calcular o custo')).toHaveValue('RECIPE')
+  await expect(reloadedProduct.getByLabel('Rendimento')).toHaveValue('4')
+  await expect(reloadedProduct.getByLabel('Perda (%)')).toHaveValue('5')
+  await expect(reloadedProduct.getByLabel('Minutos de trabalho')).toHaveValue('45')
+  await expect(reloadedProduct.getByLabel('Insumo')).toHaveCount(4)
+})
