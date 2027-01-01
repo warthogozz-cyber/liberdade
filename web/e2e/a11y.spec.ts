@@ -776,3 +776,48 @@ test('the products, the shopping list and the market comparison meet WCAG 2.2 AA
     page.getByRole('button', { name: 'Juntar', exact: true }),
   )
 })
+
+test('the learn screens and compound simulator meet WCAG 2.2 AA in both themes', async ({
+  page,
+}) => {
+  test.setTimeout(240_000)
+  await signInWithGoogle(page, newUser())
+  await createFamily(page)
+  await setModules(page, true)
+
+  await page.goto('/mais/aprender')
+  await expectNoViolations(
+    page,
+    'Aprender',
+    page.getByRole('link', { name: /Organizar o mês sem aperto/ }),
+  )
+
+  await page.goto('/mais/aprender/trilhas/renda-fixa-basico')
+  await expectNoViolations(
+    page,
+    'Primeiros passos em renda fixa',
+    page.getByRole('button', { name: 'Marcar como feita' }).first(),
+  )
+
+  await page.goto('/mais/aprender/referencias')
+  await expectNoViolations(
+    page,
+    'Referências oficiais',
+    page.locator('main ul li a[href^="https://"]').first(),
+  )
+
+  await page.goto('/mais/aprender/glossario')
+  await expectNoViolations(page, 'Glossário', page.getByLabel('Buscar termo ou explicação'))
+
+  await page.goto('/mais/aprender/simuladores/compound')
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Juros compostos e tempo' }),
+  ).toBeVisible()
+  await page.getByLabel('Taxa anual (% a.a.)').fill('10,00')
+  await page.getByRole('button', { name: 'Simular' }).click()
+  await expectNoViolations(
+    page,
+    'Juros compostos e tempo',
+    page.getByRole('table', { name: 'Evolução ano a ano dos juros compostos' }),
+  )
+})
