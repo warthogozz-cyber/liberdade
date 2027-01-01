@@ -2061,7 +2061,7 @@ export interface components {
             cardFee: components["schemas"]["Money"];
             fixedMonthly: components["schemas"]["Money"];
             initialInvestment: components["schemas"]["Money"];
-            investmentPerUnit: components["schemas"]["Money"];
+            investmentPerUnit: components["schemas"]["Money"] | null;
             monthlyProfit: components["schemas"]["Money"];
             /** Format: int64 */
             paybackMonths: number | null;

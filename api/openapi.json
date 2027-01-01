@@ -6235,7 +6235,12 @@
             "$ref": "#/components/schemas/Money"
           },
           "investmentPerUnit": {
-            "$ref": "#/components/schemas/Money"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              }
+            ],
+            "nullable": true
           },
           "monthlyProfit": {
             "$ref": "#/components/schemas/Money"
