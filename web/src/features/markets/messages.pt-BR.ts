@@ -329,6 +329,7 @@ export const marketsMessages = {
   'markets.quickPrice.errorDate': 'A data não pode ser depois de hoje.',
   'markets.quickPrice.saveFailed': 'Não deu para registrar o preço. Tente de novo.',
   'markets.history.link': 'Histórico de {name}',
+  'markets.history.short': 'Histórico',
   'markets.history.title': 'Histórico de preços',
   'markets.history.back': 'Voltar para Produtos',
   'markets.history.loadFailed': 'Não deu para carregar o histórico. Tente de novo.',

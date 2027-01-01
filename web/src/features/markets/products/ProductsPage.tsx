@@ -245,7 +245,7 @@ export function ProductsPage() {
                     )}
                     className={`flex min-h-12 items-center px-2 text-sm font-medium text-primary underline ${focus}`}
                   >
-                    <FormattedMessage id="markets.history.view.chart" />
+                    <FormattedMessage id="markets.history.short" />
                   </Link>
                   {canWrite && (
                     <>
