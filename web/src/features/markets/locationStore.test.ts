@@ -71,4 +71,36 @@ describe('locationStore', () => {
       mapConsent: true,
     })
   })
+
+  it('invalidRadiusKmFallsBackAndValidIsPreserved', () => {
+    localStorage.setItem(
+      key,
+      JSON.stringify({ mode: 'approximate', point: { lat: '-10.12', lon: '-50.50' }, radiusKm: 7 }),
+    )
+    expect(readLocation(user)?.radiusKm).toBeUndefined()
+
+    localStorage.setItem(
+      key,
+      JSON.stringify({
+        mode: 'approximate',
+        point: { lat: '-10.12', lon: '-50.50' },
+        radiusKm: '5',
+      }),
+    )
+    expect(readLocation(user)?.radiusKm).toBeUndefined()
+
+    writeLocation(user, {
+      mode: 'approximate',
+      point: { lat: '-10.12', lon: '-50.50' },
+      radiusKm: 5,
+    })
+    writeLocation(user, { mode: 'precise' })
+    patchLocation(user, { mapConsent: true })
+
+    expect(readLocation(user)).toEqual({
+      mode: 'precise',
+      radiusKm: 5,
+      mapConsent: true,
+    })
+  })
 })

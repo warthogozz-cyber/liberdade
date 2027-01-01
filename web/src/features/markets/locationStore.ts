@@ -6,11 +6,19 @@
 
 export type LocationMode = 'precise' | 'approximate' | 'typed' | 'home'
 
+export type SearchRadiusKm = 1 | 2 | 3 | 5 | 10
+
+export const SEARCH_RADII: readonly SearchRadiusKm[] = [1, 2, 3, 5, 10]
+
+const DEFAULT_RADIUS: SearchRadiusKm = 3
+
 export type StoredPoint = { lat: string; lon: string; label?: string }
 
 export type StoredLocation = {
   mode: LocationMode
   point?: StoredPoint
+  /** Search radius in km, kept per person on this device. */
+  radiusKm?: SearchRadiusKm
   /** The person already accepted the third-party notice for the map ("do not ask again"). */
   mapConsent?: true
   /** The same, for the Instagram embed. */
@@ -24,6 +32,15 @@ const MODES: readonly string[] = ['precise', 'approximate', 'typed', 'home']
 const POINT_MODES: readonly LocationMode[] = ['approximate', 'typed']
 
 const keyFor = (userId: string) => `${MARKETS_STORAGE_PREFIX}${userId}`
+
+function isValidRadius(value: unknown): value is SearchRadiusKm {
+  return typeof value === 'number' && (SEARCH_RADII as readonly number[]).includes(value)
+}
+
+/** Returns the saved radius when valid, otherwise the default 3 km. */
+export function readRadiusKm(location: StoredLocation | null): SearchRadiusKm {
+  return location !== null && isValidRadius(location.radiusKm) ? location.radiusKm : DEFAULT_RADIUS
+}
 
 function isPoint(value: unknown): value is StoredPoint {
   if (typeof value !== 'object' || value === null) return false
@@ -48,6 +65,7 @@ export function readLocation(userId: string): StoredLocation | null {
     return {
       mode,
       ...(POINT_MODES.includes(mode) && isPoint(raw.point) ? { point: raw.point } : {}),
+      ...(isValidRadius(raw.radiusKm) ? { radiusKm: raw.radiusKm } : {}),
       ...(raw.mapConsent === true ? { mapConsent: true as const } : {}),
       ...(raw.instagramConsent === true ? { instagramConsent: true as const } : {}),
     }
@@ -58,13 +76,19 @@ export function readLocation(userId: string): StoredLocation | null {
 
 /**
  * Saves a choice and returns what was kept. A precise (or family address) choice drops its point,
- * and the consents already given stay across a change of mode.
+ * and the consents and search radius already given stay across a change of mode.
  */
 export function writeLocation(userId: string, value: StoredLocation): StoredLocation {
   const previous = readLocation(userId)
+  const radiusKm = isValidRadius(value.radiusKm)
+    ? value.radiusKm
+    : isValidRadius(previous?.radiusKm)
+      ? previous.radiusKm
+      : undefined
   const next: StoredLocation = {
     mode: value.mode,
     ...(POINT_MODES.includes(value.mode) && value.point ? { point: value.point } : {}),
+    ...(radiusKm !== undefined ? { radiusKm } : {}),
     ...(value.mapConsent === true || previous?.mapConsent === true
       ? { mapConsent: true as const }
       : {}),
@@ -80,7 +104,7 @@ export function writeLocation(userId: string, value: StoredLocation): StoredLoca
   return next
 }
 
-/** Merges fields into the saved choice (a consent, for one); does nothing without a choice. */
+/** Merges fields into the saved choice (a consent or radius, for one); does nothing without a choice. */
 export function patchLocation(
   userId: string,
   patch: Partial<StoredLocation>,
