@@ -18,6 +18,7 @@ export type TipId =
   | 'recurrences'
   | 'receipt'
   | 'shopping-list'
+  | 'list-templates'
   | 'products'
   | 'product-history'
   | 'basket-inflation'
@@ -68,6 +69,7 @@ export const screenTips: Record<TipId, HelpMessageId> = {
   recurrences: 'tips.recurrences',
   receipt: 'tips.receipt',
   'shopping-list': 'tips.shoppingList',
+  'list-templates': 'tips.listTemplates',
   products: 'tips.products',
   'product-history': 'tips.productHistory',
   'basket-inflation': 'tips.basketInflation',
@@ -181,6 +183,7 @@ export const routeHelp: Record<string, RouteHelp> = {
   '/planejar/recorrencias': { tip: 'recurrences' },
   '/mais/feira/nota': { tip: 'receipt' },
   '/mais/feira/lista': { tip: 'shopping-list' },
+  '/mais/feira/modelos': { tip: 'list-templates' },
   '/mais/feira/produtos': { tip: 'products' },
   '/mais/feira/produtos/:id/historico': { tip: 'product-history' },
   '/mais/feira/inflacao': { tip: 'basket-inflation' },

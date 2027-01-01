@@ -14,6 +14,8 @@ export const helpMessages = {
   'tips.recurrences':
     'Previstos são contas que você espera pagar. Toque em Confirmar quando acontecerem.',
   'tips.shoppingList': 'A lista é da família toda e muda ao vivo em todos os aparelhos.',
+  'tips.listTemplates':
+    'Guarde cestas que a família repete. Aplicar copia só os itens que ainda não estão na lista.',
   'tips.products': 'Se dois nomes são o mesmo produto, junte para os preços ficarem em um só.',
   'tips.productHistory':
     'Acompanhe como o preço mudou em cada mercado ao longo do tempo. Alterne para tabela quando preferir.',

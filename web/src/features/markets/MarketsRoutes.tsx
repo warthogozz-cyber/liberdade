@@ -26,6 +26,10 @@ const ShoppingListPage = lazy(() =>
   import('./list/ShoppingListPage').then((m) => ({ default: m.ShoppingListPage })),
 )
 
+const ListTemplatesPage = lazy(() =>
+  import('./list/ListTemplatesPage').then((m) => ({ default: m.ListTemplatesPage })),
+)
+
 const ComparePage = lazy(() =>
   import('./compare/ComparePage').then((m) => ({ default: m.ComparePage })),
 )
@@ -58,6 +62,7 @@ const marketsRoutes: RouteObject[] = [
   { path: 'produtos/:id/historico', element: <ProductHistoryPage /> },
   { path: 'inflacao', element: <BasketInflationPage /> },
   { path: 'lista', element: <ShoppingListPage /> },
+  { path: 'modelos', element: <ListTemplatesPage /> },
   { path: 'comparar', element: <ComparePage /> },
 ]
 

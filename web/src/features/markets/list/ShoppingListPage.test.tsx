@@ -287,4 +287,60 @@ describe('ShoppingListPage', () => {
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByRole('heading', { name: 'Registrar preço rápido' })).toBeVisible()
   })
+
+  it('savesCurrentListAsTemplateForOwnerAndAdult', async () => {
+    let sent: unknown = null
+    server.use(
+      http.post(`${ROOT}/templates`, async ({ request }) => {
+        sent = await request.json()
+        return HttpResponse.json(
+          {
+            id: '00000000-0000-4000-8000-00000000f099',
+            name: 'Compra do mês',
+            createdAt: '2026-11-21T12:00:00Z',
+            updatedAt: '2026-11-21T12:00:00Z',
+            items: [],
+          },
+          { status: 201 },
+        )
+      }),
+    )
+
+    render('OWNER')
+    await screen.findByText('Arroz tipo 1')
+    expect(screen.getByRole('link', { name: 'Modelos' })).toHaveAttribute(
+      'href',
+      '/mais/feira/modelos',
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar lista atual como modelo' }))
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.change(within(dialog).getByLabelText('Nome do modelo'), {
+      target: { value: 'Compra do mês' },
+    })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Salvar modelo' }))
+
+    await waitFor(() => expect(sent).not.toBeNull())
+    expect(sent).toEqual({
+      name: 'Compra do mês',
+      items: null,
+      fromCurrentList: true,
+    })
+  })
+
+  it('hidesSaveAsTemplateForYouth', async () => {
+    render('YOUTH')
+    await screen.findByText('Arroz tipo 1')
+    expect(
+      screen.queryByRole('button', { name: 'Salvar lista atual como modelo' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('hidesSaveAsTemplateWhenListIsEmpty', async () => {
+    render('OWNER', 'none')
+    await screen.findByText('A lista está vazia. Adicione o que falta em casa.')
+    expect(
+      screen.queryByRole('button', { name: 'Salvar lista atual como modelo' }),
+    ).not.toBeInTheDocument()
+  })
 })
