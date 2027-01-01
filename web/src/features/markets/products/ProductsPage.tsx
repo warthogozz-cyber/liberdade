@@ -242,7 +242,7 @@ export function ProductsPage() {
                       onClick={() => setQuickProduct(product)}
                       className={`min-h-12 px-2 text-sm font-medium text-primary underline ${focus}`}
                     >
-                      <span aria-hidden="true">R$</span>
+                      <FormattedMessage id="markets.quickPrice.short" />
                     </button>
                     <button
                       type="button"

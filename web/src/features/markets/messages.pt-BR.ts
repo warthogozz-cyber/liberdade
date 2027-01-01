@@ -309,6 +309,7 @@ export const marketsMessages = {
   'markets.unitShort.DZ': 'dz',
   'markets.quickPrice.open': 'Registrar preço rápido',
   'markets.quickPrice.openFor': 'Registrar preço rápido de {name}',
+  'markets.quickPrice.short': 'Preço',
   'markets.quickPrice.title': 'Registrar preço rápido',
   'markets.quickPrice.market': 'Mercado',
   'markets.quickPrice.marketChoose': 'Escolha o mercado',
