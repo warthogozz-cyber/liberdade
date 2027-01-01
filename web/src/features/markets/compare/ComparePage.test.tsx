@@ -116,12 +116,12 @@ describe('ComparePage', () => {
   it('rowsWithDateAndOld', async () => {
     render()
 
-    const first = (await screen.findByText('Produto Exemplo 1')).closest('li') as HTMLElement
+    const first = (await screen.findAllByText('Produto Exemplo 1'))[0]!.closest('li') as HTMLElement
     expect(within(first).getByText('R$ 4,99 (12/11)')).toBeInTheDocument()
     expect(within(first).getByText('R$ 5,49 (10/11)')).toBeInTheDocument()
     expect(within(first).queryByText('antigo')).not.toBeInTheDocument()
 
-    const second = screen.getByText('Produto Exemplo 2').closest('li') as HTMLElement
+    const second = screen.getAllByText('Produto Exemplo 2')[0]!.closest('li') as HTMLElement
     expect(within(second).getByText('antigo')).toBeInTheDocument()
 
     const eighth = screen.getByText('Produto Exemplo 8').closest('li') as HTMLElement
@@ -262,5 +262,170 @@ describe('ComparePage', () => {
         '1 item com unidade diferente ficou fora do total. Ajuste a unidade em Produtos para comparar.',
       ),
     ).toBeVisible()
+  })
+
+  it('rendersNeutralSplitComparisonWithTieAndDetails', async () => {
+    const { http, HttpResponse } = await import('msw')
+    const { server } = await import('@/mocks/server')
+    const { API_URL } = await import('@/shared/api')
+    const compareItems = [
+      {
+        productId: id(1),
+        name: 'Leite Exemplo',
+        quantity: '1',
+        prices: [],
+        common: true,
+        unitMismatch: false,
+      },
+      {
+        productId: id(2),
+        name: 'Pão Exemplo',
+        quantity: '1',
+        prices: [],
+        common: true,
+        unitMismatch: false,
+      },
+      {
+        productId: id(3),
+        name: 'Café Exemplo',
+        quantity: '1',
+        prices: [],
+        common: true,
+        unitMismatch: false,
+      },
+    ]
+
+    server.use(
+      http.get(`${API_URL}/v1/workspaces/:ws/markets/compare`, () =>
+        HttpResponse.json({
+          suggested: [M1, M2],
+          markets: [
+            { ref: M1, name: 'Mercado Exemplo 1', total: '22.00', missingCount: 0 },
+            { ref: M2, name: 'Mercado Exemplo 2', total: '21.00', missingCount: 0 },
+          ],
+          commonCount: 3,
+          unitMismatchCount: 0,
+          items: compareItems,
+          splitTwoMarkets: {
+            first: {
+              ref: M1,
+              name: 'Mercado Exemplo 1',
+              itemCount: 1,
+              subtotal: '4.00',
+              productIds: [id(1)],
+            },
+            second: {
+              ref: M2,
+              name: 'Mercado Exemplo 2',
+              itemCount: 1,
+              subtotal: '6.00',
+              productIds: [id(2)],
+            },
+            tied: {
+              itemCount: 1,
+              subtotal: '10.00',
+              productIds: [id(3)],
+            },
+            combinedTotal: '20.00',
+            differenceVsFirst: '2.00',
+            differenceVsSecond: '1.00',
+          },
+        }),
+      ),
+    )
+    render()
+
+    const section = await screen.findByRole('region', {
+      name: 'Dividir a lista entre dois mercados',
+    })
+    expect(
+      within(section).getByText('Considerando o menor preço registrado em cada item comum.'),
+    ).toBeVisible()
+    expect(within(section).getByText(/Mercado Exemplo 1 \(1 item\): R\$\s4,00/)).toBeVisible()
+    expect(within(section).getByText(/Mercado Exemplo 2 \(1 item\): R\$\s6,00/)).toBeVisible()
+    expect(within(section).getByText(/Mesmo preço nos dois \(1 item\): R\$\s10,00/)).toBeVisible()
+    expect(within(section).getByText(/Total combinado: R\$\s20,00/)).toBeVisible()
+    expect(
+      within(section).getByText(
+        /Diferença em relação a comprar tudo em Mercado Exemplo 1: R\$\s2,00/,
+      ),
+    ).toBeVisible()
+    expect(
+      within(section).getByText(
+        /Diferença em relação a comprar tudo em Mercado Exemplo 2: R\$\s1,00/,
+      ),
+    ).toBeVisible()
+    expect(
+      within(section).getByText(
+        'Com base nos últimos preços registrados pela família; valores e estoque podem variar na loja.',
+      ),
+    ).toBeVisible()
+    const details = section.querySelectorAll('details')
+    expect(details).toHaveLength(3)
+    expect(within(details[2] as HTMLElement).getByText('Café Exemplo')).toBeInTheDocument()
+
+    // Zero difference case
+    cleanup()
+    server.use(
+      http.get(`${API_URL}/v1/workspaces/:ws/markets/compare`, () =>
+        HttpResponse.json({
+          suggested: [M1, M2],
+          markets: [
+            { ref: M1, name: 'Mercado Exemplo 1', total: '10.00', missingCount: 0 },
+            { ref: M2, name: 'Mercado Exemplo 2', total: '10.00', missingCount: 0 },
+          ],
+          commonCount: 1,
+          unitMismatchCount: 0,
+          items: [compareItems[2]!],
+          splitTwoMarkets: {
+            first: {
+              ref: M1,
+              name: 'Mercado Exemplo 1',
+              itemCount: 0,
+              subtotal: '0.00',
+              productIds: [],
+            },
+            second: {
+              ref: M2,
+              name: 'Mercado Exemplo 2',
+              itemCount: 0,
+              subtotal: '0.00',
+              productIds: [],
+            },
+            tied: { itemCount: 1, subtotal: '10.00', productIds: [id(3)] },
+            combinedTotal: '10.00',
+            differenceVsFirst: '0.00',
+            differenceVsSecond: '0.00',
+          },
+        }),
+      ),
+    )
+    render()
+    expect(
+      await screen.findByText('Não há diferença entre dividir e comprar tudo em um só mercado.'),
+    ).toBeVisible()
+
+    // Null splitTwoMarkets (3 markets or no common items) hides the section
+    cleanup()
+    server.use(
+      http.get(`${API_URL}/v1/workspaces/:ws/markets/compare`, () =>
+        HttpResponse.json({
+          suggested: [M1, M2],
+          markets: [
+            { ref: M1, name: 'Mercado Exemplo 1', total: '10.00', missingCount: 0 },
+            { ref: M2, name: 'Mercado Exemplo 2', total: '10.00', missingCount: 0 },
+          ],
+          commonCount: 0,
+          unitMismatchCount: 0,
+          items: [],
+          splitTwoMarkets: null,
+        }),
+      ),
+    )
+    render()
+    await screen.findByText(/nenhum item em comum/)
+    expect(
+      screen.queryByRole('region', { name: 'Dividir a lista entre dois mercados' }),
+    ).not.toBeInTheDocument()
   })
 })

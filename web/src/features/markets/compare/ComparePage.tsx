@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { FormattedMessage, useIntl } from 'react-intl'
 import { Link } from 'react-router'
 import { useCurrentWorkspace } from '@/shared/api'
-import type { ComparedItem, MarketComparison } from '@/shared/api/markets'
+import type { ComparedItem, MarketComparison, SplitComparison } from '@/shared/api/markets'
 import { useFormatMoney } from '@/shared/api/useFormatMoney'
 import { registerMessages } from '@/shared/i18n'
 import { useDocumentTitle } from '@/shared/ui'
@@ -232,6 +232,148 @@ function Result({ comparison, unknown, money, formatDate }: ResultProps) {
           <FormattedMessage id="markets.compare.source" />
         </p>
       </section>
+
+      {comparison.splitTwoMarkets !== null && comparison.splitTwoMarkets !== undefined && (
+        <SplitComparisonSection
+          split={comparison.splitTwoMarkets}
+          items={comparison.items}
+          unknown={unknown}
+          money={money}
+        />
+      )}
     </>
+  )
+}
+
+interface SplitComparisonSectionProps {
+  split: SplitComparison
+  items: ComparedItem[]
+  unknown: string
+  money: (total: string) => string
+}
+
+const isZeroAmount = (text: string) => /^0(?:\.0+)?$/.test(text)
+
+function SplitComparisonSection({ split, items, unknown, money }: SplitComparisonSectionProps) {
+  const intl = useIntl()
+  const names = new Map(items.map((item) => [item.productId, item.name]))
+  const firstLabel = split.first.name ?? unknown
+  const secondLabel = split.second.name ?? unknown
+  const tiedLabel = intl.formatMessage({ id: 'markets.compare.split.tiedLabel' })
+  const noDifference =
+    isZeroAmount(split.differenceVsFirst) && isZeroAmount(split.differenceVsSecond)
+
+  const formatDiff = (text: string) =>
+    text.startsWith('-') ? `-${money(text.slice(1))}` : money(text)
+
+  const bucketDetails = (label: string, productIds: string[]) =>
+    productIds.length === 0 ? null : (
+      <details className="rounded-field border border-border px-3 py-2">
+        <summary className={`min-h-12 cursor-pointer content-center text-sm font-medium ${focus}`}>
+          <FormattedMessage id="markets.compare.split.itemsLabel" values={{ label }} />
+        </summary>
+        <ul className="mt-1 flex flex-col gap-1 pb-2 text-sm text-text-muted">
+          {productIds.map((productId) => (
+            <li key={productId}>{names.get(productId) ?? productId}</li>
+          ))}
+        </ul>
+      </details>
+    )
+
+  return (
+    <section
+      aria-labelledby="split-comparison-title"
+      className="flex flex-col gap-3 rounded-card border border-border p-4"
+    >
+      <div className="flex flex-col gap-1">
+        <h2 id="split-comparison-title" className="text-lg font-semibold">
+          <FormattedMessage id="markets.compare.split.title" />
+        </h2>
+        <p className="text-sm text-text-muted">
+          <FormattedMessage id="markets.compare.split.subtitle" />
+        </p>
+      </div>
+
+      <ul className="flex flex-col gap-2 text-sm">
+        <li className="flex flex-col gap-1">
+          <span>
+            <FormattedMessage
+              id="markets.compare.split.bucket"
+              values={{
+                market: firstLabel,
+                n: split.first.itemCount,
+                subtotal: money(split.first.subtotal),
+              }}
+            />
+          </span>
+          {bucketDetails(firstLabel, split.first.productIds)}
+        </li>
+        <li className="flex flex-col gap-1">
+          <span>
+            <FormattedMessage
+              id="markets.compare.split.bucket"
+              values={{
+                market: secondLabel,
+                n: split.second.itemCount,
+                subtotal: money(split.second.subtotal),
+              }}
+            />
+          </span>
+          {bucketDetails(secondLabel, split.second.productIds)}
+        </li>
+        {split.tied.itemCount > 0 && (
+          <li className="flex flex-col gap-1">
+            <span>
+              <FormattedMessage
+                id="markets.compare.split.tied"
+                values={{
+                  t: split.tied.itemCount,
+                  subtotal: money(split.tied.subtotal),
+                }}
+              />
+            </span>
+            {bucketDetails(tiedLabel, split.tied.productIds)}
+          </li>
+        )}
+      </ul>
+
+      <p className="font-medium">
+        <FormattedMessage
+          id="markets.compare.split.combinedTotal"
+          values={{ combinedTotal: money(split.combinedTotal) }}
+        />
+      </p>
+
+      {noDifference ? (
+        <p className="text-sm">
+          <FormattedMessage id="markets.compare.split.noDifference" />
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-1 text-sm">
+          <li>
+            <FormattedMessage
+              id="markets.compare.split.difference"
+              values={{
+                market: firstLabel,
+                difference: formatDiff(split.differenceVsFirst),
+              }}
+            />
+          </li>
+          <li>
+            <FormattedMessage
+              id="markets.compare.split.difference"
+              values={{
+                market: secondLabel,
+                difference: formatDiff(split.differenceVsSecond),
+              }}
+            />
+          </li>
+        </ul>
+      )}
+
+      <p className="text-sm text-text-muted">
+        <FormattedMessage id="markets.compare.split.source" />
+      </p>
+    </section>
   )
 }

@@ -1560,26 +1560,93 @@ function marketsHandlers() {
           unitMismatch: refs.length > 0 && present && !sameUnit,
         }
       })
+      const marketViews = refs.map((ref, index) => {
+        const total = rows
+          .filter((row) => row.common)
+          .reduce(
+            (acc, row) => acc + scale4(row.prices[index]!.unitPrice) * scale4(row.quantity),
+            0n,
+          )
+        const cents = toCents(total)
+        return {
+          ref,
+          name: card(ws, ref)?.name ?? null,
+          total: `${cents / 100n}.${(cents % 100n).toString().padStart(2, '0')}`,
+          cents,
+          missingCount: rows.filter((row) => row.prices[index] === null).length,
+        }
+      })
+      const commonRows = rows.filter((row) => row.common)
+      const fmtCents = (value: bigint) => {
+        const neg = value < 0n
+        const abs = neg ? -value : value
+        return `${neg ? '-' : ''}${abs / 100n}.${(abs % 100n).toString().padStart(2, '0')}`
+      }
+      let splitTwoMarkets: Schemas['SplitComparisonView'] | null = null
+      if (refs.length === 2 && commonRows.length > 0) {
+        const firstIds: string[] = []
+        const secondIds: string[] = []
+        const tiedIds: string[] = []
+        let firstRaw = 0n
+        let secondRaw = 0n
+        let tiedRaw = 0n
+        let combinedRaw = 0n
+        for (const row of commonRows) {
+          const qty = scale4(row.quantity)
+          const costA = scale4(row.prices[0]!.unitPrice) * qty
+          const costB = scale4(row.prices[1]!.unitPrice) * qty
+          if (costA < costB) {
+            firstIds.push(row.productId)
+            firstRaw += costA
+            combinedRaw += costA
+          } else if (costB < costA) {
+            secondIds.push(row.productId)
+            secondRaw += costB
+            combinedRaw += costB
+          } else {
+            tiedIds.push(row.productId)
+            tiedRaw += costA
+            combinedRaw += costA
+          }
+        }
+        const combinedCents = toCents(combinedRaw)
+        splitTwoMarkets = {
+          first: {
+            ref: marketViews[0]!.ref,
+            name: marketViews[0]!.name,
+            itemCount: firstIds.length,
+            subtotal: fmtCents(toCents(firstRaw)),
+            productIds: firstIds,
+          },
+          second: {
+            ref: marketViews[1]!.ref,
+            name: marketViews[1]!.name,
+            itemCount: secondIds.length,
+            subtotal: fmtCents(toCents(secondRaw)),
+            productIds: secondIds,
+          },
+          tied: {
+            itemCount: tiedIds.length,
+            subtotal: fmtCents(toCents(tiedRaw)),
+            productIds: tiedIds,
+          },
+          combinedTotal: fmtCents(combinedCents),
+          differenceVsFirst: fmtCents(marketViews[0]!.cents - combinedCents),
+          differenceVsSecond: fmtCents(marketViews[1]!.cents - combinedCents),
+        }
+      }
       return {
         suggested,
-        markets: refs.map((ref, index) => {
-          const total = rows
-            .filter((row) => row.common)
-            .reduce(
-              (sum, row) => sum + scale4(row.prices[index]!.unitPrice) * scale4(row.quantity),
-              0n,
-            )
-          const cents = toCents(total)
-          return {
-            ref,
-            name: card(ws, ref)?.name ?? null,
-            total: `${cents / 100n}.${(cents % 100n).toString().padStart(2, '0')}`,
-            missingCount: rows.filter((row) => row.prices[index] === null).length,
-          }
-        }),
-        commonCount: rows.filter((row) => row.common).length,
+        markets: marketViews.map(({ ref, name, total, missingCount }) => ({
+          ref,
+          name,
+          total,
+          missingCount,
+        })),
+        commonCount: commonRows.length,
         unitMismatchCount: rows.filter((row) => row.unitMismatch).length,
         items: rows,
+        splitTwoMarkets,
       }
     }
 
