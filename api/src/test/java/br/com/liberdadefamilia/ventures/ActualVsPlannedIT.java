@@ -273,6 +273,139 @@ class ActualVsPlannedIT {
                 .isEqualTo("540.00");
     }
 
+    @Test
+    void seasonProductSalesOtherIncomeAndRealPaybackUnits() {
+        var created = send(HttpMethod.POST, "/ventures", """
+                {"name":"Doces de Natal","type":"FOOD","periodKind":"SEASON",
+                 "seasonStartsOn":"2026-11-01","seasonEndsOn":"2026-12-24"}""");
+        assertThat(created).hasStatus(201);
+        UUID id = UUID.fromString(read(created, "$.id"));
+        var updated = send(HttpMethod.PUT, "/ventures/" + id, """
+                {"version":0,"name":"Doces de Natal","type":"FOOD","startedOn":null,
+                 "periodKind":"SEASON","seasonStartsOn":"2026-11-01","seasonEndsOn":"2026-12-24",
+                 "hourlyRate":"15.00","cardFeePercent":"3.0","targetMarginPercent":"50.0",
+                 "initialItems":[{"name":"Formas","amount":"260.00"}],
+                 "fixedItems":[{"name":"Divulgação","amount":"120.00"}],
+                 "products":[{"name":"Chocotone 250 g","unitVariableCost":"11.58","unitPrice":"33.00",
+                              "plannedUnits":100}]}""");
+        assertThat(updated).hasStatus(200);
+        UUID productId = UUID.fromString(read(updated, "$.products[0].id"));
+        var activated = send(
+                HttpMethod.POST,
+                "/ventures/" + id + "/status",
+                "{\"version\":1,\"status\":\"ACTIVE\",\"on\":\"2026-11-01\"}");
+        assertThat(activated).hasStatus(200);
+
+        mark(id, "EXPENSE", "260.00", LocalDate.of(2026, 10, 15));
+        markSale(id, productId, 5, "165.00", LocalDate.of(2026, 11, 5));
+        markSale(id, productId, 4, "132.00", LocalDate.of(2026, 11, 10));
+        mark(id, "INCOME", "50.00", LocalDate.of(2026, 11, 12));
+
+        var result = get(id);
+
+        assertThat(result).hasStatus(200);
+        assertThat(result).bodyJson().extractingPath("$.productSales.length()").isEqualTo(1);
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.productSales[0].productId")
+                .isEqualTo(productId.toString());
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.productSales[0].productName")
+                .isEqualTo("Chocotone 250 g");
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.productSales[0].unitsSold")
+                .isEqualTo(9);
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.productSales[0].plannedUnits")
+                .isEqualTo(100);
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.productSales[0].revenue.amount")
+                .isEqualTo("297.00");
+        assertThat(result).bodyJson().extractingPath("$.otherIncome.amount").isEqualTo("50.00");
+        assertThat(result).bodyJson().extractingPath("$.totals.income.amount").isEqualTo("347.00");
+        assertThat(result).bodyJson().extractingPath("$.real.state").isEqualTo("PAID_BACK");
+        assertThat(result).bodyJson().extractingPath("$.real.units").isEqualTo(9);
+    }
+
+    @Test
+    void deletedProductMovesRevenueToOtherIncome() {
+        UUID venture = activeFoodSweets("\"2026-10-01\"");
+        UUID productId = jdbc.sql("select id from venture_products where venture_id = :v limit 1")
+                .param("v", venture)
+                .query(UUID.class)
+                .single();
+        markSale(venture, productId, 3, "99.00", LocalDate.of(2026, 11, 5));
+
+        jdbc.sql("delete from venture_products where id = :p")
+                .param("p", productId)
+                .update();
+
+        var result = get(venture);
+
+        assertThat(result).hasStatus(200);
+        assertThat(result).bodyJson().extractingPath("$.totals.income.amount").isEqualTo("99.00");
+        assertThat(result).bodyJson().extractingPath("$.productSales.length()").isEqualTo(0);
+        assertThat(result).bodyJson().extractingPath("$.otherIncome.amount").isEqualTo("99.00");
+    }
+
+    @Test
+    void monthlyProductSalesByMonth() {
+        UUID venture = activeFoodSweets("\"2026-10-01\"");
+        UUID productId = jdbc.sql("select id from venture_products where venture_id = :v limit 1")
+                .param("v", venture)
+                .query(UUID.class)
+                .single();
+        markSale(venture, productId, 2, "10.00", LocalDate.of(2026, 10, 12));
+        mark(venture, "INCOME", "15.00", LocalDate.of(2026, 10, 20));
+        markSale(venture, productId, 4, "20.00", LocalDate.of(2026, 11, 3));
+
+        var result = get(venture);
+
+        assertThat(result).hasStatus(200);
+        // months[0] is 2026-11, months[1] is 2026-10
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.months[0].productSales[0].unitsSold")
+                .isEqualTo(4);
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.months[0].productSales[0].plannedUnits")
+                .isEqualTo(300);
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.months[0].productSales[0].revenue.amount")
+                .isEqualTo("20.00");
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.months[0].otherIncome.amount")
+                .isEqualTo("0.00");
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.months[1].productSales[0].unitsSold")
+                .isEqualTo(2);
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.months[1].productSales[0].revenue.amount")
+                .isEqualTo("10.00");
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.months[1].otherIncome.amount")
+                .isEqualTo("15.00");
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.productSales[0].unitsSold")
+                .isEqualTo(6);
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.productSales[0].revenue.amount")
+                .isEqualTo("30.00");
+        assertThat(result).bodyJson().extractingPath("$.otherIncome.amount").isEqualTo("15.00");
+    }
+
     private UUID activeFoodSweets(String day) {
         var created = send(HttpMethod.POST, "/ventures", "{\"templateKey\":\"food-sweets\",\"name\":\"Doces da Ana\"}");
         assertThat(created).hasStatus(201);
@@ -302,6 +435,27 @@ class ActualVsPlannedIT {
                 .param("category", category)
                 .param("member", membership)
                 .param("venture", venture)
+                .update();
+    }
+
+    private void markSale(UUID venture, UUID productId, int quantity, String amount, LocalDate on) {
+        UUID category = ledger.categoryOf(ws, "INCOME", "Salário");
+        jdbc.sql("""
+                        insert into transactions
+                            (id, workspace_id, kind, amount, currency, occurred_on, account_id, category_id,
+                             member_id, created_by, status, venture_id, venture_product_id, quantity)
+                        values (:id, :ws, 'INCOME', cast(:amount as numeric), 'BRL', :on, :account, :category,
+                                :member, :member, 'CONFIRMED', :venture, :productId, :quantity)""")
+                .param("id", TestIds.v7())
+                .param("ws", ws)
+                .param("amount", amount)
+                .param("on", on)
+                .param("account", ledger.walletOf(ws))
+                .param("category", category)
+                .param("member", membership)
+                .param("venture", venture)
+                .param("productId", productId)
+                .param("quantity", quantity)
                 .update();
     }
 

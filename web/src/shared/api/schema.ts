@@ -1699,9 +1699,11 @@ export interface components {
         ActualVsPlannedView: {
             currency: string;
             months: components["schemas"]["MonthView"][];
+            otherIncome: components["schemas"]["Money"];
             /** @enum {string} */
             periodKind: "MONTHLY" | "SEASON";
             planned: components["schemas"]["PlannedView"];
+            productSales: components["schemas"]["ProductSaleView"][];
             real: components["schemas"]["RealView"];
             /** Format: date */
             seasonEndsOn: string | null;
@@ -1967,11 +1969,15 @@ export interface components {
             occurredOn: string;
             /** @enum {string|null} */
             paymentMethod?: "PIX" | "CREDIT_CARD" | "DEBIT_CARD" | "BOLETO" | "BANK_TRANSFER" | "CASH" | null;
+            /** Format: int32 */
+            quantity?: number | null;
             tags?: (string | null)[] | null;
             /** Format: uuid */
             toAccountId?: string | null;
             /** Format: uuid */
             ventureId?: string | null;
+            /** Format: uuid */
+            ventureProductId?: string | null;
         };
         CreateVentureRequest: {
             name: string;
@@ -2394,9 +2400,11 @@ export interface components {
             income: components["schemas"]["Money"];
             /** @example 2026-11 */
             month: string;
+            otherIncome: components["schemas"]["Money"];
             plannedCost: components["schemas"]["Money"] | null;
             plannedIncome: components["schemas"]["Money"] | null;
             plannedResult: components["schemas"]["Money"] | null;
+            productSales: components["schemas"]["ProductSaleView"][];
             result: components["schemas"]["Money"];
         };
         NewMarketChoice: {
@@ -2559,6 +2567,16 @@ export interface components {
             /** @example 4.99 */
             unitPrice: string;
         };
+        ProductSaleView: {
+            /** Format: int32 */
+            plannedUnits: number | null;
+            /** Format: uuid */
+            productId: string;
+            productName: string;
+            revenue: components["schemas"]["Money"];
+            /** Format: int32 */
+            unitsSold: number;
+        };
         ProductView: {
             /** @enum {string} */
             costMode: "MANUAL" | "RECIPE";
@@ -2575,6 +2593,8 @@ export interface components {
             recipeLines: components["schemas"]["RecipeLineView"][];
             /** Format: int32 */
             recipeYield: number | null;
+            /** Format: int32 */
+            salesCount: number;
             unitPrice: components["schemas"]["Money"];
             unitVariableCost: components["schemas"]["Money"];
         };
@@ -2946,6 +2966,8 @@ export interface components {
             occurredOn: string;
             /** @enum {string|null} */
             paymentMethod: "PIX" | "CREDIT_CARD" | "DEBIT_CARD" | "BOLETO" | "BANK_TRANSFER" | "CASH" | null;
+            /** Format: int32 */
+            quantity: number | null;
             /** Format: uuid */
             recurringRuleId: string | null;
             /** Format: date */
@@ -2957,6 +2979,8 @@ export interface components {
             toAccountId: string | null;
             /** Format: uuid */
             ventureId: string | null;
+            /** Format: uuid */
+            ventureProductId: string | null;
             /** Format: int64 */
             version: number;
         };

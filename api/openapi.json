@@ -5036,6 +5036,9 @@
               "$ref": "#/components/schemas/MonthView"
             }
           },
+          "otherIncome": {
+            "$ref": "#/components/schemas/Money"
+          },
           "periodKind": {
             "type": "string",
             "enum": [
@@ -5045,6 +5048,12 @@
           },
           "planned": {
             "$ref": "#/components/schemas/PlannedView"
+          },
+          "productSales": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductSaleView"
+            }
           },
           "real": {
             "$ref": "#/components/schemas/RealView"
@@ -5921,6 +5930,11 @@
               "CASH"
             ]
           },
+          "quantity": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
           "tags": {
             "type": "array",
             "nullable": true,
@@ -5935,6 +5949,11 @@
             "nullable": true
           },
           "ventureId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "ventureProductId": {
             "type": "string",
             "format": "uuid",
             "nullable": true
@@ -7326,6 +7345,9 @@
             "type": "string",
             "example": "2026-11"
           },
+          "otherIncome": {
+            "$ref": "#/components/schemas/Money"
+          },
           "plannedCost": {
             "allOf": [
               {
@@ -7349,6 +7371,12 @@
               }
             ],
             "nullable": true
+          },
+          "productSales": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductSaleView"
+            }
           },
           "result": {
             "$ref": "#/components/schemas/Money"
@@ -7862,6 +7890,30 @@
           }
         }
       },
+      "ProductSaleView": {
+        "type": "object",
+        "properties": {
+          "plannedUnits": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "productName": {
+            "type": "string"
+          },
+          "revenue": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "unitsSold": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "ProductView": {
         "type": "object",
         "properties": {
@@ -7904,6 +7956,10 @@
             "type": "integer",
             "format": "int32",
             "nullable": true
+          },
+          "salesCount": {
+            "type": "integer",
+            "format": "int32"
           },
           "unitPrice": {
             "$ref": "#/components/schemas/Money"
@@ -9077,6 +9133,11 @@
               "CASH"
             ]
           },
+          "quantity": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
           "recurringRuleId": {
             "type": "string",
             "format": "uuid",
@@ -9106,6 +9167,11 @@
             "nullable": true
           },
           "ventureId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "ventureProductId": {
             "type": "string",
             "format": "uuid",
             "nullable": true

@@ -4,9 +4,11 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The ledger figures the planning module reads. Every method looks only at the given family. Sums count confirmed,
@@ -68,6 +70,21 @@ public interface LedgerFigures {
      * cuts off strictly at its end day.
      */
     List<VentureMonth> ventureMonthsUntil(UUID workspaceId, UUID ventureId, LocalDate until);
+
+    /**
+     * Confirmed, not deleted product sales grouped by month and {@code venture_product_id}. When {@code until} is
+     * non-null, only transactions dated on or before it count.
+     */
+    List<VentureProductSale> ventureProductSales(UUID workspaceId, UUID ventureId, @Nullable LocalDate until);
+
+    /** Count of not-deleted transactions per {@code venture_product_id} for the venture. */
+    Map<UUID, Integer> ventureSaleCounts(UUID workspaceId, UUID ventureId);
+
+    /**
+     * Confirmed, not deleted income and expense transactions of the venture dated on or before {@code until}, ordered
+     * by {@code (occurred_on, created_at, id)} for chronological season payback calculation.
+     */
+    List<VentureFlow> ventureFlowsUntil(UUID workspaceId, UUID ventureId, LocalDate until);
 
     /** Every date the rule already has an occurrence for, skipped (deleted) ones included. */
     Set<LocalDate> occupiedDates(UUID workspaceId, UUID ruleId);
