@@ -22,10 +22,7 @@ export type PrefillReserve = Schemas['PrefillReserve']
 export type PrefillPersonalInflation = Schemas['PrefillPersonalInflation']
 
 export type SimulationKind =
-  | 'compound'
-  | 'cash-vs-installments'
-  | 'debt-vs-save'
-  | 'reserve-planner'
+  'compound' | 'cash-vs-installments' | 'debt-vs-save' | 'reserve-planner'
 
 export interface SimulationRequestMap {
   compound: Schemas['CompoundRequest']

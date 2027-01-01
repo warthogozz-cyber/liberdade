@@ -11,7 +11,7 @@ registerMessages(learnMessages)
 
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
 
-const TITLE_BY_KIND: Record<SimulationKind, string> = {
+const TITLE_BY_KIND: Record<SimulationKind, keyof typeof learnMessages> = {
   compound: 'learn.simulators.compound.title',
   'cash-vs-installments': 'learn.simulators.cashVsInstallments.title',
   'debt-vs-save': 'learn.simulators.debtVsSave.title',

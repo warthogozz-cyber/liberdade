@@ -33,7 +33,8 @@ export function LearnHubPage() {
   const orderedTracks = orderTracks(LEARN_TRACKS, isYouth)
 
   const totalLessons =
-    progress.data?.totalLessons ?? LEARN_TRACKS.reduce((sum, track) => sum + track.lessons.length, 0)
+    progress.data?.totalLessons ??
+    LEARN_TRACKS.reduce((sum, track) => sum + track.lessons.length, 0)
   const totalCompleted = progress.data?.totalCompleted ?? 0
 
   return (
@@ -64,7 +65,9 @@ export function LearnHubPage() {
           </h2>
           <div className="flex flex-col gap-3">
             {orderedTracks.map((track) => {
-              const trackProgress = progress.data?.tracks.find((each) => each.trackSlug === track.slug)
+              const trackProgress = progress.data?.tracks.find(
+                (each) => each.trackSlug === track.slug,
+              )
               const completed = trackProgress?.completedCount ?? 0
               const total = trackProgress?.totalLessons ?? track.lessons.length
               const featured = isYouth && track.slug === 'mesada-e-jovens'
@@ -85,10 +88,7 @@ export function LearnHubPage() {
                     {trackProgress?.completed ? (
                       <FormattedMessage id="learn.progress.trackDone" />
                     ) : (
-                      <FormattedMessage
-                        id="learn.progress.track"
-                        values={{ completed, total }}
-                      />
+                      <FormattedMessage id="learn.progress.track" values={{ completed, total }} />
                     )}
                   </p>
                 </Link>

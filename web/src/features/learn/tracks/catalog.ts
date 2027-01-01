@@ -45,7 +45,8 @@ export const LEARN_TRACKS: readonly LearnTrack[] = [
       {
         slug: 'olhar-entradas-e-saidas',
         title: 'Olhar entradas e saídas',
-        summary: 'Antes de mudar qualquer hábito, observe o dinheiro que realmente passou pelo mês.',
+        summary:
+          'Antes de mudar qualquer hábito, observe o dinheiro que realmente passou pelo mês.',
         paragraphs: [
           'Anotar receitas e gastos por algumas semanas tira o peso de tentar lembrar tudo de cabeça. Não precisa classificar cada centavo no primeiro dia: o mais útil é enxergar o desenho geral.',
           'Some tudo o que entrou no período e compare com tudo o que saiu. Esse retrato tranquilo mostra se o mês terminou positivo, equilibrado ou acima da renda.',
@@ -123,7 +124,8 @@ export const LEARN_TRACKS: readonly LearnTrack[] = [
   {
     slug: 'reserva-de-emergencia',
     title: 'Montar sua reserva de emergência',
-    summary: 'Como calcular um colchão financeiro tranquilo para imprevistos sem depender de crédito caro.',
+    summary:
+      'Como calcular um colchão financeiro tranquilo para imprevistos sem depender de crédito caro.',
     lessons: [
       {
         slug: 'para-que-serve',
@@ -171,7 +173,8 @@ export const LEARN_TRACKS: readonly LearnTrack[] = [
       {
         slug: 'onde-guardar-conceitos',
         title: 'Onde guardar: conceitos',
-        summary: 'As três características principais da reserva são liquidez, estabilidade e simplicidade.',
+        summary:
+          'As três características principais da reserva são liquidez, estabilidade e simplicidade.',
         paragraphs: [
           'Para cumprir seu papel, a reserva precisa estar em algo com liquidez rápida (possível sacar em dias úteis ou no mesmo dia) e pouca oscilação de valor.',
           'Entender esses critérios ajuda a avaliar cada tipo de aplicação com autonomia, sempre comparando prazo de resgate, custos e regras de tributação.',
@@ -199,7 +202,8 @@ export const LEARN_TRACKS: readonly LearnTrack[] = [
   {
     slug: 'economizar-na-feira',
     title: 'Economizar na feira e no mercado',
-    summary: 'Hábitos práticos para planejar compras, comparar preços por unidade e entender a própria inflação.',
+    summary:
+      'Hábitos práticos para planejar compras, comparar preços por unidade e entender a própria inflação.',
     lessons: [
       {
         slug: 'lista-antes-de-sair',
@@ -243,7 +247,8 @@ export const LEARN_TRACKS: readonly LearnTrack[] = [
       {
         slug: 'comparar-sem-pressa',
         title: 'Comparar sem pressa',
-        summary: 'Nem toda ida ao mercado pede percorrer a cidade inteira: compare os itens de maior peso.',
+        summary:
+          'Nem toda ida ao mercado pede percorrer a cidade inteira: compare os itens de maior peso.',
         paragraphs: [
           'Uma cesta recorrente com poucos produtos essenciais já mostra onde cada loja costuma cobrar mais ou menos. Assim você escolhe onde faz mais sentido comprar considerando tempo e deslocamento.',
           'Guardar o histórico de preços ajuda a reconhecer uma promoção real de uma etiqueta comum.',
@@ -276,12 +281,14 @@ export const LEARN_TRACKS: readonly LearnTrack[] = [
   {
     slug: 'renda-fixa-basico',
     title: 'Primeiros passos em renda fixa',
-    summary: 'Conceitos essenciais, prazos, impostos e garantias da renda fixa, sem citar produtos.',
+    summary:
+      'Conceitos essenciais, prazos, impostos e garantias da renda fixa, sem citar produtos.',
     lessons: [
       {
         slug: 'o-que-e-emprestar-dinheiro',
         title: 'O que é aplicar dinheiro em troca de juros',
-        summary: 'Na renda fixa, as regras de cálculo do rendimento ficam combinadas desde o início.',
+        summary:
+          'Na renda fixa, as regras de cálculo do rendimento ficam combinadas desde o início.',
         paragraphs: [
           'Quando você aplica em renda fixa, está cedendo dinheiro por um prazo a um emissor — como um banco ou o governo federal — em troca de juros conforme uma regra acordada na entrada.',
           'Entre os formatos mais comuns estão o CDB (Certificado de Depósito Bancário), a LCI (Letras de Crédito Imobiliário), a LCA (do Agronegócio) e os títulos públicos do Tesouro Direto.',
@@ -311,7 +318,8 @@ export const LEARN_TRACKS: readonly LearnTrack[] = [
       {
         slug: 'liquidez-e-prazo',
         title: 'Liquidez e prazo',
-        summary: 'Resgatar antes do vencimento pode mudar o valor recebido e o prazo de entrada na conta.',
+        summary:
+          'Resgatar antes do vencimento pode mudar o valor recebido e o prazo de entrada na conta.',
         paragraphs: [
           'Liquidez é a facilidade para transformar uma aplicação em dinheiro disponível na conta. Alguns títulos permitem resgate diário; outros só liberam o valor no vencimento.',
           'Em títulos cujo preço oscila no mercado antes do vencimento, vender cedo pode resultar em valor menor ou maior do que o esperado pela curva inicial.',
@@ -352,7 +360,8 @@ export const LEARN_TRACKS: readonly LearnTrack[] = [
   {
     slug: 'mesada-e-jovens',
     title: 'Mesada e meu primeiro dinheiro',
-    summary: 'Um guia direto e respeitoso para combinar a mesada, fazer escolhas e testar metas próprias.',
+    summary:
+      'Um guia direto e respeitoso para combinar a mesada, fazer escolhas e testar metas próprias.',
     lessons: [
       {
         slug: 'combinar-a-mesada',
@@ -370,7 +379,8 @@ export const LEARN_TRACKS: readonly LearnTrack[] = [
       {
         slug: 'querer-vs-precisar',
         title: 'Querer ou precisar',
-        summary: 'Todo mundo gosta de coisas legais; pausar um pouco ajuda a escolher o que vale mais.',
+        summary:
+          'Todo mundo gosta de coisas legais; pausar um pouco ajuda a escolher o que vale mais.',
         paragraphs: [
           'Antes de comprar algo por impulso, vale fazer uma pergunta simples: vou usar isso daqui a um mês ou é só a empolgação do momento? Esperar um ou dois dias costuma clarear a decisão.',
           'Não existe problema em usar parte do dinheiro para diversão — o ponto é decidir de propósito em vez de gastar no piloto automático.',
@@ -414,7 +424,8 @@ export const LEARN_TRACKS: readonly LearnTrack[] = [
       {
         slug: 'primeira-conversa-sobre-juros',
         title: 'Primeira conversa sobre juros',
-        summary: 'Entenda de um jeito simples como o tempo multiplica tanto rendimentos quanto dívidas.',
+        summary:
+          'Entenda de um jeito simples como o tempo multiplica tanto rendimentos quanto dívidas.',
         paragraphs: [
           'Juros são o preço do dinheiro no tempo. Quando você guarda em uma aplicação que paga juros, o saldo cresce também sobre os juros que já ganhou antes — são os juros compostos.',
           'O mesmo efeito acontece ao contrário quando alguém paga atrasado ou financia algo com juros altos. Testar os números em um simulador ajuda a enxergar essa diferença sem decorar fórmulas.',

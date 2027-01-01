@@ -33,7 +33,9 @@ describe('TrackPage', () => {
         'true',
       ),
     )
-    expect(mockState.learnProgress[workspace.id]?.['organizar-o-mes']?.['olhar-entradas-e-saidas']).toBeDefined()
+    expect(
+      mockState.learnProgress[workspace.id]?.['organizar-o-mes']?.['olhar-entradas-e-saidas'],
+    ).toBeDefined()
 
     fireEvent.click(within(lesson).getByRole('button', { name: 'Feita' }))
 
@@ -82,7 +84,9 @@ describe('TrackPage', () => {
 
     workspace.role = 'YOUTH'
     renderTrack('organizar-o-mes')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Organizar o mês sem aperto' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Organizar o mês sem aperto' }),
+    ).toBeInTheDocument()
     expect(screen.queryByRole('note')).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Abrir Orçamento' })).not.toBeInTheDocument()
     expect(screen.getByText(/não é recomendação de investimento/i)).toBeInTheDocument()

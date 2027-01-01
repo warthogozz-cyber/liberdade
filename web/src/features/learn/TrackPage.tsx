@@ -99,9 +99,7 @@ function LessonCard({
           disabled={busy}
           onClick={onToggle}
           className={`flex min-h-12 items-center rounded-field border px-4 text-sm font-medium disabled:opacity-50 ${
-            done
-              ? 'border-primary bg-primary text-surface'
-              : 'border-primary text-primary'
+            done ? 'border-primary bg-primary text-surface' : 'border-primary text-primary'
           } ${focus}`}
         >
           <FormattedMessage id={done ? 'learn.tracks.done' : 'learn.tracks.markDone'} />
@@ -119,9 +117,7 @@ export function TrackPage() {
   const intl = useIntl()
   const { slug } = useParams<{ slug: string }>()
   const track = findTrack(slug)
-  useDocumentTitle(
-    track ? track.title : intl.formatMessage({ id: 'learn.tracks.notFoundTitle' }),
-  )
+  useDocumentTitle(track ? track.title : intl.formatMessage({ id: 'learn.tracks.notFoundTitle' }))
 
   const workspace = useCurrentWorkspace()
   const workspaceId = workspace?.id ?? ''
@@ -130,7 +126,9 @@ export function TrackPage() {
   const progress = useLearnProgress(workspaceId)
   const markDone = useMarkLessonDone(workspaceId)
   const unmarkDone = useUnmarkLessonDone(workspaceId)
-  const [noticeId, setNoticeId] = useState<string | null>(null)
+  const [noticeId, setNoticeId] = useState<
+    'learn.tracks.offlineToggle' | 'learn.tracks.toggleError' | null
+  >(null)
   const [pendingLesson, setPendingLesson] = useState<string | null>(null)
 
   if (!track) {

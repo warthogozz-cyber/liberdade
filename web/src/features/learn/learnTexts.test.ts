@@ -135,9 +135,9 @@ describe('learn catalogs copy, compliance and parity', () => {
   it('slugsMatchBackendLearningCatalog', () => {
     const backend = parseBackendCatalog(learningCatalogJava)
     expect(backend).toHaveLength(5)
-    expect(LEARN_TRACKS.map((t) => ({ slug: t.slug, lessons: t.lessons.map((l) => l.slug) }))).toEqual(
-      backend,
-    )
+    expect(
+      LEARN_TRACKS.map((t) => ({ slug: t.slug, lessons: t.lessons.map((l) => l.slug) })),
+    ).toEqual(backend)
   })
 
   it('acronymsExplainedOnFirstUseInFixedIncomeTrack', () => {

@@ -4625,13 +4625,13 @@ export const handlers = [
     const modules = mockState.modules[workspace.id] ?? {}
     const rateOf = (code: string): Schemas['PrefillRateItem'] => {
       const item = mockState.indicators.find((each) => each.code === code)
-      if (!item) return null
+      if (!item || item.value === null || item.referenceDate === null) return null
       return {
         value: item.value,
         referenceDate: item.referenceDate,
         sourceName: item.source.name,
         sourceUrl: item.source.url ?? 'https://www.bcb.gov.br',
-        updatedAt: item.source.updatedAt ?? '2026-11-24T22:30:00Z',
+        updatedAt: item.updatedAt ?? '2026-11-24T22:30:00Z',
         stale: item.stale,
       }
     }

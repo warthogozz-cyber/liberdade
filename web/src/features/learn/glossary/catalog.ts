@@ -24,7 +24,8 @@ export const GLOSSARY_ENTRIES: readonly GlossaryEntry[] = [
   {
     id: 'cdi',
     term: 'CDI',
-    definition: 'Taxa que os bancos usam entre si. Muitos investimentos rendem uma porcentagem dela.',
+    definition:
+      'Taxa que os bancos usam entre si. Muitos investimentos rendem uma porcentagem dela.',
   },
   {
     id: 'ipca',
@@ -51,7 +52,8 @@ export const GLOSSARY_ENTRIES: readonly GlossaryEntry[] = [
   {
     id: 'tesouro-direto',
     term: 'Tesouro Direto',
-    definition: 'Programa do governo federal para pessoa física comprar títulos públicos pela internet.',
+    definition:
+      'Programa do governo federal para pessoa física comprar títulos públicos pela internet.',
   },
   {
     id: 'juros-compostos',
@@ -103,8 +105,7 @@ export const GLOSSARY_ENTRIES: readonly GlossaryEntry[] = [
   {
     id: 'ponto-de-equilibrio',
     term: 'Ponto de equilíbrio',
-    definition:
-      'Quantas unidades precisam ser vendidas para cobrir todos os custos, sem prejuízo.',
+    definition: 'Quantas unidades precisam ser vendidas para cobrir todos os custos, sem prejuízo.',
   },
   {
     id: 'payback',
@@ -114,7 +115,8 @@ export const GLOSSARY_ENTRIES: readonly GlossaryEntry[] = [
   {
     id: 'roi',
     term: 'ROI',
-    definition: 'Retorno sobre o investimento: compara o resultado obtido com o total colocado no projeto.',
+    definition:
+      'Retorno sobre o investimento: compara o resultado obtido com o total colocado no projeto.',
   },
   {
     id: 'patrimonio-liquido',

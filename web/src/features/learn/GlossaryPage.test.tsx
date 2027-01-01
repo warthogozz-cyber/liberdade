@@ -7,7 +7,9 @@ afterEach(cleanup)
 
 describe('GlossaryPage', () => {
   it('glossarySearchIgnoresAccentsAndCase', () => {
-    const { container } = renderWithProviders(<GlossaryPage />, { path: '/mais/aprender/glossario' })
+    const { container } = renderWithProviders(<GlossaryPage />, {
+      path: '/mais/aprender/glossario',
+    })
 
     expect(container.querySelectorAll('dt')).toHaveLength(28)
     expect(screen.getByText('28 termos')).toBeInTheDocument()

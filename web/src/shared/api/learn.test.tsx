@@ -1,14 +1,18 @@
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { http, HttpResponse } from 'msw'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mockState, seedMockFamily } from '@/mocks/data'
+import { server } from '@/mocks/server'
+import { API_URL } from './config'
 import { gamificationKeys } from './gamification'
 import {
   learnKeys,
   useLearnPrefill,
   useLearnProgress,
   useMarkLessonDone,
+  useRunLearnSimulation,
   useUnmarkLessonDone,
 } from './learn'
 
@@ -82,5 +86,36 @@ describe('shared/api/learn', () => {
 
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: learnKeys.progress(workspace.id) })
     expect(mockState.learnProgress[workspace.id]?.['organizar-o-mes']).toBeUndefined()
+  })
+
+  it('runsLearnSimulationViaPost', async () => {
+    const workspace = seedMockFamily()
+    mockState.modules[workspace.id] = { learn: true }
+    const fakeResponse = {
+      grossTotal: '1100.00',
+      totalContributed: '1000.00',
+      interestEarned: '100.00',
+      realTotal: null,
+      annualRealRatePercent: null,
+      yearlyRows: [],
+    }
+    server.use(
+      http.post(`${API_URL}/v1/workspaces/:ws/learn/simulations/:kind`, () =>
+        HttpResponse.json(fakeResponse),
+      ),
+    )
+    const { wrapper } = createWrapper()
+
+    const sim = renderHook(() => useRunLearnSimulation(workspace.id, 'compound'), { wrapper })
+    await act(async () => {
+      const result = await sim.result.current.mutateAsync({
+        initialAmount: '1000.00',
+        monthlyContribution: '0.00',
+        annualRatePercent: '10.00',
+        years: 1,
+        annualInflationPercent: null,
+      })
+      expect(result.grossTotal).toBe('1100.00')
+    })
   })
 })

@@ -11,7 +11,11 @@ registerMessages(learnMessages)
 
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
 
-const SIMULATORS: readonly { kind: SimulationKind; titleId: string; bodyId: string }[] = [
+const SIMULATORS: readonly {
+  kind: SimulationKind
+  titleId: keyof typeof learnMessages
+  bodyId: keyof typeof learnMessages
+}[] = [
   {
     kind: 'compound',
     titleId: 'learn.simulators.compound.title',

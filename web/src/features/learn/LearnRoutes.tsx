@@ -8,9 +8,7 @@ registerMessages(learnMessages)
 
 // One lazy module for every learn screen, so the app's own routes carry a single stub. Each screen
 // loads as its own chunk on demand.
-const LearnHubPage = lazy(() =>
-  import('./LearnHubPage').then((m) => ({ default: m.LearnHubPage })),
-)
+const LearnHubPage = lazy(() => import('./LearnHubPage').then((m) => ({ default: m.LearnHubPage })))
 const TrackPage = lazy(() => import('./TrackPage').then((m) => ({ default: m.TrackPage })))
 const SimulatorsHubPage = lazy(() =>
   import('./SimulatorsHubPage').then((m) => ({ default: m.SimulatorsHubPage })),
@@ -21,9 +19,7 @@ const SimulatorPlaceholderPage = lazy(() =>
 const ReferencesPage = lazy(() =>
   import('./ReferencesPage').then((m) => ({ default: m.ReferencesPage })),
 )
-const GlossaryPage = lazy(() =>
-  import('./GlossaryPage').then((m) => ({ default: m.GlossaryPage })),
-)
+const GlossaryPage = lazy(() => import('./GlossaryPage').then((m) => ({ default: m.GlossaryPage })))
 
 function Loading() {
   return (
