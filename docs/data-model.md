@@ -515,7 +515,7 @@ família (versão 11) traz `feira-lista.csv` (produto, quantidade, quando foi pe
 | `shopping_list_template_items` | `workspace_id`, `template_id`, `product_id`, `quantity` (`numeric(19,4) > 0`), `position`. Único por `(workspace_id, template_id, product_id)`, com FKs compostas `ON DELETE CASCADE` para `shopping_list_templates` e `products` |
 | `price_records_by_workspace_date` | Índice em `price_records (workspace_id, observed_on DESC)` para apoiar a consulta de inflação pessoal de 12 meses |
 
-A exclusão da família apaga os modelos e seus itens em cascata; a remoção de vínculo anula `created_by` sem apagar o modelo. Na junção de produtos (`ProductMergeService`), os itens de `shopping_list_template_items` são somados ou movidos antes da exclusão do produto removido. A exportação da família (versão 12) inclui `feira-modelos.csv` e a chave JSON `shoppingListTemplates`.
+A exclusão da família apaga os modelos e seus itens em cascata; a remoção de vínculo anula `created_by` sem apagar o modelo. Na junção de produtos (`ProductMergeService`), os itens de `shopping_list_template_items` são somados ou movidos antes da exclusão do produto removido. A exportação da família (versão 15) inclui `feira-modelos.csv` e a chave JSON `shoppingListTemplates`.
 
 ## 6. Retenção (LGPD)
 
