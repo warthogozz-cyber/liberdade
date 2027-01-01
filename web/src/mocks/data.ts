@@ -746,6 +746,144 @@ export function prdExampleVenture(
   }
 }
 
+/**
+ * The Plan 12.1 sketch figures: Chocotone with 4 supplies, yield 4, loss 5%, 45 min at R$ 15/h,
+ * card fee 3%, target margin 50%, price R$ 29,90 -> cost R$ 11,46, labour R$ 2,81, suggested R$ 30,50.
+ */
+export function recipeExampleFigures(): Schemas['FiguresView'] {
+  return {
+    initialInvestment: brl('0.00'),
+    fixedMonthly: brl('0.00'),
+    plannedRevenue: brl('299.00'),
+    cardFee: brl('8.97'),
+    plannedCost: brl('123.57'),
+    totalMargin: brl('175.43'),
+    monthlyProfit: brl('175.43'),
+    profitPayingLabour: brl('147.31'),
+    paybackMonths: null,
+    paybackState: 'NEVER',
+    roi12mPercent: null,
+    roiState: 'NO_INVESTMENT',
+    breakEven: { state: 'OK', revenue: brl('0.00'), weightedMarginPercent: '58.7' },
+    products: [
+      {
+        unitCost: brl('11.46'),
+        margin: brl('17.54'),
+        marginPercent: '58.7',
+        priceCoversCost: true,
+        breakEvenUnits: 0,
+        labourPerUnit: brl('2.81'),
+        marginPayingLabour: brl('14.73'),
+        suggestedPrice: brl('30.50'),
+        priceMarginPercent: '49.3',
+      },
+    ],
+  }
+}
+
+/** A project configured with supplies and a RECIPE product matching the Plan 12.1 sketch. */
+export function recipeVenture(
+  overrides: Partial<Schemas['VentureView']> = {},
+): Schemas['VentureView'] {
+  const butterId = '0192f3a4-0000-7000-8000-000000000101'
+  const flourId = '0192f3a4-0000-7000-8000-000000000102'
+  const chocolateId = '0192f3a4-0000-7000-8000-000000000103'
+  const tinId = '0192f3a4-0000-7000-8000-000000000104'
+  return {
+    id: '0192f3a4-0000-7000-8000-0000000001a1',
+    name: 'Chocotones',
+    type: 'FOOD',
+    templateKey: null,
+    status: 'PLANNING',
+    startedOn: null,
+    closedOn: null,
+    currency: 'BRL',
+    version: 0,
+    hourlyRate: brl('15.00'),
+    cardFeePercent: '3.0',
+    targetMarginPercent: '50.0',
+    supplies: [
+      {
+        id: butterId,
+        name: 'Manteiga',
+        kind: 'INGREDIENT',
+        unit: 'G',
+        packageQuantity: '500.000',
+        packagePrice: brl('29.90'),
+      },
+      {
+        id: flourId,
+        name: 'Farinha',
+        kind: 'INGREDIENT',
+        unit: 'G',
+        packageQuantity: '1000.000',
+        packagePrice: brl('6.00'),
+      },
+      {
+        id: chocolateId,
+        name: 'Chocolate',
+        kind: 'INGREDIENT',
+        unit: 'G',
+        packageQuantity: '1000.000',
+        packagePrice: brl('44.10'),
+      },
+      {
+        id: tinId,
+        name: 'Forma',
+        kind: 'PACKAGING',
+        unit: 'UN',
+        packageQuantity: '25.000',
+        packagePrice: brl('24.00'),
+      },
+    ],
+    initialItems: [],
+    fixedItems: [],
+    products: [
+      {
+        id: '0192f3a4-0000-7000-8000-0000000001c1',
+        name: 'Chocotone',
+        unitPrice: brl('29.90'),
+        unitVariableCost: brl('11.46'),
+        plannedUnitsMonth: 10,
+        isExample: false,
+        costMode: 'RECIPE',
+        recipeYield: 4,
+        lossPercent: '5.0',
+        labourMinutes: 45,
+        recipeLines: [
+          {
+            id: '0192f3a4-0000-7000-8000-000000000201',
+            supplyId: butterId,
+            quantity: '250.000',
+            per: 'BATCH',
+          },
+          {
+            id: '0192f3a4-0000-7000-8000-000000000202',
+            supplyId: flourId,
+            quantity: '500.000',
+            per: 'BATCH',
+          },
+          {
+            id: '0192f3a4-0000-7000-8000-000000000203',
+            supplyId: chocolateId,
+            quantity: '500.000',
+            per: 'BATCH',
+          },
+          {
+            id: '0192f3a4-0000-7000-8000-000000000204',
+            supplyId: tinId,
+            quantity: '1.000',
+            per: 'UNIT',
+          },
+        ],
+      },
+    ],
+    steps: [],
+    figures: recipeExampleFigures(),
+    ...overrides,
+  }
+}
+
 function ventureTemplate(
   key: string,
   name: string,

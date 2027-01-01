@@ -3,17 +3,28 @@ import { useEffect, useState } from 'react'
 import {
   simulateVenture,
   venturesKeys,
+  type CostMode,
+  type RecipeLineInput,
+  type RecipePer,
   type SimulationRequest,
+  type SupplyInput,
+  type SupplyKind,
+  type SupplyUnit,
   type VentureFigures,
   type VentureType,
 } from '@/shared/api/ventures'
 import { centsToApi, parseTypedAmount } from '@/shared/money'
 import { useOnline } from '@/shared/offline'
+import { parsePercent1, parseQuantity } from './supplyUnits'
 
 /** How long the draft must stay still before the figures are asked for. */
 export const SIMULATION_DELAY_MS = 400
 /** Planned sales go from 0 to a million a month (Global Constraints). */
 export const MAX_PLANNED_UNITS = 1_000_000
+export const MAX_SUPPLIES = 60
+export const MAX_RECIPE_LINES = 30
+export const MAX_YIELD = 10_000
+export const MAX_MINUTES = 10_000
 
 /** A cost row as the person typed it. `key` identifies the row on screen; `id` is the saved item's. */
 export interface DraftCost {
@@ -24,6 +35,26 @@ export interface DraftCost {
   isExample: boolean
 }
 
+/** A supply row as typed. `key` links recipe lines before the supply has a server id. */
+export interface DraftSupply {
+  key: string
+  id: string | null
+  name: string
+  kind: SupplyKind
+  unit: SupplyUnit
+  packageQuantity: string
+  packagePrice: string
+}
+
+/** A recipe line as typed, referencing its supply by the draft's `supplyKey`. */
+export interface DraftRecipeLine {
+  key: string
+  id: string | null
+  supplyKey: string
+  quantity: string
+  per: RecipePer
+}
+
 export interface DraftProduct {
   key: string
   id: string | null
@@ -32,6 +63,11 @@ export interface DraftProduct {
   unitVariableCost: string
   plannedUnits: string
   isExample: boolean
+  costMode: CostMode
+  recipeYield: string
+  lossPercent: string
+  labourMinutes: string
+  recipeLines: DraftRecipeLine[]
 }
 
 /** The whole project as typed: texts, not numbers, so a half-typed value stays as it is. */
@@ -39,6 +75,10 @@ export interface VentureDraft {
   name: string
   type: VentureType
   startedOn: string | null
+  hourlyRate: string
+  cardFeePercent: string
+  targetMarginPercent: string
+  supplies: DraftSupply[]
   initialItems: DraftCost[]
   fixedItems: DraftCost[]
   products: DraftProduct[]
@@ -59,9 +99,60 @@ export function parseUnits(text: string): number | undefined {
   return units <= MAX_PLANNED_UNITS ? units : undefined
 }
 
+/** A whole number inside [min, max], or undefined. */
+export function parseWhole(text: string, min: number, max: number): number | undefined {
+  const clean = text.trim()
+  if (!/^\d{1,6}$/.test(clean)) return undefined
+  const value = Number(clean)
+  return value >= min && value <= max ? value : undefined
+}
+
 function apiAmount(text: string): string | undefined {
   const cents = parseAmount(text)
   return cents === undefined ? undefined : centsToApi(cents)
+}
+
+/**
+ * Translates readable supplies into the API list and a map from each draft `supply.key` to its
+ * index in that list (Decision D1). Unreadable supplies are skipped so partial typing never fails.
+ */
+export function buildSuppliesPayload(supplies: readonly DraftSupply[]): {
+  payload: SupplyInput[]
+  indexByKey: Map<string, number>
+} {
+  const payload: SupplyInput[] = []
+  const indexByKey = new Map<string, number>()
+  for (const supply of supplies) {
+    const packageQuantity = parseQuantity(supply.packageQuantity)
+    const priceCents = parseAmount(supply.packagePrice)
+    if (packageQuantity === undefined || priceCents === undefined || priceCents === 0n) continue
+    indexByKey.set(supply.key, payload.length)
+    payload.push({
+      id: supply.id,
+      name: supply.name.trim(),
+      kind: supply.kind,
+      unit: supply.unit,
+      packageQuantity,
+      packagePrice: centsToApi(priceCents),
+    })
+  }
+  return { payload, indexByKey }
+}
+
+/**
+ * Translates a product's draft recipe lines into API lines pointing by `supplyIndex`. Lines whose
+ * supply is missing/unreadable or whose quantity does not parse are dropped.
+ */
+export function buildRecipeLinesPayload(
+  lines: readonly DraftRecipeLine[],
+  indexByKey: ReadonlyMap<string, number>,
+): RecipeLineInput[] {
+  return lines.flatMap((line) => {
+    const supplyIndex = indexByKey.get(line.supplyKey)
+    const quantity = parseQuantity(line.quantity)
+    if (supplyIndex === undefined || quantity === undefined) return []
+    return [{ id: line.id, supplyIndex, quantity, per: line.per }]
+  })
 }
 
 /**
@@ -74,19 +165,68 @@ export function buildSimulationRequest(draft: VentureDraft): SimulationRequest {
       const amount = apiAmount(row.amount)
       return amount === undefined || parseAmount(row.amount) === 0n ? [] : [{ amount }]
     })
+  const { payload: supplies, indexByKey } = buildSuppliesPayload(draft.supplies)
+  const hourlyRate = apiAmount(draft.hourlyRate) ?? '0.00'
+  const cardFeePercent = parsePercent1(draft.cardFeePercent, 20) ?? '0.0'
+  const targetMarginPercent = parsePercent1(draft.targetMarginPercent, 90) ?? '50.0'
+
   return {
     initialItems: costs(draft.initialItems),
     fixedItems: costs(draft.fixedItems),
-    products: draft.products.flatMap((product) => {
+    hourlyRate,
+    cardFeePercent,
+    targetMarginPercent,
+    supplies,
+    products: draft.products.flatMap<SimulationRequest['products'][number]>((product) => {
       const unitPrice = apiAmount(product.unitPrice)
-      const unitVariableCost = apiAmount(product.unitVariableCost)
       const plannedUnitsMonth = parseUnits(product.plannedUnits)
-      return unitPrice === undefined ||
+      if (
+        unitPrice === undefined ||
         parseAmount(product.unitPrice) === 0n ||
-        unitVariableCost === undefined ||
         plannedUnitsMonth === undefined
-        ? []
-        : [{ unitPrice, unitVariableCost, plannedUnitsMonth }]
+      ) {
+        return []
+      }
+      if (product.costMode === 'RECIPE') {
+        const recipeYield = parseWhole(product.recipeYield, 1, MAX_YIELD)
+        const lossPercent = parsePercent1(product.lossPercent, 50)
+        const labourMinutes = parseWhole(product.labourMinutes, 0, MAX_MINUTES)
+        const recipeLines = buildRecipeLinesPayload(product.recipeLines, indexByKey)
+        if (
+          recipeYield === undefined ||
+          lossPercent === undefined ||
+          labourMinutes === undefined ||
+          recipeLines.length === 0
+        ) {
+          return []
+        }
+        return [
+          {
+            costMode: 'RECIPE' as const,
+            unitVariableCost: null,
+            unitPrice,
+            plannedUnitsMonth,
+            recipeYield,
+            lossPercent,
+            labourMinutes,
+            recipeLines,
+          },
+        ]
+      }
+      const unitVariableCost = apiAmount(product.unitVariableCost)
+      if (unitVariableCost === undefined) return []
+      return [
+        {
+          costMode: 'MANUAL' as const,
+          unitVariableCost,
+          unitPrice,
+          plannedUnitsMonth,
+          recipeYield: null,
+          lossPercent: null,
+          labourMinutes: null,
+          recipeLines: null,
+        },
+      ]
     }),
   }
 }

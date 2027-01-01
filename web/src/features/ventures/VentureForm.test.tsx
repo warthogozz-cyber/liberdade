@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { foodSweetsVenture, seedMockFamily, seedVentureFixture } from '@/mocks/data'
+import { foodSweetsVenture, recipeVenture, seedMockFamily, seedVentureFixture } from '@/mocks/data'
 import { server } from '@/mocks/server'
 import { API_URL } from '@/shared/api'
 import type { VentureView } from '@/shared/api/ventures'
@@ -183,5 +183,40 @@ describe('VentureForm', () => {
     const panel = screen.getByRole('region', { name: 'Prévia das contas' }).parentElement
     expect(panel).toHaveClass('overflow-y-auto')
     expect(panel).toHaveAttribute('tabindex', '0')
+  })
+
+  it('savesRecipeProduct', async () => {
+    let sent: Record<string, unknown> | undefined
+    const venture = recipeVenture()
+    server.use(
+      http.put(`${API_URL}/v1/workspaces/:ws/ventures/:id`, async ({ request }) => {
+        sent = (await request.json()) as Record<string, unknown>
+        return HttpResponse.json(venture)
+      }),
+    )
+    render(venture)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Salvar' }))
+    await waitFor(() => expect(sent).toBeDefined())
+
+    expect(sent?.hourlyRate).toBe('15.00')
+    expect(sent?.cardFeePercent).toBe('3.0')
+    expect(sent?.targetMarginPercent).toBe('50.0')
+    expect(sent?.supplies).toHaveLength(4)
+    const products = sent?.products as Array<{
+      costMode: string
+      recipeLines: Array<{ supplyIndex: number }>
+    }>
+    expect(products[0]?.costMode).toBe('RECIPE')
+    expect(products[0]?.recipeLines.map((line) => line.supplyIndex)).toEqual([0, 1, 2, 3])
+  })
+
+  it('existingProjectFormIsUnchanged', async () => {
+    render(foodSweetsVenture())
+
+    expect(await screen.findByLabelText('Taxa do cartão (%)')).toHaveValue('0')
+    expect(screen.getByLabelText('Valor da sua hora (R$)')).toHaveValue('0,00')
+    expect(screen.getByLabelText('Como calcular o custo')).toHaveValue('MANUAL')
+    expect(screen.getByLabelText('Custo por unidade (R$)')).toHaveValue('1,80')
   })
 })

@@ -12,6 +12,7 @@ import {
   createFamily,
   foodSweetsVenture,
   prdExampleFigures,
+  recipeExampleFigures,
   FAKE_OSM_MARKETS,
   FAKE_PRICES,
   FAKE_PRODUCTS,
@@ -1377,10 +1378,29 @@ function marketsHandlers() {
           if (workspace instanceof Response) return workspace
           const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
           const q = fold(new URL(request.url).searchParams.get('q') ?? '')
+          const allPrices = [...FAKE_PRICES, ...(owned(workspace.id).prices ?? [])]
           const products = allProducts(workspace.id)
             .filter((each) => fold(each.name).includes(q))
             .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
             .slice(0, 50)
+            .map((product) => {
+              let newest: MockPrice | undefined
+              for (const price of allPrices) {
+                if (price.productId !== product.id) continue
+                if (!newest || price.observedOn >= newest.observedOn) newest = price
+              }
+              return {
+                ...product,
+                lastPrice: newest
+                  ? {
+                      unitPrice: newest.unitPrice,
+                      unit: product.unit,
+                      observedOn: newest.observedOn,
+                      marketName: card(workspace.id, newest.marketRef)?.name ?? null,
+                    }
+                  : null,
+              }
+            })
           return HttpResponse.json({ products })
         },
       ),
@@ -2018,6 +2038,12 @@ function ventureHandlers() {
         if (workspace instanceof Response) return workspace
         const body = (await readJson(request)) as Partial<Schemas['SimulationRequest']> | undefined
         if (!body || typeof body !== 'object') return malformed()
+        const hasRecipe = Array.isArray(body.products)
+          ? body.products.some((product) => product?.costMode === 'RECIPE')
+          : false
+        if (hasRecipe) {
+          return HttpResponse.json(recipeExampleFigures())
+        }
         return HttpResponse.json(prdExampleFigures())
       },
     ),
@@ -2151,6 +2177,50 @@ function ventureHandlers() {
         venture.name = name
         if (body.type) venture.type = body.type
         venture.startedOn = body.startedOn ?? null
+        if (body.hourlyRate != null) {
+          venture.hourlyRate = { amount: body.hourlyRate, currency: venture.currency }
+        }
+        if (body.cardFeePercent != null) venture.cardFeePercent = body.cardFeePercent
+        if (body.targetMarginPercent != null) {
+          venture.targetMarginPercent = body.targetMarginPercent
+        }
+        if (Array.isArray(body.supplies)) {
+          venture.supplies = body.supplies
+            .filter((supply): supply is NonNullable<typeof supply> => supply !== null)
+            .map((supply) => ({
+              id: supply.id ?? crypto.randomUUID(),
+              name: supply.name,
+              kind: supply.kind,
+              unit: supply.unit,
+              packageQuantity: supply.packageQuantity,
+              packagePrice: { amount: supply.packagePrice, currency: venture.currency },
+            }))
+        }
+        if (Array.isArray(body.products)) {
+          venture.products = body.products.map((product) => ({
+            id: product.id ?? crypto.randomUUID(),
+            name: product.name,
+            unitPrice: { amount: product.unitPrice, currency: venture.currency },
+            unitVariableCost: {
+              amount: product.unitVariableCost ?? '0.00',
+              currency: venture.currency,
+            },
+            plannedUnitsMonth: product.plannedUnitsMonth,
+            isExample: false,
+            costMode: product.costMode ?? 'MANUAL',
+            recipeYield: product.recipeYield ?? null,
+            lossPercent: product.lossPercent ?? '5.0',
+            labourMinutes: product.labourMinutes ?? 0,
+            recipeLines: (product.recipeLines ?? [])
+              .filter((line): line is NonNullable<typeof line> => line !== null)
+              .map((line) => ({
+                id: line.id ?? crypto.randomUUID(),
+                supplyId: venture.supplies[line.supplyIndex]?.id ?? '',
+                quantity: line.quantity,
+                per: line.per,
+              })),
+          }))
+        }
         venture.version += 1
         return HttpResponse.json(venture)
       },

@@ -15,12 +15,23 @@ import { useToast } from '@/shared/ui'
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
 import { FiguresPanel } from './FiguresPanel'
 import { venturesMessages } from './messages.pt-BR'
+import { PricingSection } from './PricingSection'
+import { RecipeEditor } from './RecipeEditor'
+import { SuppliesSection } from './SuppliesSection'
+import { parsePercent1, parseQuantity } from './supplyUnits'
 import {
+  buildRecipeLinesPayload,
+  buildSuppliesPayload,
+  MAX_MINUTES,
+  MAX_YIELD,
   parseAmount,
   parseUnits,
+  parseWhole,
   useVentureSimulation,
   type DraftCost,
   type DraftProduct,
+  type DraftRecipeLine,
+  type DraftSupply,
   type VentureDraft,
 } from './useVentureSimulation'
 
@@ -50,6 +61,13 @@ type CostList = 'initialItems' | 'fixedItems'
 
 const money = (amount: string) => typedAmount(parseCents(amount))
 
+const decimalInput = (value: string) => {
+  const trimmed = value.includes('.') ? value.replace(/\.?0+$/, '') : value
+  return trimmed.replace('.', ',')
+}
+
+const percentInput = (value: string) => decimalInput(value) || '0'
+
 function draftFrom(venture: VentureView): VentureDraft {
   const cost = (item: VentureView['initialItems'][number]): DraftCost => ({
     key: item.id,
@@ -62,6 +80,18 @@ function draftFrom(venture: VentureView): VentureDraft {
     name: venture.name,
     type: venture.type,
     startedOn: venture.startedOn,
+    hourlyRate: money(venture.hourlyRate.amount),
+    cardFeePercent: percentInput(venture.cardFeePercent),
+    targetMarginPercent: percentInput(venture.targetMarginPercent),
+    supplies: venture.supplies.map((supply): DraftSupply => ({
+      key: supply.id,
+      id: supply.id,
+      name: supply.name,
+      kind: supply.kind,
+      unit: supply.unit,
+      packageQuantity: decimalInput(supply.packageQuantity),
+      packagePrice: money(supply.packagePrice.amount),
+    })),
     initialItems: venture.initialItems.map(cost),
     fixedItems: venture.fixedItems.map(cost),
     products: venture.products.map((item): DraftProduct => ({
@@ -72,6 +102,17 @@ function draftFrom(venture: VentureView): VentureDraft {
       unitVariableCost: money(item.unitVariableCost.amount),
       plannedUnits: String(item.plannedUnitsMonth),
       isExample: item.isExample,
+      costMode: item.costMode,
+      recipeYield: item.recipeYield === null ? '' : String(item.recipeYield),
+      lossPercent: percentInput(item.lossPercent),
+      labourMinutes: String(item.labourMinutes),
+      recipeLines: item.recipeLines.map((line): DraftRecipeLine => ({
+        key: line.id,
+        id: line.id,
+        supplyKey: line.supplyId,
+        quantity: decimalInput(line.quantity),
+        per: line.per,
+      })),
     })),
   }
 }
@@ -130,11 +171,104 @@ export function VentureForm({ workspace, venture, onReload }: VentureFormProps) 
     }))
   }
 
+  function editSupply(key: string, patch: Partial<DraftSupply>) {
+    setDraft((current) => ({
+      ...current,
+      supplies: current.supplies.map((row) => (row.key === key ? { ...row, ...patch } : row)),
+    }))
+  }
+
+  function addSupply() {
+    const key = nextKey()
+    setDraft((current) => ({
+      ...current,
+      supplies: [
+        ...current.supplies,
+        {
+          key,
+          id: null,
+          name: '',
+          kind: 'INGREDIENT',
+          unit: 'G',
+          packageQuantity: '',
+          packagePrice: '',
+        },
+      ],
+    }))
+    setFocusId(idOf('supplies', key, 'name'))
+  }
+
+  function removeSupply(key: string) {
+    setDraft((current) => ({
+      ...current,
+      supplies: current.supplies.filter((row) => row.key !== key),
+    }))
+    setFocusId(idOf('supplies', 'add'))
+  }
+
   function editProduct(key: string, patch: Partial<DraftProduct>) {
     setDraft((current) => ({
       ...current,
       products: current.products.map((row) =>
         row.key === key ? { ...row, ...patch, isExample: false } : row,
+      ),
+    }))
+  }
+
+  function addRecipeLine(productKey: string) {
+    const key = nextKey()
+    setDraft((current) => ({
+      ...current,
+      products: current.products.map((row) =>
+        row.key === productKey
+          ? {
+              ...row,
+              isExample: false,
+              recipeLines: [
+                ...row.recipeLines,
+                {
+                  key,
+                  id: null,
+                  supplyKey: current.supplies[0]?.key ?? '',
+                  quantity: '',
+                  per: 'BATCH',
+                },
+              ],
+            }
+          : row,
+      ),
+    }))
+    setFocusId(idOf('products', productKey, 'lines', key, 'supply'))
+  }
+
+  function editRecipeLine(productKey: string, lineKey: string, patch: Partial<DraftRecipeLine>) {
+    setDraft((current) => ({
+      ...current,
+      products: current.products.map((row) =>
+        row.key === productKey
+          ? {
+              ...row,
+              isExample: false,
+              recipeLines: row.recipeLines.map((line) =>
+                line.key === lineKey ? { ...line, ...patch } : line,
+              ),
+            }
+          : row,
+      ),
+    }))
+  }
+
+  function removeRecipeLine(productKey: string, lineKey: string) {
+    setDraft((current) => ({
+      ...current,
+      products: current.products.map((row) =>
+        row.key === productKey
+          ? {
+              ...row,
+              isExample: false,
+              recipeLines: row.recipeLines.filter((line) => line.key !== lineKey),
+            }
+          : row,
       ),
     }))
   }
@@ -162,6 +296,11 @@ export function VentureForm({ workspace, venture, onReload }: VentureFormProps) 
           unitVariableCost: '',
           plannedUnits: '',
           isExample: false,
+          costMode: 'MANUAL',
+          recipeYield: '',
+          lossPercent: '5',
+          labourMinutes: '0',
+          recipeLines: [],
         },
       ],
     }))
@@ -188,11 +327,48 @@ export function VentureForm({ workspace, venture, onReload }: VentureFormProps) 
     const nameText = intl.formatMessage({ id: 'ventures.form.errorName' })
     const amountText = intl.formatMessage({ id: 'ventures.form.errorAmount' })
     const positiveText = intl.formatMessage({ id: 'ventures.form.errorPositive' })
+    const qtyText = intl.formatMessage({ id: 'ventures.form.errorQuantity' })
     const amountError = (text: string) => {
       const cents = parseAmount(text)
       return cents === undefined ? amountText : cents === 0n ? positiveText : undefined
     }
     if (badName(draft.name)) found[idOf('name')] = nameText
+    if (parseAmount(draft.hourlyRate) === undefined) {
+      found[idOf('pricing', 'hourlyRate')] = intl.formatMessage({
+        id: 'ventures.form.errorHourlyRate',
+      })
+    }
+    if (parsePercent1(draft.cardFeePercent, 20) === undefined) {
+      found[idOf('pricing', 'cardFeePercent')] = intl.formatMessage({
+        id: 'ventures.form.errorCardFee',
+      })
+    }
+    if (parsePercent1(draft.targetMarginPercent, 90) === undefined) {
+      found[idOf('pricing', 'targetMarginPercent')] = intl.formatMessage({
+        id: 'ventures.form.errorTargetMargin',
+      })
+    }
+    const seenSupplyNames = new Set<string>()
+    const supplyKeys = new Set<string>()
+    for (const supply of draft.supplies) {
+      supplyKeys.add(supply.key)
+      if (badName(supply.name)) {
+        found[idOf('supplies', supply.key, 'name')] = nameText
+      } else {
+        const folded = supply.name.trim().toLowerCase()
+        if (seenSupplyNames.has(folded)) {
+          found[idOf('supplies', supply.key, 'name')] = intl.formatMessage({
+            id: 'ventures.form.supplyDuplicate',
+          })
+        }
+        seenSupplyNames.add(folded)
+      }
+      if (parseQuantity(supply.packageQuantity) === undefined) {
+        found[idOf('supplies', supply.key, 'quantity')] = qtyText
+      }
+      const priceFound = amountError(supply.packagePrice)
+      if (priceFound) found[idOf('supplies', supply.key, 'price')] = priceFound
+    }
     for (const list of ['initialItems', 'fixedItems'] as const) {
       for (const row of draft[list]) {
         if (badName(row.name)) found[idOf(list, row.key, 'name')] = nameText
@@ -204,13 +380,46 @@ export function VentureForm({ workspace, venture, onReload }: VentureFormProps) 
       if (badName(row.name)) found[idOf('products', row.key, 'name')] = nameText
       const priceFound = amountError(row.unitPrice)
       if (priceFound) found[idOf('products', row.key, 'price')] = priceFound
-      if (parseAmount(row.unitVariableCost) === undefined) {
-        found[idOf('products', row.key, 'cost')] = amountText
-      }
       if (parseUnits(row.plannedUnits) === undefined) {
         found[idOf('products', row.key, 'units')] = intl.formatMessage({
           id: 'ventures.form.errorUnits',
         })
+      }
+      if (row.costMode === 'MANUAL') {
+        if (parseAmount(row.unitVariableCost) === undefined) {
+          found[idOf('products', row.key, 'cost')] = amountText
+        }
+      } else {
+        if (parseWhole(row.recipeYield, 1, MAX_YIELD) === undefined) {
+          found[idOf('products', row.key, 'yield')] = intl.formatMessage({
+            id: 'ventures.recipe.errorYield',
+          })
+        }
+        if (parsePercent1(row.lossPercent, 50) === undefined) {
+          found[idOf('products', row.key, 'loss')] = intl.formatMessage({
+            id: 'ventures.recipe.errorLoss',
+          })
+        }
+        if (parseWhole(row.labourMinutes, 0, MAX_MINUTES) === undefined) {
+          found[idOf('products', row.key, 'minutes')] = intl.formatMessage({
+            id: 'ventures.recipe.errorMinutes',
+          })
+        }
+        if (row.recipeLines.length === 0) {
+          found[idOf('products', row.key, 'lines')] = intl.formatMessage({
+            id: 'ventures.recipe.errorLines',
+          })
+        }
+        for (const line of row.recipeLines) {
+          if (!supplyKeys.has(line.supplyKey)) {
+            found[idOf('products', row.key, 'lines', line.key, 'supply')] = intl.formatMessage({
+              id: 'ventures.recipe.errorSupply',
+            })
+          }
+          if (parseQuantity(line.quantity) === undefined) {
+            found[idOf('products', row.key, 'lines', line.key, 'quantity')] = qtyText
+          }
+        }
       }
     }
     return found
@@ -222,24 +431,34 @@ export function VentureForm({ workspace, venture, onReload }: VentureFormProps) 
       name: row.name.trim(),
       amount: centsToApi(parseAmount(row.amount) ?? 0n),
     })
+    const { payload: supplies, indexByKey } = buildSuppliesPayload(draft.supplies)
     return {
       version,
       name: draft.name.trim(),
       type: draft.type,
       ...(draft.startedOn ? { startedOn: draft.startedOn } : {}),
+      hourlyRate: centsToApi(parseAmount(draft.hourlyRate) ?? 0n),
+      cardFeePercent: parsePercent1(draft.cardFeePercent, 20) ?? '0.0',
+      targetMarginPercent: parsePercent1(draft.targetMarginPercent, 90) ?? '50.0',
+      supplies,
       initialItems: draft.initialItems.map(cost),
       fixedItems: draft.fixedItems.map(cost),
       products: draft.products.map((row) => ({
         id: row.id,
         name: row.name.trim(),
         unitPrice: centsToApi(parseAmount(row.unitPrice) ?? 0n),
-        unitVariableCost: centsToApi(parseAmount(row.unitVariableCost) ?? 0n),
+        unitVariableCost:
+          row.costMode === 'MANUAL' ? centsToApi(parseAmount(row.unitVariableCost) ?? 0n) : null,
         plannedUnitsMonth: parseUnits(row.plannedUnits) ?? 0,
-        costMode: 'MANUAL',
-        recipeYield: null,
-        lossPercent: null,
-        labourMinutes: null,
-        recipeLines: null,
+        costMode: row.costMode,
+        recipeYield:
+          row.costMode === 'RECIPE' ? (parseWhole(row.recipeYield, 1, MAX_YIELD) ?? null) : null,
+        lossPercent:
+          row.costMode === 'RECIPE' ? (parsePercent1(row.lossPercent, 50) ?? '5.0') : null,
+        labourMinutes:
+          row.costMode === 'RECIPE' ? (parseWhole(row.labourMinutes, 0, MAX_MINUTES) ?? 0) : null,
+        recipeLines:
+          row.costMode === 'RECIPE' ? buildRecipeLinesPayload(row.recipeLines, indexByKey) : [],
       })),
     }
   }
@@ -428,6 +647,25 @@ export function VentureForm({ workspace, venture, onReload }: VentureFormProps) 
               />
             </div>
           )}
+          <PricingSection
+            hourlyRate={draft.hourlyRate}
+            cardFeePercent={draft.cardFeePercent}
+            targetMarginPercent={draft.targetMarginPercent}
+            onChange={(patch) => setDraft((current) => ({ ...current, ...patch }))}
+            errors={errors}
+            idOf={idOf}
+          />
+          <SuppliesSection
+            workspaceId={workspace.id}
+            currency={workspace.currency}
+            supplies={draft.supplies}
+            products={draft.products}
+            errors={errors}
+            idOf={idOf}
+            onAdd={addSupply}
+            onEdit={editSupply}
+            onRemove={removeSupply}
+          />
           {costSection(
             'initialItems',
             'ventures.form.initialItems',
@@ -446,6 +684,10 @@ export function VentureForm({ workspace, venture, onReload }: VentureFormProps) 
             </h2>
             {draft.products.map((row, index) => {
               const legend = intl.formatMessage({ id: 'ventures.form.product' }, { n: index + 1 })
+              const productFigures =
+                simulation.figures && simulation.figures.products.length === draft.products.length
+                  ? simulation.figures.products[index]
+                  : undefined
               return (
                 <Row
                   key={row.key}
@@ -468,13 +710,20 @@ export function VentureForm({ workspace, venture, onReload }: VentureFormProps) 
                     numeric: true,
                     onChange: (value) => editProduct(row.key, { unitPrice: value }),
                   })}
-                  {Text({
-                    id: idOf('products', row.key, 'cost'),
-                    label: intl.formatMessage({ id: 'ventures.form.productCost' }),
-                    value: row.unitVariableCost,
-                    numeric: true,
-                    onChange: (value) => editProduct(row.key, { unitVariableCost: value }),
-                  })}
+                  <RecipeEditor
+                    currency={workspace.currency}
+                    product={row}
+                    supplies={draft.supplies}
+                    figures={productFigures}
+                    targetMarginPercent={draft.targetMarginPercent}
+                    cardFeePercent={draft.cardFeePercent}
+                    errors={errors}
+                    idOf={idOf}
+                    onEdit={(patch) => editProduct(row.key, patch)}
+                    onAddLine={() => addRecipeLine(row.key)}
+                    onEditLine={(lineKey, patch) => editRecipeLine(row.key, lineKey, patch)}
+                    onRemoveLine={(lineKey) => removeRecipeLine(row.key, lineKey)}
+                  />
                   {Text({
                     id: idOf('products', row.key, 'units'),
                     label: intl.formatMessage({ id: 'ventures.form.productUnits' }),
