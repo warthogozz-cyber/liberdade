@@ -406,6 +406,27 @@ class ActualVsPlannedIT {
         assertThat(result).bodyJson().extractingPath("$.otherIncome.amount").isEqualTo("15.00");
     }
 
+    @Test
+    void planningMonthlyVentureWithExpenseReturnsNullPlannedUnits() {
+        var created =
+                send(HttpMethod.POST, "/ventures", "{\"templateKey\":\"food-sweets\",\"name\":\"Doces planejados\"}");
+        assertThat(created).hasStatus(201);
+        UUID venture = UUID.fromString(read(created, "$.id"));
+        mark(venture, "EXPENSE", "800.00", LocalDate.of(2026, 11, 5));
+
+        var result = get(venture);
+
+        assertThat(result).hasStatus(200);
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.productSales[0].plannedUnits")
+                .isNull();
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.months[0].productSales[0].plannedUnits")
+                .isNull();
+    }
+
     private UUID activeFoodSweets(String day) {
         var created = send(HttpMethod.POST, "/ventures", "{\"templateKey\":\"food-sweets\",\"name\":\"Doces da Ana\"}");
         assertThat(created).hasStatus(201);

@@ -157,14 +157,22 @@ record ActualVsPlannedView(
                 .filter(row -> row.plannedResult() != null)
                 .count();
         List<ProductSaleView> totalProductSales = products.stream()
-                .map(product -> new ProductSaleView(
-                        product.id(),
-                        product.name(),
-                        totalUnits.getOrDefault(product.id(), 0),
-                        isSeason
-                                ? product.plannedUnitsMonth()
-                                : (plannedMonths > 0 ? product.plannedUnitsMonth() * plannedMonths : null),
-                        Money.of(round2(totalRevenue.getOrDefault(product.id(), BigDecimal.ZERO)), currency)))
+                .map(product -> {
+                    @Nullable Integer plannedUnits;
+                    if (isSeason) {
+                        plannedUnits = product.plannedUnitsMonth();
+                    } else if (plannedMonths > 0) {
+                        plannedUnits = product.plannedUnitsMonth() * plannedMonths;
+                    } else {
+                        plannedUnits = null;
+                    }
+                    return new ProductSaleView(
+                            product.id(),
+                            product.name(),
+                            totalUnits.getOrDefault(product.id(), 0),
+                            plannedUnits,
+                            Money.of(round2(totalRevenue.getOrDefault(product.id(), BigDecimal.ZERO)), currency));
+                })
                 .toList();
         BigDecimal summedProductRevenue = totalProductSales.stream()
                 .map(item -> item.revenue().amount())
