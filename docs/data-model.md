@@ -417,6 +417,14 @@ os novos campos do projeto e do produto, `projetos_insumos.csv` e `projetos_fich
 
 Regras no banco: em `SEASON`, as duas datas são obrigatórias, `season_ends_on >= season_starts_on` e a diferença é de no máximo 366 dias; em `MONTHLY`, as duas datas são nulas. A coluna `venture_products.planned_units_month` continua no banco e passa a representar a venda prevista da temporada inteira quando o projeto é `SEASON` (na API o campo chama-se `plannedUnits`, com compatibilidade temporária de entrada para `plannedUnitsMonth`). A exportação passa à versão 13 com `periodKind`, `seasonStartsOn`, `seasonEndsOn`, `plannedUnits`, colunas `periodo`, `temporada_inicio` e `temporada_fim` em `projetos.csv` e cabeçalho `venda_prevista` em `projetos_produtos.csv`.
 
+**V46: vendas por produto** (`V46__transaction_venture_product.sql`, Plano 12.3)
+
+| Tabela | Colunas principais |
+|---|---|
+| `transactions` (novas) | `venture_product_id` (`uuid`, opcional), `quantity` (`integer`, opcional, de 1 a 100.000) |
+
+Regras no banco: `quantity` só existe em `INCOME` e entre 1 e 100.000; `venture_product_id` só existe em `INCOME` e com `venture_id` preenchido. A chave composta `(workspace_id, venture_id, venture_product_id)` aponta para `venture_products (workspace_id, venture_id, id)` (unicidade já criada na V44) com `ON DELETE SET NULL (venture_product_id)`, preservando `quantity` como histórico quando o produto é removido. Um trigger `BEFORE DELETE ON ventures` (`ventures_clear_transaction_product` → `clear_transaction_venture_product()`) zera `transactions.venture_product_id` antes das ações de FK, evitando erro `23514` pela ordem de disparo de triggers RI no PostgreSQL 18 ao excluir um projeto inteiro. Índice parcial `transactions_by_venture_product` em `(workspace_id, venture_product_id)` quando `venture_product_id IS NOT NULL`. A exportação passa à versão 14 com `ventureProductId` e `quantity` em `dados.json` e colunas `produto_projeto` e `quantidade` em `lancamentos.csv` (nulos para `YOUTH` na exportação pessoal).
+
 ### Feira (módulo `markets`, Plano 10.1, migração `V40__markets.sql`)
 
 | Tabela | Colunas principais |

@@ -5,10 +5,13 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import br.com.liberdadefamilia.TestcontainersConfiguration;
+import br.com.liberdadefamilia.support.TestIds;
+import br.com.liberdadefamilia.support.TestLedger;
 import br.com.liberdadefamilia.support.TestUsers;
 import br.com.liberdadefamilia.support.TestWorkspaces;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,11 +36,17 @@ class VenturesSchemaIT {
     @Autowired
     TestWorkspaces workspaces;
 
+    @Autowired
+    TestLedger ledger;
+
     private UUID workspaceId;
+    private UUID memberId;
 
     @BeforeEach
     void family() {
-        workspaceId = workspaces.createFor(users.create("Ana Teste", "ana@example.com"));
+        UUID owner = users.create("Ana Teste", "ana@example.com");
+        workspaceId = workspaces.createFor(owner);
+        memberId = workspaces.membershipOf(workspaceId, owner);
     }
 
     @Test
@@ -304,6 +313,135 @@ class VenturesSchemaIT {
                 .isInstanceOf(DataIntegrityViolationException.class);
         assertThatThrownBy(() -> seasonVenture(workspaceId, "SEASON", "2026-11-01", null))
                 .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void saleRequiresIncomeAndValidQuantity() {
+        UUID account = ledger.walletOf(workspaceId);
+        UUID incomeCat = ledger.categoryOf(workspaceId, "INCOME", "Salário");
+        UUID expenseCat = ledger.categoryOf(workspaceId, "EXPENSE", "Mercado");
+        UUID venture = venture(workspaceId, "ACTIVE", "2026-10-01", null);
+        UUID product = product(workspaceId, venture, "Chocotone");
+
+        assertThatThrownBy(() -> saleTx(workspaceId, account, incomeCat, "INCOME", venture, product, 0))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("transactions_quantity_income");
+        assertThatThrownBy(() -> saleTx(workspaceId, account, incomeCat, "INCOME", venture, product, 100_001))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("transactions_quantity_income");
+        assertThatThrownBy(() -> saleTx(workspaceId, account, expenseCat, "EXPENSE", venture, null, 2))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("transactions_quantity_income");
+        assertThatThrownBy(() -> saleTx(workspaceId, account, expenseCat, "EXPENSE", venture, product, null))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("transactions_venture_product_kind");
+        assertThatThrownBy(() -> saleTx(workspaceId, account, incomeCat, "INCOME", null, product, 2))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("transactions_venture_product_kind");
+        assertThatCode(() -> saleTx(workspaceId, account, incomeCat, "INCOME", venture, product, 1))
+                .doesNotThrowAnyException();
+        assertThatCode(() -> saleTx(workspaceId, account, incomeCat, "INCOME", venture, product, 100_000))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    void saleProductMustBelongToSameVentureAndFamily() {
+        UUID account = ledger.walletOf(workspaceId);
+        UUID incomeCat = ledger.categoryOf(workspaceId, "INCOME", "Salário");
+        UUID ventureA = venture(workspaceId, "ACTIVE", "2026-10-01", null);
+        UUID ventureB = venture(workspaceId, "ACTIVE", "2026-10-01", null);
+        UUID productB = product(workspaceId, ventureB, "Panetone");
+
+        assertThatThrownBy(() -> saleTx(workspaceId, account, incomeCat, "INCOME", ventureA, productB, 2))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("transactions_venture_product_fkey");
+
+        UUID otherOwner = users.create("Bia Teste", "bia@example.com");
+        UUID otherWs = workspaces.createFor(otherOwner);
+        UUID otherVenture = venture(otherWs, "ACTIVE", "2026-10-01", null);
+        UUID otherProduct = product(otherWs, otherVenture, "Bolo");
+
+        assertThatThrownBy(() -> saleTx(workspaceId, account, incomeCat, "INCOME", ventureA, otherProduct, 2))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("transactions_venture_product_fkey");
+    }
+
+    @Test
+    void deletingProductSetsNullAndKeepsQuantity() {
+        UUID account = ledger.walletOf(workspaceId);
+        UUID incomeCat = ledger.categoryOf(workspaceId, "INCOME", "Salário");
+        UUID venture = venture(workspaceId, "ACTIVE", "2026-10-01", null);
+        UUID product = product(workspaceId, venture, "Chocotone");
+        UUID tx = saleTx(workspaceId, account, incomeCat, "INCOME", venture, product, 3);
+
+        jdbc.sql("delete from venture_products where id = :p")
+                .param("p", product)
+                .update();
+
+        var row = jdbc.sql("select venture_id, venture_product_id, quantity from transactions where id = :id")
+                .param("id", tx)
+                .query((rs, i) -> List.of(
+                        rs.getObject("venture_id") == null ? "null" : rs.getString("venture_id"),
+                        rs.getObject("venture_product_id") == null ? "null" : rs.getString("venture_product_id"),
+                        rs.getInt("quantity")))
+                .single();
+        assertThat(row.get(0)).isEqualTo(venture.toString());
+        assertThat(row.get(1)).isEqualTo("null");
+        assertThat(row.get(2)).isEqualTo(3);
+    }
+
+    @Test
+    void deletingVentureClearsBothIdsAndKeepsQuantity() {
+        UUID account = ledger.walletOf(workspaceId);
+        UUID incomeCat = ledger.categoryOf(workspaceId, "INCOME", "Salário");
+        UUID venture = venture(workspaceId, "ACTIVE", "2026-10-01", null);
+        UUID product = product(workspaceId, venture, "Chocotone");
+        UUID tx = saleTx(workspaceId, account, incomeCat, "INCOME", venture, product, 3);
+
+        assertThatCode(() -> jdbc.sql("delete from ventures where id = :v")
+                        .param("v", venture)
+                        .update())
+                .doesNotThrowAnyException();
+
+        var row = jdbc.sql("select venture_id, venture_product_id, quantity from transactions where id = :id")
+                .param("id", tx)
+                .query((rs, i) -> List.of(
+                        rs.getObject("venture_id") == null ? "null" : rs.getString("venture_id"),
+                        rs.getObject("venture_product_id") == null ? "null" : rs.getString("venture_product_id"),
+                        rs.getInt("quantity")))
+                .single();
+        assertThat(row.get(0)).isEqualTo("null");
+        assertThat(row.get(1)).isEqualTo("null");
+        assertThat(row.get(2)).isEqualTo(3);
+    }
+
+    private UUID saleTx(
+            UUID ws,
+            UUID account,
+            UUID category,
+            String kind,
+            @Nullable UUID venture,
+            @Nullable UUID product,
+            @Nullable Integer qty) {
+        UUID id = TestIds.v7();
+        return jdbc.sql("""
+                        insert into transactions
+                            (id, workspace_id, kind, amount, currency, occurred_on, account_id, category_id,
+                             member_id, created_by, venture_id, venture_product_id, quantity)
+                        values (:id, :ws, :kind, 99.00, 'BRL', date '2026-11-05', :account, :category,
+                                :member, :member, :venture, :product, :qty)
+                        returning id""")
+                .param("id", id)
+                .param("ws", ws)
+                .param("kind", kind)
+                .param("account", account)
+                .param("category", category)
+                .param("member", memberId)
+                .param("venture", venture)
+                .param("product", product)
+                .param("qty", qty)
+                .query(UUID.class)
+                .single();
     }
 
     private UUID seasonVenture(UUID ws, String periodKind, String startsOn, String endsOn) {
