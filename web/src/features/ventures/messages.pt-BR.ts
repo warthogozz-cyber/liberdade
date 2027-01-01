@@ -274,4 +274,14 @@ export const venturesMessages = {
   'ventures.recipe.errorLines': 'A ficha técnica precisa de pelo menos um insumo.',
   'ventures.recipe.errorSupply': 'Escolha um insumo da lista.',
   'ventures.recipe.noSupplies': 'Cadastre insumos acima para montar a ficha técnica.',
+  'ventures.figures.cardFee': 'Taxa do cartão',
+  'ventures.figures.labourPerUnit': 'Mão de obra por unidade',
+  'ventures.figures.marginPayingLabour': 'Margem pagando o trabalho',
+  'ventures.figures.profitPayingLabour': 'Pagando o seu trabalho, sobra {amount} por mês',
+  'ventures.how.recipeCost':
+    'Ficha técnica: a perda vale só nos insumos por ficha; eles são divididos pelo rendimento e somados aos insumos por unidade.',
+  'ventures.how.labour':
+    'Mão de obra por unidade: valor da hora × minutos ÷ 60 ÷ rendimento. O equilíbrio não inclui o trabalho; mostramos a sobra pagando o trabalho à parte.',
+  'ventures.how.cardFee':
+    'Taxa do cartão ({percent}): entra como custo à parte ({fee} no mês). No real × planejado, lance a despesa da maquininha marcada neste projeto.',
 } as const

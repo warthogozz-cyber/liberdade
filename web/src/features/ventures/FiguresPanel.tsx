@@ -77,6 +77,18 @@ export function FiguresPanel({
                   <Row label={intl.formatMessage({ id: 'ventures.figures.marginPercent' })}>
                     {percentText(product.marginPercent)}
                   </Row>
+                  {product.marginPayingLabour !== null && (
+                    <>
+                      <Row label={intl.formatMessage({ id: 'ventures.figures.labourPerUnit' })}>
+                        {money(product.labourPerUnit.amount)}
+                      </Row>
+                      <Row
+                        label={intl.formatMessage({ id: 'ventures.figures.marginPayingLabour' })}
+                      >
+                        {money(product.marginPayingLabour.amount)}
+                      </Row>
+                    </>
+                  )}
                 </dl>
                 {product.priceCoversCost ? (
                   product.breakEvenUnits !== null && (
@@ -99,6 +111,11 @@ export function FiguresPanel({
             {intl.formatMessage({ id: 'ventures.caption.margin' })}
           </p>
           <dl className="flex flex-col gap-1 border-t border-text-muted/30 pt-3">
+            {parseCents(figures.cardFee.amount) > 0n && (
+              <Row label={intl.formatMessage({ id: 'ventures.figures.cardFee' })}>
+                {money(figures.cardFee.amount)}
+              </Row>
+            )}
             <Row label={intl.formatMessage({ id: 'ventures.figures.breakEven' })}>
               {breakEvenEdge ??
                 (figures.breakEven.revenue ? money(figures.breakEven.revenue.amount) : '')}
@@ -111,6 +128,14 @@ export function FiguresPanel({
             </Row>
             <Row label={intl.formatMessage({ id: 'ventures.figures.roi' })}>{roiText(figures)}</Row>
           </dl>
+          {figures.profitPayingLabour !== null && (
+            <p className="tabular-nums">
+              {intl.formatMessage(
+                { id: 'ventures.figures.profitPayingLabour' },
+                { amount: money(figures.profitPayingLabour.amount) },
+              )}
+            </p>
+          )}
           <p className="text-sm text-text-muted">
             {intl.formatMessage({ id: 'ventures.caption.breakEven' })}
           </p>

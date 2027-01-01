@@ -123,4 +123,49 @@ describe('FiguresPanel', () => {
 
     expect(screen.getByText('Conecte-se para ver as contas.')).toBeVisible()
   })
+
+  it('showsTheCardFeeAsACost', () => {
+    const base = prdExampleFigures()
+    const { rerender } = render({
+      ...base,
+      cardFee: { amount: '8.97', currency: 'BRL' },
+    })
+
+    expect(screen.getByText('Taxa do cartão')).toBeVisible()
+    expect(screen.getByText(/8,97/)).toBeVisible()
+
+    rerender(
+      <FiguresPanel
+        currency="BRL"
+        figures={{ ...base, cardFee: { amount: '0.00', currency: 'BRL' } }}
+      />,
+    )
+    expect(screen.queryByText('Taxa do cartão')).not.toBeInTheDocument()
+  })
+
+  it('showsThePayingLabourSurplus', () => {
+    const base = prdExampleFigures()
+    const [first] = base.products
+    if (!first) throw new Error('fixture')
+    const { rerender } = render({
+      ...base,
+      profitPayingLabour: { amount: '147.31', currency: 'BRL' },
+      products: [
+        {
+          ...first,
+          labourPerUnit: { amount: '2.81', currency: 'BRL' },
+          marginPayingLabour: { amount: '14.73', currency: 'BRL' },
+        },
+      ],
+    })
+
+    expect(screen.getByText(/Pagando o seu trabalho, sobra.*147,31 por mês/)).toBeVisible()
+    expect(screen.getByText('Mão de obra por unidade')).toBeVisible()
+    expect(screen.getByText(/2,81/)).toBeVisible()
+    expect(screen.getByText('Margem pagando o trabalho')).toBeVisible()
+    expect(screen.getByText(/14,73/)).toBeVisible()
+
+    rerender(<FiguresPanel currency="BRL" figures={{ ...base, profitPayingLabour: null }} />)
+    expect(screen.queryByText(/Pagando o seu trabalho/)).not.toBeInTheDocument()
+  })
 })
