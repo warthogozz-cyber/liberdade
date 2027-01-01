@@ -13,8 +13,8 @@ const TrackPage = lazy(() => import('./TrackPage').then((m) => ({ default: m.Tra
 const SimulatorsHubPage = lazy(() =>
   import('./SimulatorsHubPage').then((m) => ({ default: m.SimulatorsHubPage })),
 )
-const SimulatorPlaceholderPage = lazy(() =>
-  import('./SimulatorPlaceholderPage').then((m) => ({ default: m.SimulatorPlaceholderPage })),
+const SimulatorPage = lazy(() =>
+  import('./simulators/SimulatorPage').then((m) => ({ default: m.SimulatorPage })),
 )
 const ReferencesPage = lazy(() =>
   import('./ReferencesPage').then((m) => ({ default: m.ReferencesPage })),
@@ -37,7 +37,7 @@ const learnRoutes: RouteObject[] = [
   { index: true, element: <LearnHubPage /> },
   { path: 'trilhas/:slug', element: <TrackPage /> },
   { path: 'simuladores', element: <SimulatorsHubPage /> },
-  { path: 'simuladores/:kind', element: <SimulatorPlaceholderPage /> },
+  { path: 'simuladores/:kind', element: <SimulatorPage /> },
   { path: 'referencias', element: <ReferencesPage /> },
   { path: 'glossario', element: <GlossaryPage /> },
 ]
