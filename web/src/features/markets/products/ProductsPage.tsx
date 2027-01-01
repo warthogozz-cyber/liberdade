@@ -172,9 +172,14 @@ export function ProductsPage() {
 
   return (
     <main className="mx-auto flex max-w-lg flex-col gap-4 p-6">
-      <Link to="/mais/feira" className={`${outline} self-start`}>
-        <FormattedMessage id="markets.products.back" />
-      </Link>
+      <div className="flex flex-wrap gap-3">
+        <Link to="/mais/feira" className={outline}>
+          <FormattedMessage id="markets.products.back" />
+        </Link>
+        <Link to="/mais/feira/inflacao" className={outline}>
+          <FormattedMessage id="markets.inflation.link" />
+        </Link>
+      </div>
       <h1 className="text-2xl font-semibold">
         <FormattedMessage id="markets.products.title" />
       </h1>
@@ -231,32 +236,44 @@ export function ProductsPage() {
                     })}
                   </span>
                 </span>
-                {canWrite && (
-                  <div className="flex shrink-0 items-center gap-1">
-                    <button
-                      type="button"
-                      aria-label={intl.formatMessage(
-                        { id: 'markets.quickPrice.openFor' },
-                        { name: product.name },
-                      )}
-                      onClick={() => setQuickProduct(product)}
-                      className={`min-h-12 px-2 text-sm font-medium text-primary underline ${focus}`}
-                    >
-                      <FormattedMessage id="markets.quickPrice.short" />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={intl.formatMessage(
-                        { id: 'markets.products.edit' },
-                        { name: product.name },
-                      )}
-                      onClick={() => setEditing(product)}
-                      className={`min-h-12 px-3 font-medium text-primary underline ${focus}`}
-                    >
-                      <span aria-hidden="true">✎</span>
-                    </button>
-                  </div>
-                )}
+                <div className="flex shrink-0 items-center gap-1">
+                  <Link
+                    to={`/mais/feira/produtos/${product.id}/historico`}
+                    aria-label={intl.formatMessage(
+                      { id: 'markets.history.link' },
+                      { name: product.name },
+                    )}
+                    className={`flex min-h-12 items-center px-2 text-sm font-medium text-primary underline ${focus}`}
+                  >
+                    <FormattedMessage id="markets.history.view.chart" />
+                  </Link>
+                  {canWrite && (
+                    <>
+                      <button
+                        type="button"
+                        aria-label={intl.formatMessage(
+                          { id: 'markets.quickPrice.openFor' },
+                          { name: product.name },
+                        )}
+                        onClick={() => setQuickProduct(product)}
+                        className={`min-h-12 px-2 text-sm font-medium text-primary underline ${focus}`}
+                      >
+                        <FormattedMessage id="markets.quickPrice.short" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={intl.formatMessage(
+                          { id: 'markets.products.edit' },
+                          { name: product.name },
+                        )}
+                        onClick={() => setEditing(product)}
+                        className={`min-h-12 px-3 font-medium text-primary underline ${focus}`}
+                      >
+                        <span aria-hidden="true">✎</span>
+                      </button>
+                    </>
+                  )}
+                </div>
               </div>
               {product.prices.length === 0 ? (
                 <p className="text-sm text-text-muted">

@@ -30,6 +30,14 @@ const ComparePage = lazy(() =>
   import('./compare/ComparePage').then((m) => ({ default: m.ComparePage })),
 )
 
+const ProductHistoryPage = lazy(() =>
+  import('./history/ProductHistoryPage').then((m) => ({ default: m.ProductHistoryPage })),
+)
+
+const BasketInflationPage = lazy(() =>
+  import('./inflation/BasketInflationPage').then((m) => ({ default: m.BasketInflationPage })),
+)
+
 function Loading() {
   return (
     <main className="flex min-h-screen items-center justify-center p-6">
@@ -47,6 +55,8 @@ const marketsRoutes: RouteObject[] = [
   { path: 'mercado/:ref', element: <MarketCardPage /> },
   { path: 'nota', element: <ReceiptPage /> },
   { path: 'produtos', element: <ProductsPage /> },
+  { path: 'produtos/:id/historico', element: <ProductHistoryPage /> },
+  { path: 'inflacao', element: <BasketInflationPage /> },
   { path: 'lista', element: <ShoppingListPage /> },
   { path: 'comparar', element: <ComparePage /> },
 ]
