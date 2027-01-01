@@ -313,16 +313,16 @@ test('recipeProductSuggestsAPriceAndSaves: builds a recipe cost sheet, uses the 
     const supply = supplies[i]!
     await page.getByRole('button', { name: 'Acrescentar insumo' }).click()
     const group = page.getByRole('group', { name: `Insumo ${i + 1}` })
-    await group.getByLabel('Nome').fill(supply.name)
+    await group.getByLabel('Nome', { exact: true }).fill(supply.name)
     await group.getByLabel('Tipo do insumo').selectOption(supply.kind)
-    await group.getByLabel('Unidade').selectOption(supply.unit)
-    await group.getByLabel('Pacote').fill(supply.qty)
+    await group.getByLabel('Unidade', { exact: true }).selectOption(supply.unit)
+    await group.getByLabel('Pacote', { exact: true }).fill(supply.qty)
     await group.getByLabel('Preço do pacote (R$)').fill(supply.price)
   }
 
   await page.getByRole('button', { name: 'Acrescentar produto' }).click()
   const product = page.getByRole('group', { name: 'Produto 1' })
-  await product.getByLabel('Nome').fill('Chocotone')
+  await product.getByLabel('Nome', { exact: true }).fill('Chocotone')
   await product.getByLabel('Preço de venda (R$)').fill('29,90')
   await product.getByLabel('Como calcular o custo').selectOption('RECIPE')
 
@@ -335,7 +335,7 @@ test('recipeProductSuggestsAPriceAndSaves: builds a recipe cost sheet, uses the 
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i]!
     await product.getByRole('button', { name: 'Acrescentar insumo na ficha' }).click()
-    await product.getByLabel('Insumo').nth(i).selectOption({ label: line.supply })
+    await product.getByLabel('Insumo', { exact: true }).nth(i).selectOption({ label: line.supply })
     await product.getByLabel('Quantidade').nth(i).fill(line.qty)
     await product.getByLabel('Aplicação').nth(i).selectOption(line.per)
   }
@@ -369,5 +369,5 @@ test('recipeProductSuggestsAPriceAndSaves: builds a recipe cost sheet, uses the 
   await expect(reloadedProduct.getByLabel('Rendimento')).toHaveValue('4')
   await expect(reloadedProduct.getByLabel('Perda (%)')).toHaveValue('5')
   await expect(reloadedProduct.getByLabel('Minutos de trabalho')).toHaveValue('45')
-  await expect(reloadedProduct.getByLabel('Insumo')).toHaveCount(4)
+  await expect(reloadedProduct.getByLabel('Insumo', { exact: true })).toHaveCount(4)
 })
