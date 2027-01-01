@@ -8,6 +8,8 @@ import br.com.liberdadefamilia.markets.domain.FamilyRef;
 import br.com.liberdadefamilia.markets.domain.MarketRef;
 import br.com.liberdadefamilia.markets.domain.OsmRef;
 import br.com.liberdadefamilia.markets.domain.ProductUnit;
+import br.com.liberdadefamilia.markets.domain.UnitNormalizer;
+import br.com.liberdadefamilia.markets.domain.UnitNormalizer.NormalizedPrice;
 import br.com.liberdadefamilia.markets.internal.MarketViews.CompareItemView;
 import br.com.liberdadefamilia.markets.internal.MarketViews.CompareMarketView;
 import br.com.liberdadefamilia.markets.internal.MarketViews.ComparePriceView;
@@ -15,6 +17,7 @@ import br.com.liberdadefamilia.markets.internal.MarketViews.CompareView;
 import br.com.liberdadefamilia.markets.internal.OsmMarketRepository.OsmObject;
 import br.com.liberdadefamilia.markets.internal.PriceRepository.LatestPrice;
 import br.com.liberdadefamilia.markets.internal.ShoppingListRepository.ItemRow;
+import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -40,6 +43,7 @@ class CompareService {
     static final int MAX_MARKETS = 3;
     private static final ZoneId SAO_PAULO = ZoneId.of("America/Sao_Paulo");
     private static final int OLD_AFTER_DAYS = 60;
+    private static final int UNIT_PRICE_SCALE = 4;
 
     private final ShoppingListRepository list;
     private final PriceRepository prices;
@@ -78,7 +82,11 @@ class CompareService {
 
         List<ItemPrices> items = new ArrayList<>();
         for (ItemRow row : rows) {
-            items.add(new ItemPrices(row.productId(), row.quantity(), pointsOf(prices.get(row.productId()), chosen)));
+            items.add(new ItemPrices(
+                    row.productId(),
+                    row.quantity(),
+                    pointsOf(prices.get(row.productId()), chosen),
+                    ProductUnit.valueOf(row.unit())));
         }
         Comparison comparison = ComparisonCalculator.compute(
                 items, chosen.stream().map(Chosen::id).toList());
@@ -88,17 +96,24 @@ class CompareService {
         for (int i = 0; i < rows.size(); i++) {
             ItemRow row = rows.get(i);
             Map<UUID, PricePoint> byMarket = items.get(i).byMarket();
+            boolean isCommon = comparison.common().contains(row.productId());
+            boolean convertedItem = isCommon
+                    && byMarket.values().stream()
+                                    .map(PricePoint::unit)
+                                    .distinct()
+                                    .count()
+                            > 1;
             List<ComparePriceView> priceViews = new ArrayList<>();
             for (Chosen market : chosen) {
                 PricePoint point = byMarket.get(market.id());
-                priceViews.add(point == null ? null : priceView(market.text(), point, oldBefore));
+                priceViews.add(point == null ? null : priceView(market.text(), point, oldBefore, convertedItem));
             }
             itemViews.add(new CompareItemView(
                     row.productId(),
                     row.name(),
                     row.quantity().stripTrailingZeros().toPlainString(),
                     priceViews,
-                    comparison.common().contains(row.productId()),
+                    isCommon,
                     comparison.unitMismatch().contains(row.productId())));
         }
         List<CompareMarketView> marketViews = chosen.stream()
@@ -195,13 +210,28 @@ class CompareService {
         return byMarket;
     }
 
-    private static ComparePriceView priceView(String ref, PricePoint point, LocalDate oldBefore) {
+    private static ComparePriceView priceView(
+            String ref, PricePoint point, LocalDate oldBefore, boolean convertedItem) {
+        String normalizedPrice = null;
+        ProductUnit normalizedUnit = null;
+        if (convertedItem) {
+            NormalizedPrice normalized = UnitNormalizer.normalizePrice(point.unitPrice(), point.unit());
+            if (normalized.converted()) {
+                normalizedPrice = normalized
+                        .unitPrice()
+                        .setScale(UNIT_PRICE_SCALE, RoundingMode.HALF_EVEN)
+                        .toPlainString();
+                normalizedUnit = normalized.unit();
+            }
+        }
         return new ComparePriceView(
                 ref,
                 point.unitPrice().toPlainString(),
                 point.unit(),
                 point.observedOn(),
-                point.observedOn().isBefore(oldBefore));
+                point.observedOn().isBefore(oldBefore),
+                normalizedPrice,
+                normalizedUnit);
     }
 
     /** The two markets with the most list items priced; a tie goes to the one with the newest price. */

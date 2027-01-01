@@ -277,6 +277,53 @@ class CompareIT {
         assertThat(compare(marketA + "," + missing)).hasStatus(404);
     }
 
+    @Test
+    void comparesConvertedUnitsAndExposesNormalizedFields() {
+        UUID cheese = listed("Queijo Exemplo", "500", "G");
+        price(marketA, cheese, "2026-11-20", "0.0400", "G");
+        price(marketB, cheese, "2026-11-20", "35.0000", "KG");
+
+        MvcTestResult result = compare(marketA + "," + marketB);
+
+        assertThat(result).hasStatus(200);
+        assertThat(result).bodyJson().extractingPath("$.commonCount").isEqualTo(1);
+        assertThat(result).bodyJson().extractingPath("$.unitMismatchCount").isEqualTo(0);
+        assertThat(result).bodyJson().extractingPath("$.markets[0].total").isEqualTo("20.00");
+        assertThat(result).bodyJson().extractingPath("$.markets[1].total").isEqualTo("17.50");
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.items[0].prices[0].unitPrice")
+                .isEqualTo("0.0400");
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.items[0].prices[0].unit")
+                .isEqualTo("G");
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.items[0].prices[0].normalizedUnitPrice")
+                .isEqualTo("40.0000");
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.items[0].prices[0].normalizedUnit")
+                .isEqualTo("KG");
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.items[0].prices[1].unitPrice")
+                .isEqualTo("35.0000");
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.items[0].prices[1].unit")
+                .isEqualTo("KG");
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.items[0].prices[1].normalizedUnitPrice")
+                .isNull();
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.items[0].prices[1].normalizedUnit")
+                .isNull();
+    }
+
     private MvcTestResult compare(String markets) {
         var request = mvc.get().uri("/v1/workspaces/" + ws + "/markets/compare").with(TestUsers.signedIn(ana, null));
         if (markets != null) {
@@ -286,10 +333,15 @@ class CompareIT {
     }
 
     private UUID listed(String name, String quantity) {
+        return listed(name, quantity, "UN");
+    }
+
+    private UUID listed(String name, String quantity, String unit) {
         UUID product = jdbc.sql(
-                        "insert into products (workspace_id, name, unit) values (:ws, :name, 'UN') returning id")
+                        "insert into products (workspace_id, name, unit) values (:ws, :name, :unit) returning id")
                 .param("ws", ws)
                 .param("name", name)
+                .param("unit", unit)
                 .query(UUID.class)
                 .single();
         jdbc.sql("""

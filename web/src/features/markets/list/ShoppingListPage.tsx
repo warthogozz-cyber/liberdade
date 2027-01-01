@@ -6,6 +6,7 @@ import type { ShoppingListItem } from '@/shared/api/markets'
 import { registerMessages } from '@/shared/i18n'
 import { useDocumentTitle } from '@/shared/ui'
 import { marketsMessages } from '../messages.pt-BR'
+import { QuickPriceSheet } from '../QuickPriceSheet'
 import { ProductPicker } from '../receipt/ProductPicker'
 import { ListItemRow } from './ListItemRow'
 import {
@@ -46,7 +47,7 @@ export function ShoppingListPage() {
   const workspace = useCurrentWorkspace()
   const ws = workspace?.id
   // Everyone but the viewer adds, marks, changes the quantity and the order; only the owner and the
-  // adults take items off (the API refuses the others).
+  // adults take items off or record quick prices (the API refuses the others).
   const canEdit =
     workspace?.role === 'OWNER' || workspace?.role === 'ADULT' || workspace?.role === 'YOUTH'
   const canRemove = workspace?.role === 'OWNER' || workspace?.role === 'ADULT'
@@ -59,10 +60,20 @@ export function ShoppingListPage() {
   const [search, setSearch] = useState('')
   const [notice, setNotice] = useState<Notice | null>(null)
   const [confirmingClear, setConfirmingClear] = useState(false)
+  const [quickItem, setQuickItem] = useState<ShoppingListItem | null>(null)
 
   const items = [...(list.data ?? [])].sort((a, b) => a.position - b.position)
   const open = items.filter((each) => !each.checked)
   const picked = items.filter((each) => each.checked)
+  const knownMarketsMap = new Map<string, string | null>()
+  for (const each of items) {
+    for (const price of each.prices) {
+      if (!knownMarketsMap.has(price.marketRef)) {
+        knownMarketsMap.set(price.marketRef, price.marketName)
+      }
+    }
+  }
+  const knownMarkets = [...knownMarketsMap.entries()].map(([ref, name]) => ({ ref, name }))
 
   const failed = () => setNotice('changeFailed')
 
@@ -105,6 +116,7 @@ export function ShoppingListPage() {
         setNotice(null)
         remove.mutate(item.id, { onError: () => setNotice('removeFailed') })
       }}
+      onQuickPrice={canRemove ? () => setQuickItem(item) : undefined}
     />
   )
 
@@ -230,6 +242,19 @@ export function ShoppingListPage() {
             </section>
           )}
         </>
+      )}
+      {quickItem !== null && ws !== undefined && (
+        <QuickPriceSheet
+          ws={ws}
+          open
+          onClose={() => setQuickItem(null)}
+          fixedProduct={{
+            id: quickItem.productId,
+            name: quickItem.name,
+            unit: quickItem.unit,
+          }}
+          knownMarkets={knownMarkets}
+        />
       )}
     </main>
   )

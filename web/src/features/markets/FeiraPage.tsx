@@ -9,12 +9,19 @@ import { useDocumentTitle } from '@/shared/ui'
 import { AddMarketSheet } from './AddMarketSheet'
 import { distanceMeters, type GeoPoint } from './geo'
 import { LocationChooser } from './LocationChooser'
-import { readLocation, type StoredLocation } from './locationStore'
+import {
+  patchLocation,
+  readLocation,
+  readRadiusKm,
+  SEARCH_RADII,
+  type SearchRadiusKm,
+  type StoredLocation,
+} from './locationStore'
 import { MarketRow, type MarketListItem } from './MarketRow'
 import { useKindLabel } from './useKindLabel'
 import { marketsMessages } from './messages.pt-BR'
 import { OsmAttribution } from './OsmAttribution'
-import { DEFAULT_RADIUS_KM, useMarketSearch } from './useMarkets'
+import { useMarketSearch } from './useMarkets'
 
 // The text loads with this lazy screen, not with the app.
 registerMessages(marketsMessages)
@@ -24,6 +31,7 @@ const MAX_MARKETS = 50
 
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
 const outline = `flex min-h-12 items-center rounded-field border border-primary px-4 font-medium text-primary ${focus}`
+const field = 'min-h-12 rounded-field border border-text-muted bg-background px-3 text-base'
 
 const toPoint = (lat: string, lon: string): GeoPoint => ({ lat: Number(lat), lon: Number(lon) })
 
@@ -76,6 +84,7 @@ export function FeiraPage() {
   const navigate = useNavigate()
 
   const [chosen, setChosen] = useState<StoredLocation | null>(null)
+  const [selectedRadius, setSelectedRadius] = useState<SearchRadiusKm | null>(null)
   // The precise position lives in this screen's memory only: it is never saved or sent.
   const [precise, setPrecise] = useState<GeoPoint | null>(null)
   const [opened, setOpened] = useState(false)
@@ -83,6 +92,7 @@ export function FeiraPage() {
   const [adding, setAdding] = useState(false)
 
   const location = chosen ?? (userId !== undefined ? readLocation(userId) : null)
+  const radiusKm = selectedRadius ?? readRadiusKm(location)
   const approximate = location?.mode === 'approximate'
   const homePoint = home.data ? toPoint(home.data.lat, home.data.lon) : null
   const from: GeoPoint | null =
@@ -96,8 +106,8 @@ export function FeiraPage() {
             ? toPoint(location.point.lat, location.point.lon)
             : null
 
-  const search = useMarketSearch(ws, from)
-  const markets = search.data && from ? listMarkets(search.data, from, DEFAULT_RADIUS_KM) : []
+  const search = useMarketSearch(ws, from, radiusKm)
+  const markets = search.data && from ? listMarkets(search.data, from, radiusKm) : []
 
   // Asks where to look the first time, and again when the saved choice has no point to measure from.
   const ready = userId !== undefined && !settings.isPending && (!canWrite || !home.isPending)
@@ -113,6 +123,14 @@ export function FeiraPage() {
       : location.mode === 'typed' && location.point?.label
         ? location.point.label
         : intl.formatMessage({ id: `markets.mode.${location.mode}` })
+
+  const handleRadiusChange = (next: SearchRadiusKm) => {
+    setSelectedRadius(next)
+    if (userId !== undefined) {
+      const updated = patchLocation(userId, { radiusKm: next })
+      if (updated !== null) setChosen(updated)
+    }
+  }
 
   return (
     <main className="mx-auto flex max-w-lg flex-col gap-4 p-6">
@@ -132,6 +150,23 @@ export function FeiraPage() {
           </span>
         </button>
       </div>
+
+      {from !== null && (
+        <label className="flex items-center justify-between gap-3 text-sm font-medium">
+          <FormattedMessage id="markets.radius.label" />
+          <select
+            value={radiusKm}
+            onChange={(event) => handleRadiusChange(Number(event.target.value) as SearchRadiusKm)}
+            className={`${field} font-normal ${focus}`}
+          >
+            {SEARCH_RADII.map((km) => (
+              <option key={km} value={km}>
+                {intl.formatMessage({ id: 'markets.radius.option' }, { km })}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
 
       {search.data !== undefined ? (
         <>

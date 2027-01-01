@@ -526,7 +526,9 @@ class RoleMatrixIT {
                                 {"chave":"%s","version":0,"issuedOn":"2026-11-01",
                                  "newMarket":{"name":"Mercado Exemplo","kind":"GREENGROCER"},
                                  "items":[{"newProductName":"Arroz","unit":"UN","quantity":"1","unitPrice":"4.99"}]}""".formatted(
-                                        NfceKeyFixtures.make("43", "2611"))))
+                                        NfceKeyFixtures.make("43", "2611"))),
+                        ownerAndAdult("POST " + W + "/markets/prices", W + "/markets/prices", """
+                                {"marketRef":"{market}","productId":"{productA}","unit":"UN","unitPrice":"4.99"}"""))
                 .flatMap(group -> group);
     }
 

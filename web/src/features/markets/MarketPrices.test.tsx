@@ -83,4 +83,16 @@ describe('MarketPrices', () => {
     expect(await screen.findByText('Nenhum preço registrado ainda.')).toBeVisible()
     expect(screen.queryByRole('link', { name: 'Registrar nota' })).not.toBeInTheDocument()
   })
+
+  it('quickPriceHiddenForYouthAndViewer', async () => {
+    server.use(http.get(PRICES, () => HttpResponse.json({ prices: [] })))
+    render(false)
+
+    expect(await screen.findByText('Nenhum preço registrado ainda.')).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Registrar preço rápido' })).not.toBeInTheDocument()
+
+    cleanup()
+    render(true)
+    expect(await screen.findByRole('button', { name: 'Registrar preço rápido' })).toBeVisible()
+  })
 })

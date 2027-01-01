@@ -70,7 +70,6 @@ final class MarketRuleException extends DomainException {
     }
 
     static MarketRuleException archived() {
-        return new MarketRuleException(
-                409, "market.archived", "Este mercado está arquivado e não pode virar um mercado da família.");
+        return new MarketRuleException(409, "market.archived", "Este mercado está arquivado e não aceita esta ação.");
     }
 }

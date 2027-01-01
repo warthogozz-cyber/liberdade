@@ -140,10 +140,26 @@ function Result({ comparison, unknown, money, formatDate }: ResultProps) {
         ) : (
           <>
             <span>
-              {intl.formatMessage(
-                { id: 'markets.compare.price' },
-                { price: money(price.unitPrice), date: formatDate(price.observedOn) },
-              )}
+              {price.normalizedUnitPrice !== null &&
+              price.normalizedUnitPrice !== undefined &&
+              price.normalizedUnit !== null &&
+              price.normalizedUnit !== undefined
+                ? intl.formatMessage(
+                    { id: 'markets.compare.priceConverted' },
+                    {
+                      price: money(price.unitPrice),
+                      unit: intl.formatMessage({ id: `markets.unitShort.${price.unit}` }),
+                      normalizedPrice: money(price.normalizedUnitPrice),
+                      normalizedUnit: intl.formatMessage({
+                        id: `markets.unitShort.${price.normalizedUnit}`,
+                      }),
+                      date: formatDate(price.observedOn),
+                    },
+                  )
+                : intl.formatMessage(
+                    { id: 'markets.compare.price' },
+                    { price: money(price.unitPrice), date: formatDate(price.observedOn) },
+                  )}
             </span>
             {price.old && <span>{intl.formatMessage({ id: 'markets.compare.old' })}</span>}
           </>

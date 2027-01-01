@@ -298,7 +298,7 @@ export function MarketCardPage() {
           )}
       </section>
 
-      <MarketPrices ws={ws} marketRef={ref} canRegister={canWrite && !archived} />
+      <MarketPrices ws={ws} marketRef={ref} marketName={name} canRegister={canWrite && !archived} />
 
       {canWrite && !archived && (
         <div className="flex flex-wrap gap-3">

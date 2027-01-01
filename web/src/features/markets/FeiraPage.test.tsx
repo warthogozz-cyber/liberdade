@@ -237,6 +237,40 @@ describe('FeiraPage', () => {
     await screen.findByText('Mercado Exemplo 3')
     expect(screen.queryByRole('link', { name: 'Registrar nota' })).not.toBeInTheDocument()
   })
+
+  it('sendsSelectedRadiusKmToSearchAndPersistsPerUser', async () => {
+    seed()
+    const seenRadii: unknown[] = []
+    server.use(
+      http.post(`${API_URL}/v1/workspaces/:ws/markets/search`, async ({ request }) => {
+        const body = (await request.json()) as { radiusKm?: unknown }
+        seenRadii.push(body.radiusKm)
+        return HttpResponse.json({
+          datasetDate: '2026-01-01',
+          // ~5.5 km north: excluded at 3 km, shown at 10 km.
+          osm: [osm(1, -10.0), osm(2, -9.95, 'Mercado Longe')],
+          family: [],
+          left: [],
+          unlocated: [],
+        })
+      }),
+    )
+    render()
+
+    expect(await screen.findByText('Mercado 1')).toBeVisible()
+    expect(screen.queryByText('Mercado Longe')).not.toBeInTheDocument()
+    expect(seenRadii).toContain(3)
+
+    const select = screen.getByLabelText('Raio de busca')
+    fireEvent.change(select, { target: { value: '10' } })
+
+    expect(await screen.findByText('Mercado Longe')).toBeVisible()
+    await waitFor(() => expect(seenRadii).toContain(10))
+    const stored = JSON.parse(
+      localStorage.getItem(`liberdade.markets.${mockState.user.id}`) ?? '{}',
+    ) as { radiusKm?: number }
+    expect(stored.radiusKm).toBe(10)
+  })
 })
 
 describe('FeiraPage tour', () => {

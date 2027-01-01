@@ -13,6 +13,7 @@ import br.com.liberdadefamilia.live.internal.Audience.NoYouth;
 import br.com.liberdadefamilia.live.internal.LiveChange;
 import br.com.liberdadefamilia.live.internal.LiveStream;
 import br.com.liberdadefamilia.live.internal.LiveStreams;
+import br.com.liberdadefamilia.markets.PriceRecorded;
 import br.com.liberdadefamilia.markets.ProductsChanged;
 import br.com.liberdadefamilia.markets.ProductsMerged;
 import br.com.liberdadefamilia.markets.ShoppingListChanged;
@@ -219,11 +220,13 @@ class LiveRelayIT {
         publishInTransaction(
                 new ShoppingListChanged(ws),
                 new ProductsChanged(ws),
-                new ProductsMerged(ws, TestIds.v7(), TestIds.v7(), ana));
+                new ProductsMerged(ws, TestIds.v7(), TestIds.v7(), ana),
+                new PriceRecorded(ws, TestIds.v7(), TestIds.v7(), TestIds.v7(), ana));
 
         // One audience for all four roles, and no id: the notice names the list, never an item or a product.
         assertThat(spy.published)
                 .containsExactly(
+                        new Published(ws, new LiveChange("shopping-list", null), new Everyone()),
                         new Published(ws, new LiveChange("shopping-list", null), new Everyone()),
                         new Published(ws, new LiveChange("shopping-list", null), new Everyone()),
                         new Published(ws, new LiveChange("shopping-list", null), new Everyone()));
@@ -236,7 +239,8 @@ class LiveRelayIT {
         publishInTransaction(
                 new ShoppingListChanged(ws),
                 new ProductsChanged(ws),
-                new ProductsMerged(ws, TestIds.v7(), TestIds.v7(), ana));
+                new ProductsMerged(ws, TestIds.v7(), TestIds.v7(), ana),
+                new PriceRecorded(ws, TestIds.v7(), TestIds.v7(), TestIds.v7(), ana));
 
         assertThat(spy.published).isEmpty();
     }

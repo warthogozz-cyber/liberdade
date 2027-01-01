@@ -135,7 +135,9 @@ describe('ComparePage', () => {
     expect(screen.getByText('1 item sem preço em Mercado Exemplo 2')).toBeInTheDocument()
     expect(screen.queryByText(/sem preço em Mercado Exemplo 1/)).not.toBeInTheDocument()
     expect(
-      screen.getByText('1 item com unidade diferente ficou fora do total.'),
+      screen.getByText(
+        '1 item com unidade diferente ficou fora do total. Ajuste a unidade em Produtos para comparar.',
+      ),
     ).toBeInTheDocument()
     expect(
       screen.getByText('Preços de notas registradas pela família. Datas ao lado de cada preço.'),
@@ -201,5 +203,64 @@ describe('ComparePage', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
     expect(screen.getByText('Nos 7 itens que os mercados têm:')).toBeInTheDocument()
     expect(await screen.findByText('No 1 item que os mercados têm:')).toBeInTheDocument()
+  })
+
+  it('showsConvertedPriceAndMismatchHint', async () => {
+    const { http, HttpResponse } = await import('msw')
+    const { server } = await import('@/mocks/server')
+    const { API_URL } = await import('@/shared/api')
+    server.use(
+      http.get(`${API_URL}/v1/workspaces/:ws/markets/compare`, () =>
+        HttpResponse.json({
+          suggested: [M1, M2],
+          markets: [
+            { ref: M1, name: 'Mercado Exemplo 1', total: '20.00', missingCount: 0 },
+            { ref: M2, name: 'Mercado Exemplo 2', total: '17.50', missingCount: 0 },
+          ],
+          commonCount: 1,
+          unitMismatchCount: 1,
+          items: [
+            {
+              productId: id(1),
+              name: 'Queijo Exemplo',
+              quantity: '500',
+              prices: [
+                {
+                  ref: M1,
+                  unitPrice: '0.0400',
+                  unit: 'G',
+                  observedOn: '2026-11-20',
+                  old: false,
+                  normalizedUnitPrice: '40.0000',
+                  normalizedUnit: 'KG',
+                },
+                {
+                  ref: M2,
+                  unitPrice: '35.0000',
+                  unit: 'KG',
+                  observedOn: '2026-11-20',
+                  old: false,
+                  normalizedUnitPrice: null,
+                  normalizedUnit: null,
+                },
+              ],
+              common: true,
+              unitMismatch: false,
+            },
+          ],
+        }),
+      ),
+    )
+    render()
+
+    expect(
+      await screen.findByText(/R\$\s0,04\/g · equiv\. R\$\s40,00\/kg \(20\/11\)/),
+    ).toBeVisible()
+    expect(screen.getByText(/R\$\s35,00 \(20\/11\)/)).toBeVisible()
+    expect(
+      screen.getByText(
+        '1 item com unidade diferente ficou fora do total. Ajuste a unidade em Produtos para comparar.',
+      ),
+    ).toBeVisible()
   })
 })

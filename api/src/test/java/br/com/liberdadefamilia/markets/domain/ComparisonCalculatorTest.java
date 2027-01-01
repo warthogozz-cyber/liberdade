@@ -100,4 +100,107 @@ class ComparisonCalculatorTest {
         assertThat(result.missing().get(C)).isEqualTo(1);
         assertThat(result.totals().get(C)).isEqualByComparingTo("3.00");
     }
+
+    @Test
+    void normalizesGramsAndKilogramsWhenProductUnitMatchesDimension() {
+        ItemPrices rice = new ItemPrices(
+                UUID.randomUUID(),
+                new BigDecimal("500"),
+                Map.of(A, point("0.0400", ProductUnit.G), B, point("35.0000", ProductUnit.KG)),
+                ProductUnit.G);
+
+        Comparison result = ComparisonCalculator.compute(List.of(rice), List.of(A, B));
+
+        assertThat(result.common()).containsExactly(rice.productId());
+        assertThat(result.unitMismatch()).isEmpty();
+        assertThat(result.totals().get(A)).isEqualTo(new BigDecimal("20.00"));
+        assertThat(result.totals().get(B)).isEqualTo(new BigDecimal("17.50"));
+    }
+
+    @Test
+    void normalizesMillilitersAndLiters() {
+        ItemPrices juice = new ItemPrices(
+                UUID.randomUUID(),
+                new BigDecimal("2"),
+                Map.of(A, point("0.0065", ProductUnit.ML), B, point("6.0000", ProductUnit.L)),
+                ProductUnit.L);
+
+        Comparison result = ComparisonCalculator.compute(List.of(juice), List.of(A, B));
+
+        assertThat(result.common()).containsExactly(juice.productId());
+        assertThat(result.unitMismatch()).isEmpty();
+        assertThat(result.totals().get(A)).isEqualTo(new BigDecimal("13.00"));
+        assertThat(result.totals().get(B)).isEqualTo(new BigDecimal("12.00"));
+    }
+
+    @Test
+    void fractionalUnitPriceNormalizedWithoutRounding() {
+        ItemPrices cheese = new ItemPrices(
+                UUID.randomUUID(),
+                new BigDecimal("500"),
+                Map.of(A, point("0.0375", ProductUnit.G), B, point("38.0000", ProductUnit.KG)),
+                ProductUnit.G);
+
+        Comparison result = ComparisonCalculator.compute(List.of(cheese), List.of(A, B));
+
+        assertThat(result.common()).containsExactly(cheese.productId());
+        assertThat(result.totals().get(A)).isEqualTo(new BigDecimal("18.75"));
+        assertThat(result.totals().get(B)).isEqualTo(new BigDecimal("19.00"));
+    }
+
+    @Test
+    void sameLiteralUnitKeepsOriginalCalculation() {
+        ItemPrices asGrams = new ItemPrices(
+                UUID.randomUUID(),
+                new BigDecimal("500"),
+                Map.of(A, point("0.0400", ProductUnit.G), B, point("0.0500", ProductUnit.G)),
+                ProductUnit.G);
+        ItemPrices asUnit = new ItemPrices(
+                UUID.randomUUID(),
+                new BigDecimal("500"),
+                Map.of(A, point("0.0400", ProductUnit.G), B, point("0.0500", ProductUnit.G)),
+                ProductUnit.UN);
+
+        Comparison result = ComparisonCalculator.compute(List.of(asGrams, asUnit), List.of(A, B));
+
+        assertThat(result.commonCount()).isEqualTo(2);
+        assertThat(result.unitMismatch()).isEmpty();
+        assertThat(result.totals().get(A)).isEqualTo(new BigDecimal("40.00"));
+        assertThat(result.totals().get(B)).isEqualTo(new BigDecimal("50.00"));
+    }
+
+    @Test
+    void productUnitOutsideDimensionStaysMismatch() {
+        ItemPrices odd = new ItemPrices(
+                UUID.randomUUID(),
+                new BigDecimal("2"),
+                Map.of(A, point("0.0400", ProductUnit.G), B, point("35.0000", ProductUnit.KG)),
+                ProductUnit.UN);
+
+        Comparison result = ComparisonCalculator.compute(List.of(odd), List.of(A, B));
+
+        assertThat(result.unitMismatch()).containsExactly(odd.productId());
+        assertThat(result.common()).isEmpty();
+        assertThat(result.totals().get(A)).isEqualTo(new BigDecimal("0.00"));
+        assertThat(result.totals().get(B)).isEqualTo(new BigDecimal("0.00"));
+    }
+
+    @Test
+    void crossDimensionStillMismatch() {
+        ItemPrices kgVsL = new ItemPrices(
+                UUID.randomUUID(),
+                new BigDecimal("1"),
+                Map.of(A, point("10.00", ProductUnit.KG), B, point("9.00", ProductUnit.L)),
+                ProductUnit.KG);
+        ItemPrices lVsCx = new ItemPrices(
+                UUID.randomUUID(),
+                new BigDecimal("1"),
+                Map.of(A, point("6.00", ProductUnit.L), B, point("24.00", ProductUnit.CX)),
+                ProductUnit.L);
+
+        Comparison result = ComparisonCalculator.compute(List.of(kgVsL, lVsCx), List.of(A, B));
+
+        assertThat(result.unitMismatch()).containsExactlyInAnyOrder(kgVsL.productId(), lVsCx.productId());
+        assertThat(result.common()).isEmpty();
+    }
 }
