@@ -192,10 +192,11 @@ class OpenApiContractIT {
         DocumentContext contract = contractDocument();
         List<String> requestBodies = contract.read("$.paths.*.*.requestBody.content.*.schema['$ref']");
         Map<String, Map<String, Object>> schemas = contract.read(SCHEMAS);
-        // Money, NewUser, CategoryHintItem and ImportRow are shared with request bodies: NewUser only ever nests
-        // inside AcceptInvitationRequest, CategoryHintItem inside CategoryHintsRequest and ImportRow inside
-        // ImportRequest.
-        Set<String> exempt = new HashSet<>(Set.of("Money", "NewUser", "CategoryHintItem", "ImportRow"));
+        // Money, NewUser, CategoryHintItem, ImportRow and TemplateItemInput are shared with or nested inside request
+        // bodies: NewUser only ever nests inside AcceptInvitationRequest, CategoryHintItem inside CategoryHintsRequest,
+        // ImportRow inside ImportRequest and TemplateItemInput inside CreateTemplateRequest/UpdateTemplateRequest.
+        Set<String> exempt =
+                new HashSet<>(Set.of("Money", "NewUser", "CategoryHintItem", "ImportRow", "TemplateItemInput"));
         requestBodies.forEach(ref -> exempt.add(ref.substring(ref.lastIndexOf('/') + 1)));
 
         List<String> withRequired = schemas.entrySet().stream()
