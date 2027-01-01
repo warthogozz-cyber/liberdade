@@ -182,6 +182,10 @@ export interface MockState {
   ventures: Record<string, Schemas['VentureView'][]>
   /** The Feira (markets) module's data by workspace id. */
   markets: Record<string, MockMarkets>
+  /** The Learn (Aprender) module's lesson completions by workspace id, trackSlug and lessonSlug -> completedAt ISO. */
+  learnProgress: Record<string, Record<string, Record<string, string>>>
+  /** Optional override for the Learn prefill endpoint by workspace id. */
+  learnPrefill: Record<string, Schemas['LearnPrefillView']>
   /** The emergency reserve settings: the target in months and the monthly cost the family typed in. */
   reserve: { targetMonths: number; manualMonthlyCost: Schemas['ReserveView']['manualMonthlyCost'] }
   /** The family's average monthly spending over its history, in cents; null while it has none. */
@@ -448,6 +452,8 @@ function initialState(): MockState {
     goals: [],
     ventures: {},
     markets: {},
+    learnProgress: {},
+    learnPrefill: {},
     reserve: { targetMonths: 6, manualMonthlyCost: null },
     spendingHistoryCents: null,
     activity: initialActivity(),

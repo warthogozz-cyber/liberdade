@@ -88,6 +88,7 @@ const MODULE_KEYS: Schemas['ModuleView']['key'][] = [
   'gamification',
   'ventures',
   'markets',
+  'learn',
 ]
 
 /** The modules in the API's order, off unless the family switched them on. */
@@ -4532,7 +4533,191 @@ export const handlers = [
       return HttpResponse.json(result)
     },
   ),
+
+  http.get<{ ws: string }>(url('/v1/workspaces/:ws/learn/progress'), ({ params }) => {
+    const workspace = guard(params.ws)
+    if (workspace instanceof Response) return workspace
+    if (mockState.modules[workspace.id]?.learn !== true) {
+      return problem(403, 'module.disabled', 'O módulo Aprender está desligado.')
+    }
+    const stored = mockState.learnProgress[workspace.id] ?? {}
+    let totalCompleted = 0
+    const tracks: Schemas['TrackProgressView'][] = LEARN_MOCK_CATALOG.map(([trackSlug, slugs]) => {
+      const done = stored[trackSlug] ?? {}
+      const lessons: Schemas['LessonProgressItem'][] = slugs
+        .filter((lessonSlug) => done[lessonSlug] !== undefined)
+        .map((lessonSlug) => ({ lessonSlug, completedAt: done[lessonSlug]! }))
+      totalCompleted += lessons.length
+      return {
+        trackSlug,
+        totalLessons: slugs.length,
+        completedCount: lessons.length,
+        completed: lessons.length === slugs.length,
+        lessons,
+      }
+    })
+    return HttpResponse.json({
+      totalLessons: LEARN_MOCK_CATALOG.reduce((sum, [, slugs]) => sum + slugs.length, 0),
+      totalCompleted,
+      tracks,
+    })
+  }),
+
+  http.put<{ ws: string; trackSlug: string; lessonSlug: string }>(
+    url('/v1/workspaces/:ws/learn/tracks/:trackSlug/lessons/:lessonSlug'),
+    ({ request, params }) => {
+      if (withoutToken(request)) return csrfInvalid()
+      const workspace = guard(params.ws)
+      if (workspace instanceof Response) return workspace
+      if (mockState.modules[workspace.id]?.learn !== true) {
+        return problem(403, 'module.disabled', 'O módulo Aprender está desligado.')
+      }
+      if (!isKnownLearnLesson(params.trackSlug, params.lessonSlug)) {
+        return problem(404, 'learn.not-found', 'Lição não encontrada.')
+      }
+      const wsProgress = (mockState.learnProgress[workspace.id] ??= {})
+      const trackProgress = (wsProgress[params.trackSlug] ??= {})
+      const completedAt = (trackProgress[params.lessonSlug] ??= new Date().toISOString())
+      return HttpResponse.json({
+        trackSlug: params.trackSlug,
+        lessonSlug: params.lessonSlug,
+        completedAt,
+      })
+    },
+  ),
+
+  http.delete<{ ws: string; trackSlug: string; lessonSlug: string }>(
+    url('/v1/workspaces/:ws/learn/tracks/:trackSlug/lessons/:lessonSlug'),
+    ({ request, params }) => {
+      if (withoutToken(request)) return csrfInvalid()
+      const workspace = guard(params.ws)
+      if (workspace instanceof Response) return workspace
+      if (mockState.modules[workspace.id]?.learn !== true) {
+        return problem(403, 'module.disabled', 'O módulo Aprender está desligado.')
+      }
+      if (!isKnownLearnLesson(params.trackSlug, params.lessonSlug)) {
+        return problem(404, 'learn.not-found', 'Lição não encontrada.')
+      }
+      const trackProgress = mockState.learnProgress[workspace.id]?.[params.trackSlug]
+      if (trackProgress) {
+        delete trackProgress[params.lessonSlug]
+        if (Object.keys(trackProgress).length === 0) {
+          delete mockState.learnProgress[workspace.id]?.[params.trackSlug]
+        }
+      }
+      return new HttpResponse(null, { status: 204 })
+    },
+  ),
+
+  http.get<{ ws: string }>(url('/v1/workspaces/:ws/learn/prefill'), ({ params }) => {
+    const workspace = guard(params.ws)
+    if (workspace instanceof Response) return workspace
+    if (mockState.modules[workspace.id]?.learn !== true) {
+      return problem(403, 'module.disabled', 'O módulo Aprender está desligado.')
+    }
+    const override = mockState.learnPrefill[workspace.id]
+    if (override) {
+      return HttpResponse.json({
+        ...override,
+        reserve: workspace.role === 'YOUTH' ? null : override.reserve,
+      })
+    }
+    const modules = mockState.modules[workspace.id] ?? {}
+    const rateOf = (code: string): Schemas['PrefillRateItem'] => {
+      const item = mockState.indicators.find((each) => each.code === code)
+      if (!item) return null
+      return {
+        value: item.value,
+        referenceDate: item.referenceDate,
+        sourceName: item.source.name,
+        sourceUrl: item.source.url ?? 'https://www.bcb.gov.br',
+        updatedAt: item.source.updatedAt ?? '2026-11-24T22:30:00Z',
+        stale: item.stale,
+      }
+    }
+    const rates: Schemas['PrefillRates'] =
+      modules.indicators === true
+        ? {
+            selicTarget: rateOf('SELIC_TARGET'),
+            cdi: rateOf('CDI'),
+            ipca12m: rateOf('IPCA_12M'),
+          }
+        : null
+    const reserve: Schemas['PrefillReserve'] =
+      modules.planning === true && workspace.role !== 'YOUTH'
+        ? {
+            monthlyEssentialCost:
+              mockState.reserve.manualMonthlyCost?.amount ??
+              (mockState.spendingHistoryCents !== null
+                ? centsToApi(mockState.spendingHistoryCents)
+                : '3000.00'),
+            costSource: mockState.reserve.manualMonthlyCost !== null ? 'MANUAL' : 'HISTORY',
+            currentReserve: '12000.00',
+            targetMonths: mockState.reserve.targetMonths,
+            currency: workspace.currency,
+          }
+        : null
+    return HttpResponse.json({ rates, reserve, personalInflation: null })
+  }),
 ]
+
+const LEARN_MOCK_CATALOG: readonly (readonly [string, readonly string[]])[] = [
+  [
+    'organizar-o-mes',
+    [
+      'olhar-entradas-e-saidas',
+      'separar-fixos-e-variaveis',
+      'definir-limites-simples',
+      'prever-contas-do-ano',
+      'revisao-de-10-minutos',
+    ],
+  ],
+  [
+    'reserva-de-emergencia',
+    [
+      'para-que-serve',
+      'calcular-custo-essencial',
+      'definir-meta-de-meses',
+      'onde-guardar-conceitos',
+      'separar-e-manter',
+    ],
+  ],
+  [
+    'economizar-na-feira',
+    [
+      'lista-antes-de-sair',
+      'preco-por-unidade',
+      'trocas-e-sazonalidade',
+      'comparar-sem-pressa',
+      'acompanhar-sua-inflacao',
+    ],
+  ],
+  [
+    'renda-fixa-basico',
+    [
+      'o-que-e-emprestar-dinheiro',
+      'prefixado-selic-cdi-ipca',
+      'liquidez-e-prazo',
+      'imposto-regressivo-e-taxas',
+      'protecao-do-fgc',
+    ],
+  ],
+  [
+    'mesada-e-jovens',
+    [
+      'combinar-a-mesada',
+      'querer-vs-precisar',
+      'anotar-no-seu-ritmo',
+      'objetivo-pequeno',
+      'primeira-conversa-sobre-juros',
+    ],
+  ],
+]
+
+function isKnownLearnLesson(trackSlug: string, lessonSlug: string): boolean {
+  const track = LEARN_MOCK_CATALOG.find(([slug]) => slug === trackSlug)
+  return track !== undefined && track[1].includes(lessonSlug)
+}
 
 /** Adds two decimal quantities as the API does: exact, up to 4 places. */
 function sumQuantities(a: string, b: string): string {
