@@ -98,10 +98,7 @@ class ShoppingListTemplatesSchemaIT {
                         select exists (
                             select 1 from pg_indexes
                             where tablename = 'price_records'
-                              and indexname = 'price_records_by_workspace_date')""")
-                        .query(Boolean.class)
-                        .single())
-                .isTrue();
+                              and indexname = 'price_records_by_workspace_date')""").query(Boolean.class).single()).isTrue();
     }
 
     private long count(String table, UUID workspace) {

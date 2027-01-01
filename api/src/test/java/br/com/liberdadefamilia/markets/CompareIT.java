@@ -341,28 +341,58 @@ class CompareIT {
         MvcTestResult two = compare(marketA + "," + marketB);
         assertThat(two).hasStatus(200);
         assertThat(two).bodyJson().extractingPath("$.splitTwoMarkets.first.ref").isEqualTo(marketA.toString());
-        assertThat(two).bodyJson().extractingPath("$.splitTwoMarkets.first.name").isEqualTo("Mercado Exemplo A");
-        assertThat(two).bodyJson().extractingPath("$.splitTwoMarkets.first.itemCount").isEqualTo(1);
-        assertThat(two).bodyJson().extractingPath("$.splitTwoMarkets.first.subtotal").isEqualTo("4.00");
+        assertThat(two)
+                .bodyJson()
+                .extractingPath("$.splitTwoMarkets.first.name")
+                .isEqualTo("Mercado Exemplo A");
+        assertThat(two)
+                .bodyJson()
+                .extractingPath("$.splitTwoMarkets.first.itemCount")
+                .isEqualTo(1);
+        assertThat(two)
+                .bodyJson()
+                .extractingPath("$.splitTwoMarkets.first.subtotal")
+                .isEqualTo("4.00");
         assertThat(two)
                 .bodyJson()
                 .extractingPath("$.splitTwoMarkets.first.productIds")
                 .isEqualTo(java.util.List.of(milk.toString()));
-        assertThat(two).bodyJson().extractingPath("$.splitTwoMarkets.second.itemCount").isEqualTo(1);
-        assertThat(two).bodyJson().extractingPath("$.splitTwoMarkets.second.subtotal").isEqualTo("6.00");
+        assertThat(two)
+                .bodyJson()
+                .extractingPath("$.splitTwoMarkets.second.itemCount")
+                .isEqualTo(1);
+        assertThat(two)
+                .bodyJson()
+                .extractingPath("$.splitTwoMarkets.second.subtotal")
+                .isEqualTo("6.00");
         assertThat(two)
                 .bodyJson()
                 .extractingPath("$.splitTwoMarkets.second.productIds")
                 .isEqualTo(java.util.List.of(bread.toString()));
-        assertThat(two).bodyJson().extractingPath("$.splitTwoMarkets.tied.itemCount").isEqualTo(1);
-        assertThat(two).bodyJson().extractingPath("$.splitTwoMarkets.tied.subtotal").isEqualTo("10.00");
+        assertThat(two)
+                .bodyJson()
+                .extractingPath("$.splitTwoMarkets.tied.itemCount")
+                .isEqualTo(1);
+        assertThat(two)
+                .bodyJson()
+                .extractingPath("$.splitTwoMarkets.tied.subtotal")
+                .isEqualTo("10.00");
         assertThat(two)
                 .bodyJson()
                 .extractingPath("$.splitTwoMarkets.tied.productIds")
                 .isEqualTo(java.util.List.of(coffee.toString()));
-        assertThat(two).bodyJson().extractingPath("$.splitTwoMarkets.combinedTotal").isEqualTo("20.00");
-        assertThat(two).bodyJson().extractingPath("$.splitTwoMarkets.differenceVsFirst").isEqualTo("2.00");
-        assertThat(two).bodyJson().extractingPath("$.splitTwoMarkets.differenceVsSecond").isEqualTo("1.00");
+        assertThat(two)
+                .bodyJson()
+                .extractingPath("$.splitTwoMarkets.combinedTotal")
+                .isEqualTo("20.00");
+        assertThat(two)
+                .bodyJson()
+                .extractingPath("$.splitTwoMarkets.differenceVsFirst")
+                .isEqualTo("2.00");
+        assertThat(two)
+                .bodyJson()
+                .extractingPath("$.splitTwoMarkets.differenceVsSecond")
+                .isEqualTo("1.00");
 
         MvcTestResult three = compare(marketA + "," + marketB + "," + marketC);
         assertThat(three).hasStatus(200);

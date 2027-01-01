@@ -227,8 +227,10 @@ class ComparisonCalculatorTest {
         assertThat(split.secondSubtotal()).isEqualTo(new BigDecimal("5.00"));
         assertThat(split.tiedSubtotal()).isEqualTo(new BigDecimal("3.00"));
         assertThat(split.combinedTotal()).isEqualTo(new BigDecimal("12.01"));
-        assertThat(split.differenceVsFirst()).isEqualTo(comparison.totals().get(A).subtract(split.combinedTotal()));
-        assertThat(split.differenceVsSecond()).isEqualTo(comparison.totals().get(B).subtract(split.combinedTotal()));
+        assertThat(split.differenceVsFirst())
+                .isEqualTo(comparison.totals().get(A).subtract(split.combinedTotal()));
+        assertThat(split.differenceVsSecond())
+                .isEqualTo(comparison.totals().get(B).subtract(split.combinedTotal()));
         assertThat(split.differenceVsFirst()).isEqualTo(new BigDecimal("4.00"));
         assertThat(split.differenceVsSecond()).isEqualTo(new BigDecimal("2.00"));
     }
