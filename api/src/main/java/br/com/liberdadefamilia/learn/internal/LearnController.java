@@ -97,7 +97,7 @@ class LearnController {
                                                 DebtVsSaveResponse.class,
                                                 ReservePlannerResponse.class
                                             })))
-    Object simulate(
+    Object simulateLearn(
             @Parameter(
                             schema =
                                     @Schema(

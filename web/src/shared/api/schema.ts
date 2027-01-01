@@ -788,6 +788,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{ws}/learn/prefill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getPrefill"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{ws}/learn/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getProgress"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{ws}/learn/simulations/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["simulateLearn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{ws}/learn/tracks/{trackSlug}/lessons/{lessonSlug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["completeLesson"];
+        post?: never;
+        delete: operations["uncompleteLesson"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{ws}/markets": {
         parameters: {
             query?: never;
@@ -1768,7 +1832,7 @@ export interface components {
             type: "CHECKING" | "SAVINGS" | "CASH" | "CREDIT_CARD" | "WALLET" | "INVESTMENT";
         };
         /** @enum {string} */
-        AchievementKey: "FIRST_TRANSACTION" | "STREAK_4_WEEKS" | "FIRST_GOAL" | "GOAL_ACHIEVED" | "RESERVE_1_MONTH" | "RESERVE_3_MONTHS" | "RESERVE_6_MONTHS" | "MONTH_IN_BUDGET" | "FIRST_VENTURE";
+        AchievementKey: "FIRST_TRANSACTION" | "STREAK_4_WEEKS" | "FIRST_GOAL" | "GOAL_ACHIEVED" | "RESERVE_1_MONTH" | "RESERVE_3_MONTHS" | "RESERVE_6_MONTHS" | "MONTH_IN_BUDGET" | "FIRST_VENTURE" | "FIRST_LESSON" | "FIRST_TRACK_COMPLETED";
         AchievementView: {
             /** Format: date-time */
             earnedAt: string | null;
@@ -1877,6 +1941,27 @@ export interface components {
             /** @example 2026-11 */
             month: string;
         };
+        CashVsInstallmentsRequest: {
+            /** @example 11.15 */
+            annualYieldPercent: string;
+            /** @example 5.0 */
+            cashDiscountPercent: string;
+            firstInstallmentToday: boolean;
+            /** @example 1200.0 */
+            fullPrice: string;
+            /** Format: int32 */
+            installments: number;
+        };
+        CashVsInstallmentsResponse: {
+            breakEvenDiscountPercent: string;
+            cashPrice: string;
+            comparison: string;
+            endingBalance: string;
+            installmentAmount: string;
+            installmentsPresentValue: string;
+            pvDifference: string;
+            schedule: components["schemas"]["InstallmentRowView"][];
+        };
         CategoryHint: {
             /** Format: uuid */
             categoryId: string | null;
@@ -1966,6 +2051,34 @@ export interface components {
             suggested: string[];
             /** Format: int32 */
             unitMismatchCount: number;
+        };
+        CompoundRequest: {
+            /** @example 4.0 */
+            annualInflationPercent: string | null;
+            /** @example 10.0 */
+            annualRatePercent: string;
+            /** @example 1000.0 */
+            initialAmount: string;
+            /** @example 200.0 */
+            monthlyContribution: string;
+            /** Format: int32 */
+            years: number;
+        };
+        CompoundResponse: {
+            annualRealRatePercent: string;
+            grossTotal: string;
+            interestEarned: string;
+            realTotal: string;
+            totalContributed: string;
+            yearlyRows: components["schemas"]["CompoundYearRowView"][];
+        };
+        CompoundYearRowView: {
+            grossBalance: string;
+            interestEarned: string;
+            realBalance: string;
+            totalContributed: string;
+            /** Format: int32 */
+            year: number;
         };
         ConfirmTransactionRequest: {
             /** Format: uuid */
@@ -2156,6 +2269,44 @@ export interface components {
             income: components["schemas"]["Money"];
             month: string;
             result: components["schemas"]["Money"];
+        };
+        DebtScenarioSummaryView: {
+            debtGrowsWarning: boolean;
+            endingDebt: string;
+            endingSavings: string;
+            netPosition: string;
+            payoffExceedsLimit: boolean;
+            /** Format: int32 */
+            payoffMonths: number;
+            totalInterestPaid: string;
+        };
+        DebtSeriesRowView: {
+            /** Format: int32 */
+            month: number;
+            payBaseAndSaveNet: string;
+            payoffFirstNet: string;
+        };
+        DebtVsSaveRequest: {
+            /** @example 5000.0 */
+            debtBalance: string;
+            /** @example 300.0 */
+            monthlyBudgetAvailable: string;
+            /** @example 3.0 */
+            monthlyDebtInterestPercent: string;
+            /** @example 200.0 */
+            optionalExtraPayment: string | null;
+            /** @example 11.15 */
+            referenceAnnualYieldPercent: string;
+        };
+        DebtVsSaveResponse: {
+            comparison: string;
+            equivalentAnnualDebtPercent: string;
+            /** Format: int32 */
+            horizonMonths: number;
+            netDifference: string;
+            payBaseAndSave: components["schemas"]["DebtScenarioSummaryView"];
+            payoffFirst: components["schemas"]["DebtScenarioSummaryView"];
+            series: components["schemas"]["DebtSeriesRowView"][];
         };
         DeletionScheduled: {
             /** Format: date-time */
@@ -2387,6 +2538,14 @@ export interface components {
             /** @example <blockquote class="instagram-media"></blockquote> */
             html: string;
         };
+        InstallmentRowView: {
+            balanceAfter: string;
+            balanceBefore: string;
+            interestEarned: string;
+            /** Format: int32 */
+            month: number;
+            payment: string;
+        };
         InvestmentSimulationRequest: {
             /** @example 5000.0 */
             initialAmount: string;
@@ -2430,6 +2589,18 @@ export interface components {
             /** @example 4.99 */
             unitPrice: string;
         } | null;
+        LearnPrefillView: {
+            personalInflation: components["schemas"]["PrefillPersonalInflation"] | null;
+            rates: components["schemas"]["PrefillRates"] | null;
+            reserve: components["schemas"]["PrefillReserve"] | null;
+        };
+        LearnProgressView: {
+            /** Format: int32 */
+            totalCompleted: number;
+            /** Format: int32 */
+            totalLessons: number;
+            tracks: components["schemas"]["TrackProgressView"][];
+        };
         LeftItem: {
             cnpj: string | null;
             ref: string;
@@ -2437,6 +2608,17 @@ export interface components {
         LegalVersions: {
             privacy: string;
             terms: string;
+        };
+        LessonProgressItem: {
+            /** Format: date-time */
+            completedAt: string;
+            lessonSlug: string;
+        };
+        LessonProgressView: {
+            /** Format: date-time */
+            completedAt: string;
+            lessonSlug: string;
+            trackSlug: string;
         };
         LinkView: {
             /** Format: date */
@@ -2610,7 +2792,7 @@ export interface components {
         ModuleView: {
             enabled: boolean;
             /** @enum {string} */
-            key: "planning" | "indicators" | "gamification" | "ventures" | "markets";
+            key: "planning" | "indicators" | "gamification" | "ventures" | "markets" | "learn";
         };
         Money: {
             /** @example 12.34 */
@@ -2719,6 +2901,35 @@ export interface components {
             /** @example -50.00012 */
             lon: string | null;
         };
+        PrefillPersonalInflation: {
+            percent: string;
+            /** Format: int32 */
+            sampleSize: number;
+            windowLabel: string;
+        } | null;
+        PrefillRateItem: {
+            /** Format: date */
+            referenceDate: string;
+            sourceName: string;
+            sourceUrl: string;
+            stale: boolean;
+            /** Format: date-time */
+            updatedAt: string;
+            value: string;
+        } | null;
+        PrefillRates: {
+            cdi: components["schemas"]["PrefillRateItem"] | null;
+            ipca12m: components["schemas"]["PrefillRateItem"] | null;
+            selicTarget: components["schemas"]["PrefillRateItem"] | null;
+        } | null;
+        PrefillReserve: {
+            costSource: string;
+            currency: string;
+            currentReserve: string;
+            monthlyEssentialCost: string;
+            /** Format: int32 */
+            targetMonths: number;
+        } | null;
         PreviewInvitationRequest: {
             token: string;
         };
@@ -2963,6 +3174,38 @@ export interface components {
         };
         RenameWorkspaceRequest: {
             name: string;
+        };
+        ReservePlannerRequest: {
+            /** @example 5.0 */
+            annualRealReturnPercent: string | null;
+            /** @example 10000.0 */
+            currentReserve: string;
+            /** @example 500.0 */
+            monthlyDeposit: string;
+            /** @example 3000.0 */
+            monthlyEssentialCost: string;
+            /** Format: int32 */
+            targetMonths: number;
+        };
+        ReservePlannerResponse: {
+            alreadyReached: boolean;
+            currentMonthsCovered: string;
+            exceedsHorizon: boolean;
+            /** Format: int32 */
+            monthsWithRealReturn: number;
+            /** Format: int32 */
+            monthsWithoutReturn: number;
+            noDeposit: boolean;
+            realReturnExceedsHorizon: boolean;
+            remainingGap: string;
+            series: components["schemas"]["ReserveSeriesRowView"][];
+            targetAmount: string;
+        };
+        ReserveSeriesRowView: {
+            balanceWithRealReturn: string;
+            balanceWithoutReturn: string;
+            /** Format: int32 */
+            month: number;
         };
         ReserveView: {
             averageMonthlyCost: components["schemas"]["Money"] | null;
@@ -3241,6 +3484,15 @@ export interface components {
             plannedIncome: components["schemas"]["Money"] | null;
             plannedResult: components["schemas"]["Money"] | null;
             result: components["schemas"]["Money"];
+        };
+        TrackProgressView: {
+            completed: boolean;
+            /** Format: int32 */
+            completedCount: number;
+            lessons: components["schemas"]["LessonProgressItem"][];
+            /** Format: int32 */
+            totalLessons: number;
+            trackSlug: string;
         };
         TrackView: {
             description: string;
@@ -4868,6 +5120,128 @@ export interface operations {
             };
         };
     };
+    getPrefill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace (family) id */
+                ws: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearnPrefillView"];
+                };
+            };
+        };
+    };
+    getProgress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace (family) id */
+                ws: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearnProgressView"];
+                };
+            };
+        };
+    };
+    simulateLearn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace (family) id */
+                ws: string;
+                kind: "compound" | "cash-vs-installments" | "debt-vs-save" | "reserve-planner";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompoundRequest"] | components["schemas"]["CashVsInstallmentsRequest"] | components["schemas"]["DebtVsSaveRequest"] | components["schemas"]["ReservePlannerRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompoundResponse"] | components["schemas"]["CashVsInstallmentsResponse"] | components["schemas"]["DebtVsSaveResponse"] | components["schemas"]["ReservePlannerResponse"];
+                };
+            };
+        };
+    };
+    completeLesson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace (family) id */
+                ws: string;
+                trackSlug: string;
+                lessonSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonProgressView"];
+                };
+            };
+        };
+    };
+    uncompleteLesson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace (family) id */
+                ws: string;
+                trackSlug: string;
+                lessonSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     addMarket: {
         parameters: {
             query?: never;
@@ -5947,7 +6321,7 @@ export interface operations {
             path: {
                 /** @description Workspace (family) id */
                 ws: string;
-                key: "planning" | "indicators" | "gamification" | "ventures" | "markets";
+                key: "planning" | "indicators" | "gamification" | "ventures" | "markets" | "learn";
             };
             cookie?: never;
         };

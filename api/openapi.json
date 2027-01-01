@@ -2034,6 +2034,239 @@
         ]
       }
     },
+    "/v1/workspaces/{ws}/learn/prefill": {
+      "get": {
+        "operationId": "getPrefill",
+        "parameters": [
+          {
+            "description": "Workspace (family) id",
+            "in": "path",
+            "name": "ws",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LearnPrefillView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "learn-controller"
+        ]
+      }
+    },
+    "/v1/workspaces/{ws}/learn/progress": {
+      "get": {
+        "operationId": "getProgress",
+        "parameters": [
+          {
+            "description": "Workspace (family) id",
+            "in": "path",
+            "name": "ws",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LearnProgressView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "learn-controller"
+        ]
+      }
+    },
+    "/v1/workspaces/{ws}/learn/simulations/{kind}": {
+      "post": {
+        "operationId": "simulateLearn",
+        "parameters": [
+          {
+            "description": "Workspace (family) id",
+            "in": "path",
+            "name": "ws",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "compound",
+                "cash-vs-installments",
+                "debt-vs-save",
+                "reserve-planner"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/CompoundRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CashVsInstallmentsRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DebtVsSaveRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ReservePlannerRequest"
+                  }
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/CompoundResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CashVsInstallmentsResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/DebtVsSaveResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ReservePlannerResponse"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "learn-controller"
+        ]
+      }
+    },
+    "/v1/workspaces/{ws}/learn/tracks/{trackSlug}/lessons/{lessonSlug}": {
+      "delete": {
+        "operationId": "uncompleteLesson",
+        "parameters": [
+          {
+            "description": "Workspace (family) id",
+            "in": "path",
+            "name": "ws",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "trackSlug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lessonSlug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "learn-controller"
+        ]
+      },
+      "put": {
+        "operationId": "completeLesson",
+        "parameters": [
+          {
+            "description": "Workspace (family) id",
+            "in": "path",
+            "name": "ws",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "trackSlug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lessonSlug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonProgressView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "learn-controller"
+        ]
+      }
+    },
     "/v1/workspaces/{ws}/markets": {
       "post": {
         "operationId": "addMarket",
@@ -3750,7 +3983,8 @@
                 "indicators",
                 "gamification",
                 "ventures",
-                "markets"
+                "markets",
+                "learn"
               ]
             }
           }
@@ -5289,7 +5523,9 @@
           "RESERVE_3_MONTHS",
           "RESERVE_6_MONTHS",
           "MONTH_IN_BUDGET",
-          "FIRST_VENTURE"
+          "FIRST_VENTURE",
+          "FIRST_LESSON",
+          "FIRST_TRACK_COMPLETED"
         ]
       },
       "AchievementView": {
@@ -5617,6 +5853,65 @@
           }
         }
       },
+      "CashVsInstallmentsRequest": {
+        "type": "object",
+        "properties": {
+          "annualYieldPercent": {
+            "pattern": "^[0-9]+([.][0-9]{1,2})?$",
+            "type": "string",
+            "example": "11.15"
+          },
+          "cashDiscountPercent": {
+            "pattern": "^[0-9]+([.][0-9]{1,2})?$",
+            "type": "string",
+            "example": "5.0"
+          },
+          "firstInstallmentToday": {
+            "type": "boolean"
+          },
+          "fullPrice": {
+            "pattern": "^[0-9]+([.][0-9]{1,2})?$",
+            "type": "string",
+            "example": "1200.0"
+          },
+          "installments": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "CashVsInstallmentsResponse": {
+        "type": "object",
+        "properties": {
+          "breakEvenDiscountPercent": {
+            "type": "string"
+          },
+          "cashPrice": {
+            "type": "string"
+          },
+          "comparison": {
+            "type": "string"
+          },
+          "endingBalance": {
+            "type": "string"
+          },
+          "installmentAmount": {
+            "type": "string"
+          },
+          "installmentsPresentValue": {
+            "type": "string"
+          },
+          "pvDifference": {
+            "type": "string"
+          },
+          "schedule": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InstallmentRowView"
+            }
+          }
+        }
+      },
       "CategoryHint": {
         "type": "object",
         "properties": {
@@ -5915,6 +6210,83 @@
             }
           },
           "unitMismatchCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "CompoundRequest": {
+        "type": "object",
+        "properties": {
+          "annualInflationPercent": {
+            "pattern": "^-?[0-9]+([.][0-9]{1,2})?$",
+            "type": "string",
+            "nullable": true,
+            "example": "4.0"
+          },
+          "annualRatePercent": {
+            "pattern": "^[0-9]+([.][0-9]{1,2})?$",
+            "type": "string",
+            "example": "10.0"
+          },
+          "initialAmount": {
+            "pattern": "^[0-9]+([.][0-9]{1,2})?$",
+            "type": "string",
+            "example": "1000.0"
+          },
+          "monthlyContribution": {
+            "pattern": "^[0-9]+([.][0-9]{1,2})?$",
+            "type": "string",
+            "example": "200.0"
+          },
+          "years": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "CompoundResponse": {
+        "type": "object",
+        "properties": {
+          "annualRealRatePercent": {
+            "type": "string"
+          },
+          "grossTotal": {
+            "type": "string"
+          },
+          "interestEarned": {
+            "type": "string"
+          },
+          "realTotal": {
+            "type": "string"
+          },
+          "totalContributed": {
+            "type": "string"
+          },
+          "yearlyRows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompoundYearRowView"
+            }
+          }
+        }
+      },
+      "CompoundYearRowView": {
+        "type": "object",
+        "properties": {
+          "grossBalance": {
+            "type": "string"
+          },
+          "interestEarned": {
+            "type": "string"
+          },
+          "realBalance": {
+            "type": "string"
+          },
+          "totalContributed": {
+            "type": "string"
+          },
+          "year": {
             "type": "integer",
             "format": "int32"
           }
@@ -6559,6 +6931,109 @@
           },
           "result": {
             "$ref": "#/components/schemas/Money"
+          }
+        }
+      },
+      "DebtScenarioSummaryView": {
+        "type": "object",
+        "properties": {
+          "debtGrowsWarning": {
+            "type": "boolean"
+          },
+          "endingDebt": {
+            "type": "string"
+          },
+          "endingSavings": {
+            "type": "string"
+          },
+          "netPosition": {
+            "type": "string"
+          },
+          "payoffExceedsLimit": {
+            "type": "boolean"
+          },
+          "payoffMonths": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalInterestPaid": {
+            "type": "string"
+          }
+        }
+      },
+      "DebtSeriesRowView": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "payBaseAndSaveNet": {
+            "type": "string"
+          },
+          "payoffFirstNet": {
+            "type": "string"
+          }
+        }
+      },
+      "DebtVsSaveRequest": {
+        "type": "object",
+        "properties": {
+          "debtBalance": {
+            "pattern": "^[0-9]+([.][0-9]{1,2})?$",
+            "type": "string",
+            "example": "5000.0"
+          },
+          "monthlyBudgetAvailable": {
+            "pattern": "^[0-9]+([.][0-9]{1,2})?$",
+            "type": "string",
+            "example": "300.0"
+          },
+          "monthlyDebtInterestPercent": {
+            "pattern": "^[0-9]+([.][0-9]{1,2})?$",
+            "type": "string",
+            "example": "3.0"
+          },
+          "optionalExtraPayment": {
+            "pattern": "^[0-9]+([.][0-9]{1,2})?$",
+            "type": "string",
+            "nullable": true,
+            "example": "200.0"
+          },
+          "referenceAnnualYieldPercent": {
+            "pattern": "^[0-9]+([.][0-9]{1,2})?$",
+            "type": "string",
+            "example": "11.15"
+          }
+        }
+      },
+      "DebtVsSaveResponse": {
+        "type": "object",
+        "properties": {
+          "comparison": {
+            "type": "string"
+          },
+          "equivalentAnnualDebtPercent": {
+            "type": "string"
+          },
+          "horizonMonths": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "netDifference": {
+            "type": "string"
+          },
+          "payBaseAndSave": {
+            "$ref": "#/components/schemas/DebtScenarioSummaryView"
+          },
+          "payoffFirst": {
+            "$ref": "#/components/schemas/DebtScenarioSummaryView"
+          },
+          "series": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DebtSeriesRowView"
+            }
           }
         }
       },
@@ -7273,6 +7748,27 @@
           }
         }
       },
+      "InstallmentRowView": {
+        "type": "object",
+        "properties": {
+          "balanceAfter": {
+            "type": "string"
+          },
+          "balanceBefore": {
+            "type": "string"
+          },
+          "interestEarned": {
+            "type": "string"
+          },
+          "month": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "payment": {
+            "type": "string"
+          }
+        }
+      },
       "InvestmentSimulationRequest": {
         "type": "object",
         "properties": {
@@ -7413,6 +7909,54 @@
         },
         "nullable": true
       },
+      "LearnPrefillView": {
+        "type": "object",
+        "properties": {
+          "personalInflation": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PrefillPersonalInflation"
+              }
+            ],
+            "nullable": true
+          },
+          "rates": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PrefillRates"
+              }
+            ],
+            "nullable": true
+          },
+          "reserve": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PrefillReserve"
+              }
+            ],
+            "nullable": true
+          }
+        }
+      },
+      "LearnProgressView": {
+        "type": "object",
+        "properties": {
+          "totalCompleted": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalLessons": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "tracks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrackProgressView"
+            }
+          }
+        }
+      },
       "LeftItem": {
         "type": "object",
         "properties": {
@@ -7432,6 +7976,33 @@
             "type": "string"
           },
           "terms": {
+            "type": "string"
+          }
+        }
+      },
+      "LessonProgressItem": {
+        "type": "object",
+        "properties": {
+          "completedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lessonSlug": {
+            "type": "string"
+          }
+        }
+      },
+      "LessonProgressView": {
+        "type": "object",
+        "properties": {
+          "completedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lessonSlug": {
+            "type": "string"
+          },
+          "trackSlug": {
             "type": "string"
           }
         }
@@ -8008,7 +8579,8 @@
               "indicators",
               "gamification",
               "ventures",
-              "markets"
+              "markets",
+              "learn"
             ]
           }
         }
@@ -8380,6 +8952,100 @@
             "example": "-50.00012"
           }
         }
+      },
+      "PrefillPersonalInflation": {
+        "type": "object",
+        "properties": {
+          "percent": {
+            "type": "string"
+          },
+          "sampleSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "windowLabel": {
+            "type": "string"
+          }
+        },
+        "nullable": true
+      },
+      "PrefillRateItem": {
+        "type": "object",
+        "properties": {
+          "referenceDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "sourceName": {
+            "type": "string"
+          },
+          "sourceUrl": {
+            "type": "string"
+          },
+          "stale": {
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "nullable": true
+      },
+      "PrefillRates": {
+        "type": "object",
+        "properties": {
+          "cdi": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PrefillRateItem"
+              }
+            ],
+            "nullable": true
+          },
+          "ipca12m": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PrefillRateItem"
+              }
+            ],
+            "nullable": true
+          },
+          "selicTarget": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PrefillRateItem"
+              }
+            ],
+            "nullable": true
+          }
+        },
+        "nullable": true
+      },
+      "PrefillReserve": {
+        "type": "object",
+        "properties": {
+          "costSource": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "currentReserve": {
+            "type": "string"
+          },
+          "monthlyEssentialCost": {
+            "type": "string"
+          },
+          "targetMonths": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "nullable": true
       },
       "PreviewInvitationRequest": {
         "required": [
@@ -9147,6 +9813,91 @@
             "minLength": 0,
             "pattern": "[^\\x00]*",
             "type": "string"
+          }
+        }
+      },
+      "ReservePlannerRequest": {
+        "type": "object",
+        "properties": {
+          "annualRealReturnPercent": {
+            "pattern": "^-?[0-9]+([.][0-9]{1,2})?$",
+            "type": "string",
+            "nullable": true,
+            "example": "5.0"
+          },
+          "currentReserve": {
+            "pattern": "^[0-9]+([.][0-9]{1,2})?$",
+            "type": "string",
+            "example": "10000.0"
+          },
+          "monthlyDeposit": {
+            "pattern": "^[0-9]+([.][0-9]{1,2})?$",
+            "type": "string",
+            "example": "500.0"
+          },
+          "monthlyEssentialCost": {
+            "pattern": "^[0-9]+([.][0-9]{1,2})?$",
+            "type": "string",
+            "example": "3000.0"
+          },
+          "targetMonths": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ReservePlannerResponse": {
+        "type": "object",
+        "properties": {
+          "alreadyReached": {
+            "type": "boolean"
+          },
+          "currentMonthsCovered": {
+            "type": "string"
+          },
+          "exceedsHorizon": {
+            "type": "boolean"
+          },
+          "monthsWithRealReturn": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "monthsWithoutReturn": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "noDeposit": {
+            "type": "boolean"
+          },
+          "realReturnExceedsHorizon": {
+            "type": "boolean"
+          },
+          "remainingGap": {
+            "type": "string"
+          },
+          "series": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReserveSeriesRowView"
+            }
+          },
+          "targetAmount": {
+            "type": "string"
+          }
+        }
+      },
+      "ReserveSeriesRowView": {
+        "type": "object",
+        "properties": {
+          "balanceWithRealReturn": {
+            "type": "string"
+          },
+          "balanceWithoutReturn": {
+            "type": "string"
+          },
+          "month": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -10019,6 +10770,31 @@
           },
           "result": {
             "$ref": "#/components/schemas/Money"
+          }
+        }
+      },
+      "TrackProgressView": {
+        "type": "object",
+        "properties": {
+          "completed": {
+            "type": "boolean"
+          },
+          "completedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lessons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LessonProgressItem"
+            }
+          },
+          "totalLessons": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "trackSlug": {
+            "type": "string"
           }
         }
       },
