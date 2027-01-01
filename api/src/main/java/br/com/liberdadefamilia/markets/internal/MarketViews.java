@@ -1,5 +1,7 @@
 package br.com.liberdadefamilia.markets.internal;
 
+import br.com.liberdadefamilia.indicators.InflationSnapshot;
+import br.com.liberdadefamilia.markets.domain.BasketInflationCalculator;
 import br.com.liberdadefamilia.markets.domain.MarketKind;
 import br.com.liberdadefamilia.markets.domain.ProductUnit;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -363,4 +365,83 @@ final class MarketViews {
             @Schema(example = "4.9900") String unitPrice,
             LocalDate observedOn,
             String source) {}
+
+    /** Availability status of the official {@code IPCA_12M} reference beside the family basket variation. */
+    enum IpcaStatus {
+        OK,
+        STALE,
+        UNAVAILABLE,
+        MODULE_OFF
+    }
+
+    /** Summary over compatible normalized points inside the history window. */
+    record HistorySummaryView(
+            LocalDate firstDate,
+            LocalDate lastDate,
+            @Schema(example = "10.0000") String firstPrice,
+            @Schema(example = "11.0000") String lastPrice,
+            @Schema(example = "9.5000") String minPrice,
+            @Schema(example = "12.0000") String maxPrice,
+
+            @Nullable @Schema(nullable = true, example = "10.00")
+            String variationPercent) {}
+
+    /** One chronological price point; incompatible units keep {@code unitPrice} with {@code normalizedUnitPrice = null}. */
+    record HistoryPointView(
+            LocalDate observedOn,
+            String marketRef,
+            @Nullable @Schema(nullable = true) String marketName,
+            ProductUnit unit,
+            @Schema(example = "0.0200") String unitPrice,
+            @Nullable @Schema(nullable = true) ProductUnit normalizedUnit,
+
+            @Nullable @Schema(nullable = true, example = "20.0000")
+            String normalizedUnitPrice,
+
+            @Nullable @Schema(nullable = true, example = "1.0000", pattern = QUANTITY_PATTERN)
+            String quantity,
+
+            String source) {}
+
+    /** Chronological history of one product in {@code 90d} or {@code 12m}. */
+    record ProductHistoryView(
+            UUID productId,
+            String productName,
+            ProductUnit productUnit,
+            ProductUnit canonicalUnit,
+            String window,
+            boolean hasIncompatibleUnits,
+            @Nullable @Schema(nullable = true) HistorySummaryView summary,
+            List<HistoryPointView> points) {}
+
+    /** One eligible product contributing to the family basket variation. */
+    record InflationProductView(
+            UUID productId,
+            String productName,
+            ProductUnit canonicalUnit,
+            LocalDate firstDate,
+            @Schema(example = "10.0000") String firstPrice,
+            LocalDate lastDate,
+            @Schema(example = "11.0000") String lastPrice,
+            long spanDays,
+            @Schema(example = "10.00") String variationPercent) {}
+
+    /** Personal basket variation over {@code 12m} alongside the official {@code IPCA_12M} when available. */
+    record BasketInflationView(
+            String window,
+            LocalDate periodStart,
+            LocalDate periodEnd,
+            BasketInflationCalculator.Status status,
+            @Nullable @Schema(nullable = true) String methodology,
+
+            @Nullable @Schema(nullable = true, example = "10.00")
+            String personalVariationPercent,
+
+            int comparableCount,
+            int requiredCount,
+            int excludedShortSpanCount,
+            int incompatibleProductCount,
+            IpcaStatus ipcaStatus,
+            @Nullable @Schema(nullable = true) InflationSnapshot ipca12m,
+            List<InflationProductView> products) {}
 }
