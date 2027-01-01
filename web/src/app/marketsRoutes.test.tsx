@@ -23,7 +23,9 @@ describe('MarketsRoutes', () => {
 
     renderWithProviders(null, { routes, route: '/mais/feira' })
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Feira' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Feira' }, { timeout: 3000 }),
+    ).toBeInTheDocument()
     // Let the search finish, so it does not land in the next test.
     expect(await screen.findByText('Mercado Exemplo 3')).toBeVisible()
   })

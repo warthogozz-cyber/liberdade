@@ -41,7 +41,10 @@ export async function pickDetector(
   return jsqrEnabled ? 'worker' : 'none'
 }
 
-/** Frames are shrunk to this width before decoding: a QR stays readable and the worker stays quick. */
+/**
+ * Frames are shrunk to this width before decoding: a QR stays readable and the worker stays quick.
+ * TODO(issue-84): confirm dense NFC-e QRs remain readable at 640px on a real iPhone.
+ */
 const MAX_FRAME_WIDTH = 640
 
 function nativeReader(native: NativeDetectorClass): QrReader {

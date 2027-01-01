@@ -7,6 +7,7 @@ import {
   lazyOnly,
   scannerFiles,
 } from './chunk-budget.mjs'
+import { lazyOnlyFiles } from './check-chunks.mjs'
 
 const KB = 1024
 
@@ -200,5 +201,13 @@ describe('lazy-only sources', () => {
     }
 
     expect(lazyOnly(manifest, scannerFiles)).toEqual({ ok: false, offenders: [scannerFiles[0]] })
+  })
+})
+
+describe('check-chunks wiring', () => {
+  it('wiresScannerFilesIntoLazyOnlyCheck', () => {
+    for (const file of scannerFiles) {
+      expect(lazyOnlyFiles).toContain(file)
+    }
   })
 })

@@ -155,6 +155,7 @@ export const marketsMessages = {
   'markets.receipt.step.key': 'A nota',
   'markets.receipt.step.market': 'O mercado',
   'markets.receipt.step.items': 'Os preços',
+  'markets.receipt.back': 'Voltar',
   'markets.receipt.scanner.failed': 'Não deu para abrir o leitor. Cole o link ou digite a chave.',
   'markets.receipt.key.scan': 'Ler o QR',
   'markets.receipt.key.paste': 'Colar o link',

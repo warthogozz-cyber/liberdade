@@ -72,6 +72,16 @@ describe('ReceiptKeyStep reader', () => {
     expect(await screen.findByRole('button', { name: 'Ler o QR' })).toBeInTheDocument()
   })
 
+  it('hidesReadQrWhenPickDetectorRejects', async () => {
+    pick.mockRejectedValue(new Error('detector failed'))
+    renderStep()
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(screen.queryByRole('button', { name: 'Ler o QR' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Colar o link' })).toBeInTheDocument()
+  })
+
   it('mountsScannerOnlyAfterTap', async () => {
     pick.mockResolvedValue('native')
     renderStep()

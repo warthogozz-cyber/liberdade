@@ -88,9 +88,13 @@ export function ReceiptKeyStep({ pending, error, onParsed }: ReceiptKeyStepProps
 
   useEffect(() => {
     let current = true
-    void pickDetector(window as QrWindow).then((kind) => {
-      if (current) setCanScan(kind !== 'none')
-    })
+    void pickDetector(window as QrWindow)
+      .then((kind) => {
+        if (current) setCanScan(kind !== 'none')
+      })
+      .catch(() => {
+        if (current) setCanScan(false)
+      })
     return () => {
       current = false
     }

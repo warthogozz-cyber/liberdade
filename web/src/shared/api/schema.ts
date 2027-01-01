@@ -1021,7 +1021,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["save"];
+        post: operations["saveReceipt"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2244,22 +2244,22 @@ export interface components {
             ref: string;
             /** @enum {string} */
             status: "ACTIVE" | "LEFT_OSM" | "ARCHIVED";
-        } | null;
+        };
         LookupRequest: {
             /** @description The 44 positions; spaces and dots are ignored */
             chave: string;
             p?: string | null;
             /**
              * Format: int32
-             * @enum {integer}
+             * @enum {integer|null}
              */
-            version?: 0 | 1 | 2 | 3;
+            version?: 0 | 1 | 2 | 3 | null;
         };
         LookupView: {
             /** @example 2026-11 */
             issuedMonth: string;
             items: components["schemas"]["LookupItem"][];
-            market: components["schemas"]["LookupMarket"];
+            market: components["schemas"]["LookupMarket"] | null;
             /** @enum {string} */
             mode: "MANUAL";
             uf: string;
@@ -4840,7 +4840,7 @@ export interface operations {
             };
         };
     };
-    save: {
+    saveReceipt: {
         parameters: {
             query?: never;
             header?: never;
