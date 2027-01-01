@@ -17,7 +17,7 @@ import { useOnline, usePendingTotals } from '@/shared/offline'
 import { PageTip } from '@/shared/help'
 import { DataAsOf, useDocumentTitle } from '@/shared/ui'
 import { MonthSwitcher } from '@/shared/ui/MonthSwitcher'
-import { EChart } from './EChart'
+import { EChart } from '@/shared/ui/EChart'
 import {
   CHART_PALETTE,
   OTHERS_COLOR,
