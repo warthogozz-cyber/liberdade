@@ -201,6 +201,75 @@ class ActualVsPlannedIT {
         assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("module.disabled");
     }
 
+    @Test
+    void seasonActualCutsAtSeasonEndsOn() {
+        var created = send(
+                HttpMethod.POST,
+                "/ventures",
+                """
+                {"name":"Doces de fim de ano","type":"FOOD","periodKind":"SEASON",
+                 "seasonStartsOn":"2026-11-01","seasonEndsOn":"2026-12-24"}""");
+        assertThat(created).hasStatus(201);
+        UUID id = UUID.fromString(read(created, "$.id"));
+        var updated = send(
+                HttpMethod.PUT,
+                "/ventures/" + id,
+                """
+                {"version":0,"name":"Doces de fim de ano","type":"FOOD","startedOn":null,
+                 "periodKind":"SEASON","seasonStartsOn":"2026-11-01","seasonEndsOn":"2026-12-24",
+                 "hourlyRate":"15.00","cardFeePercent":"3.0","targetMarginPercent":"50.0",
+                 "initialItems":[{"name":"Formas","amount":"260.00"}],
+                 "fixedItems":[{"name":"Divulgação","amount":"120.00"}],
+                 "products":[{"name":"Chocotone 250 g","unitVariableCost":"11.58","unitPrice":"33.00",
+                              "plannedUnits":100}]}""");
+        assertThat(updated).hasStatus(200);
+        var activated = send(
+                HttpMethod.POST,
+                "/ventures/" + id + "/status",
+                "{\"version\":1,\"status\":\"ACTIVE\",\"on\":\"2026-11-01\"}");
+        assertThat(activated).hasStatus(200);
+
+        mark(id, "EXPENSE", "260.00", LocalDate.of(2026, 10, 15));
+        mark(id, "INCOME", "100.00", LocalDate.of(2026, 12, 20));
+        mark(id, "INCOME", "999.00", LocalDate.of(2026, 12, 28));
+
+        var result = get(id);
+
+        assertThat(result).hasStatus(200);
+        assertThat(result).bodyJson().extractingPath("$.periodKind").isEqualTo("SEASON");
+        assertThat(result).bodyJson().extractingPath("$.seasonStartsOn").isEqualTo("2026-11-01");
+        assertThat(result).bodyJson().extractingPath("$.seasonEndsOn").isEqualTo("2026-12-24");
+        assertThat(result).bodyJson().extractingPath("$.totals.income.amount").isEqualTo("100.00");
+        assertThat(result).bodyJson().extractingPath("$.totals.expense.amount").isEqualTo("260.00");
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.totals.plannedResult.amount")
+                .isEqualTo("1663.00");
+        assertThat(result).bodyJson().extractingPath("$.months[0].plannedResult").isNull();
+        assertThat(result).bodyJson().extractingPath("$.months[1].plannedResult").isNull();
+        assertThat(result).bodyJson().extractingPath("$.months[2].plannedResult").isNull();
+        assertThat(result).bodyJson().extractingPath("$.real.state").isEqualTo("NOT_YET");
+        assertThat(result).bodyJson().extractingPath("$.real.missing.amount").isEqualTo("160.00");
+        assertThat(result).bodyJson().extractingPath("$.planned.paybackUnits").isEqualTo(19);
+    }
+
+    @Test
+    void monthlyActualStillShowsMonthlyPlan() {
+        UUID venture = activeFoodSweets("\"2026-10-01\"");
+        mark(venture, "INCOME", "300.00", LocalDate.of(2026, 10, 20));
+
+        var result = get(venture);
+
+        assertThat(result).hasStatus(200);
+        assertThat(result).bodyJson().extractingPath("$.periodKind").isEqualTo("MONTHLY");
+        assertThat(result).bodyJson().extractingPath("$.seasonStartsOn").isNull();
+        assertThat(result).bodyJson().extractingPath("$.planned.paybackUnits").isNull();
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.months[0].plannedResult.amount")
+                .isEqualTo("540.00");
+    }
+
     private UUID activeFoodSweets(String day) {
         var created = send(HttpMethod.POST, "/ventures", "{\"templateKey\":\"food-sweets\",\"name\":\"Doces da Ana\"}");
         assertThat(created).hasStatus(201);

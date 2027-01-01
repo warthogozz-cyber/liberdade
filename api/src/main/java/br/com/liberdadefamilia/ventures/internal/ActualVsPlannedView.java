@@ -5,11 +5,13 @@ import br.com.liberdadefamilia.ventures.domain.ActualVsPlannedResult;
 import br.com.liberdadefamilia.ventures.domain.Comparison;
 import br.com.liberdadefamilia.ventures.domain.MonthRow;
 import br.com.liberdadefamilia.ventures.domain.PaybackState;
+import br.com.liberdadefamilia.ventures.domain.PeriodKind;
 import br.com.liberdadefamilia.ventures.domain.RealPayback;
 import br.com.liberdadefamilia.ventures.domain.RealPaybackState;
 import br.com.liberdadefamilia.ventures.domain.VentureFigures;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.Currency;
 import java.util.List;
@@ -20,7 +22,14 @@ import org.jspecify.annotations.Nullable;
  * first, the sums over the whole period and the real payback. A planned figure is absent outside the planned period.
  */
 record ActualVsPlannedView(
-        List<MonthView> months, TotalsView totals, PlannedView planned, RealView real, String currency) {
+        PeriodKind periodKind,
+        @Nullable @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED) LocalDate seasonStartsOn,
+        @Nullable @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED) LocalDate seasonEndsOn,
+        List<MonthView> months,
+        TotalsView totals,
+        PlannedView planned,
+        RealView real,
+        String currency) {
 
     record MonthView(
             YearMonth month,
@@ -69,6 +78,9 @@ record ActualVsPlannedView(
             @Nullable @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
             Long paybackMonths,
 
+            @Nullable @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+            Long paybackUnits,
+
             PaybackState paybackState) {}
 
     record RealView(
@@ -81,12 +93,24 @@ record ActualVsPlannedView(
             Integer months,
 
             @Nullable @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+            Integer units,
+
+            @Nullable @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
             Money missing) {}
 
-    static ActualVsPlannedView of(ActualVsPlannedResult result, VentureFigures planned, Currency currency) {
+    static ActualVsPlannedView of(
+            PeriodKind periodKind,
+            @Nullable LocalDate seasonStartsOn,
+            @Nullable LocalDate seasonEndsOn,
+            ActualVsPlannedResult result,
+            VentureFigures planned,
+            Currency currency) {
         ActualVsPlannedResult.Totals totals = result.totals();
         RealPayback real = result.real();
         return new ActualVsPlannedView(
+                periodKind,
+                seasonStartsOn,
+                seasonEndsOn,
                 result.months().stream().map(row -> monthOf(row, currency)).toList(),
                 new TotalsView(
                         money(totals.income(), currency),
@@ -100,11 +124,13 @@ record ActualVsPlannedView(
                 new PlannedView(
                         Money.of(planned.initialInvestment(), currency),
                         planned.paybackMonths(),
+                        planned.paybackUnits(),
                         planned.paybackState()),
                 new RealView(
                         real.state(),
                         money(real.investment(), currency),
                         real.months(),
+                        real.units(),
                         money(real.missing(), currency)),
                 currency.getCurrencyCode());
     }
