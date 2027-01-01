@@ -111,7 +111,7 @@ class ExportTemplatesIT {
                 .containsExactly(milk + ";" + market + ";;2026-11-25;Unidade;1,0000;5,5000");
 
         String json = text(files.get("dados.json"));
-        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(15);
+        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(16);
         assertThat(JsonPath.<List<String>>read(json, "$.shoppingListTemplates[*].name"))
                 .containsExactly("Compra do mês", "Vazio Exemplo");
         assertThat(JsonPath.<List<?>>read(json, "$.shoppingListTemplates[1].items"))

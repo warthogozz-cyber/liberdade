@@ -11,6 +11,8 @@ import br.com.liberdadefamilia.gamification.ExportedAchievement;
 import br.com.liberdadefamilia.identity.UserDirectory;
 import br.com.liberdadefamilia.identity.UserProfile;
 import br.com.liberdadefamilia.identity.UserSummary;
+import br.com.liberdadefamilia.learn.ExportedLessonProgress;
+import br.com.liberdadefamilia.learn.LearnExport;
 import br.com.liberdadefamilia.ledger.ExportedAccount;
 import br.com.liberdadefamilia.ledger.ExportedCategory;
 import br.com.liberdadefamilia.ledger.ExportedTag;
@@ -89,7 +91,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Service
 class ExportService {
 
-    private static final int FORMAT_VERSION = 15;
+    private static final int FORMAT_VERSION = 16;
     private static final ZoneId FORTALEZA = ZoneId.of("America/Fortaleza");
     private static final List<String> TRANSACTION_HEADER = List.of(
             "data",
@@ -200,6 +202,14 @@ class ExportService {
     /** An achievement the person earned, with the family it belongs to. */
     private record PersonalAchievement(UUID workspaceId, String key, Instant earnedAt) {}
 
+    /** A completed lesson of the person; familyName goes to the CSV only, not to dados.json. */
+    private record PersonalLearningProgress(
+            UUID workspaceId,
+            @JsonIgnore String familyName,
+            String trackSlug,
+            String lessonSlug,
+            Instant completedAt) {}
+
     private record PersonalData(
             UserProfile profile,
             List<PersonalMembership> memberships,
@@ -211,6 +221,7 @@ class ExportService {
             List<PersonalContribution> goalContributions,
             List<PersonalVenture> ventures,
             List<PersonalAchievement> achievements,
+            List<PersonalLearningProgress> learningProgress,
             Map<UUID, Map<UUID, String>> names) {}
 
     /** An order as written in the export: the amount as decimal text, like the rest of it. */
@@ -270,6 +281,7 @@ class ExportService {
     private final VenturesExport ventures;
     private final MarketsExport markets;
     private final AchievementExport achievements;
+    private final LearnExport learn;
     private final BillingExport billing;
     private final AuditTrail audit;
     private final ConsentService consents;
@@ -287,6 +299,7 @@ class ExportService {
             VenturesExport ventures,
             MarketsExport markets,
             AchievementExport achievements,
+            LearnExport learn,
             BillingExport billing,
             AuditTrail audit,
             ConsentService consents,
@@ -301,6 +314,7 @@ class ExportService {
         this.ventures = ventures;
         this.markets = markets;
         this.achievements = achievements;
+        this.learn = learn;
         this.billing = billing;
         this.audit = audit;
         this.consents = consents;
@@ -358,6 +372,7 @@ class ExportService {
         List<PersonalContribution> contributions = new ArrayList<>();
         List<PersonalVenture> personalVentures = new ArrayList<>();
         List<PersonalAchievement> earned = new ArrayList<>();
+        List<PersonalLearningProgress> learningProgress = new ArrayList<>();
         Map<UUID, Map<UUID, String>> names = new HashMap<>();
         for (MemberSummary m : mine) {
             String family = familyNames.getOrDefault(m.workspaceId(), "");
@@ -412,6 +427,10 @@ class ExportService {
             for (ExportedAchievement a : achievements.of(m.workspaceId(), m.membershipId())) {
                 earned.add(new PersonalAchievement(m.workspaceId(), a.key(), a.earnedAt()));
             }
+            for (ExportedLessonProgress l : learn.of(m.workspaceId(), m.membershipId())) {
+                learningProgress.add(new PersonalLearningProgress(
+                        m.workspaceId(), family, l.trackSlug(), l.lessonSlug(), l.completedAt()));
+            }
         }
         transactions.sort(Comparator.comparing(PersonalTransaction::occurredOn)
                 .thenComparing(PersonalTransaction::createdAt)
@@ -452,6 +471,7 @@ class ExportService {
                 contributions,
                 personalVentures,
                 earned,
+                learningProgress,
                 names);
     }
 
@@ -557,6 +577,7 @@ class ExportService {
         root.put("goalContributions", data.goalContributions());
         root.put("ventures", data.ventures());
         root.put("achievements", data.achievements());
+        root.put("learningProgress", data.learningProgress());
 
         List<List<String>> rows = new ArrayList<>();
         for (PersonalTransaction t : data.transactions()) {
@@ -604,6 +625,15 @@ class ExportService {
                     c.amount().currency().getCurrencyCode()));
         }
 
+        List<List<String>> learningRows = new ArrayList<>();
+        for (PersonalLearningProgress l : data.learningProgress()) {
+            learningRows.add(List.of(
+                    l.familyName(),
+                    l.trackSlug(),
+                    l.lessonSlug(),
+                    l.completedAt().toString()));
+        }
+
         Map<String, byte[]> files = new LinkedHashMap<>();
         files.put("dados.json", json.writerWithDefaultPrettyPrinter().writeValueAsBytes(root));
         files.put("lancamentos.csv", csv.toBytes(header, rows, Set.of(3)));
@@ -612,6 +642,9 @@ class ExportService {
                 csv.toBytes(List.of("familia", "meta", "data", "valor", "moeda"), contributionRows, Set.of(3)));
         files.put(
                 "atividade.csv", csv.toBytes(List.of("quando", "acao", "quem", "navegador", "sistema"), activityRows));
+        files.put(
+                "aprender-progresso.csv",
+                csv.toBytes(List.of("familia", "trilha", "licao", "concluida_em"), learningRows));
         zip(out, files);
     }
 
