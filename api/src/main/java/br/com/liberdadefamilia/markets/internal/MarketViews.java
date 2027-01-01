@@ -324,5 +324,7 @@ final class MarketViews {
             @Schema(example = "4.9900") String unitPrice,
             ProductUnit unit,
             LocalDate observedOn,
-            boolean old) {}
+            boolean old,
+            @Nullable @Schema(nullable = true, example = "40.0000") String normalizedUnitPrice,
+            @Nullable @Schema(nullable = true) ProductUnit normalizedUnit) {}
 }

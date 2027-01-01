@@ -10,10 +10,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Totals the shopping list at each chosen market. Only the items that can be compared fairly count: priced at every
- * chosen market, in the same unit. Money stays in {@link BigDecimal} and is rounded once, at the end.
+ * chosen market, in the same unit or in convertible units of the same dimension matching the product unit. Money stays
+ * in {@link BigDecimal} and is rounded once, at the end.
  */
 public final class ComparisonCalculator {
 
@@ -21,8 +23,13 @@ public final class ComparisonCalculator {
 
     private ComparisonCalculator() {}
 
-    /** A list item: its quantity and the last price at the markets that have one. */
-    public record ItemPrices(UUID productId, BigDecimal quantity, Map<UUID, PricePoint> byMarket) {}
+    /** A list item: its quantity, the last price at the markets that have one, and the product's own unit. */
+    public record ItemPrices(
+            UUID productId, BigDecimal quantity, Map<UUID, PricePoint> byMarket, @Nullable ProductUnit productUnit) {
+        public ItemPrices(UUID productId, BigDecimal quantity, Map<UUID, PricePoint> byMarket) {
+            this(productId, quantity, byMarket, null);
+        }
+    }
 
     /** The last price of a product at a market. */
     public record PricePoint(BigDecimal unitPrice, ProductUnit unit, LocalDate observedOn) {}
@@ -69,13 +76,24 @@ public final class ComparisonCalculator {
                 if (!complete) {
                     continue;
                 }
+                boolean convert = false;
                 if (units.size() > 1) {
-                    mismatch.add(item.productId());
-                    continue;
+                    if (!convertible(units, item.productUnit())) {
+                        mismatch.add(item.productId());
+                        continue;
+                    }
+                    convert = true;
                 }
                 common.add(item.productId());
+                BigDecimal quantity = convert
+                        ? UnitNormalizer.normalizeQuantity(item.quantity(), item.productUnit())
+                        : item.quantity();
                 for (UUID market : markets) {
-                    BigDecimal line = item.byMarket().get(market).unitPrice().multiply(item.quantity());
+                    PricePoint point = item.byMarket().get(market);
+                    BigDecimal unitPrice = convert
+                            ? UnitNormalizer.normalizePrice(point.unitPrice(), point.unit()).unitPrice()
+                            : point.unitPrice();
+                    BigDecimal line = unitPrice.multiply(quantity);
                     sums.merge(market, line, BigDecimal::add);
                 }
             }
@@ -83,5 +101,21 @@ public final class ComparisonCalculator {
         Map<UUID, BigDecimal> totals = new LinkedHashMap<>();
         sums.forEach((market, sum) -> totals.put(market, sum.setScale(TOTAL_SCALE, RoundingMode.HALF_EVEN)));
         return new Comparison(totals, missing, common.size(), common, mismatch);
+    }
+
+    private static boolean convertible(Set<ProductUnit> units, @Nullable ProductUnit productUnit) {
+        if (productUnit == null) {
+            return false;
+        }
+        UnitNormalizer.Dimension dimension = UnitNormalizer.dimensionOf(productUnit);
+        if (dimension == UnitNormalizer.Dimension.EXACT) {
+            return false;
+        }
+        for (ProductUnit unit : units) {
+            if (UnitNormalizer.dimensionOf(unit) != dimension) {
+                return false;
+            }
+        }
+        return true;
     }
 }
