@@ -8,6 +8,7 @@ export const OPTIONAL_MODULES: readonly ModuleKey[] = [
   'gamification',
   'ventures',
   'markets',
+  'learn',
 ]
 
 /**

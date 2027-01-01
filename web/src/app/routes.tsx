@@ -9,6 +9,7 @@ import { WelcomePage } from '@/features/onboarding/WelcomePage'
 // Registers the planning module and its messages; the screens load on demand.
 import '@/features/gamification/register'
 import '@/features/indicators/register'
+import '@/features/learn/register'
 import '@/features/markets/register'
 import '@/features/planning/register'
 import '@/features/recurrences/register'
@@ -253,6 +254,23 @@ export const routes: RouteObject[] = [
                     lazy: () =>
                       import('@/features/markets/MarketsRoutes').then((m) => ({
                         Component: m.MarketsRoutes,
+                      })),
+                  },
+                ],
+              },
+              {
+                // With the learn module off, its screens do not open either. Every role may read it.
+                element: (
+                  <ModuleRoute module="learn">
+                    <Outlet />
+                  </ModuleRoute>
+                ),
+                children: [
+                  {
+                    path: '/mais/aprender/*',
+                    lazy: () =>
+                      import('@/features/learn/LearnRoutes').then((m) => ({
+                        Component: m.LearnRoutes,
                       })),
                   },
                 ],

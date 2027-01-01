@@ -31,8 +31,15 @@ describe('ModulesPage', () => {
     renderModules()
 
     expect(await screen.findByText('Núcleo')).toBeInTheDocument()
-    expect(screen.getAllByText('Em breve')).toHaveLength(5)
-    for (const name of ['Planejamento', 'Indicadores', 'Conquistas', 'Projetos', 'Feira']) {
+    expect(screen.getAllByText('Em breve')).toHaveLength(6)
+    for (const name of [
+      'Planejamento',
+      'Indicadores',
+      'Conquistas',
+      'Projetos',
+      'Feira',
+      'Aprender',
+    ]) {
       expect(screen.getByRole('switch', { name })).toBeDisabled()
     }
   })
@@ -45,7 +52,7 @@ describe('ModulesPage', () => {
     const toggle = await screen.findByRole('switch', { name: 'Planejamento' })
     expect(toggle).toBeEnabled()
     expect(toggle).toHaveAttribute('aria-checked', 'false')
-    expect(screen.getAllByText('Em breve')).toHaveLength(4)
+    expect(screen.getAllByText('Em breve')).toHaveLength(5)
 
     fireEvent.click(toggle)
 
@@ -73,7 +80,7 @@ describe('ModulesPage', () => {
 
     expect(await screen.findByText('Planejamento')).toBeInTheDocument()
     expect(screen.queryByRole('switch')).not.toBeInTheDocument()
-    expect(screen.getAllByText('Em breve')).toHaveLength(5)
+    expect(screen.getAllByText('Em breve')).toHaveLength(6)
   })
 
   it('enableShowsNoticeAndLink', async () => {

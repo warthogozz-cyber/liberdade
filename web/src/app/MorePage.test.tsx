@@ -225,3 +225,26 @@ describe('MorePage feira entry', () => {
     expect(screen.queryByRole('link', { name: 'Feira' })).not.toBeInTheDocument()
   })
 })
+
+describe('MorePage learn entry', () => {
+  it.each(['OWNER', 'ADULT', 'YOUTH', 'VIEWER'] as const)('showsLearnWhenOnFor%s', async (role) => {
+    const workspace = seedMockFamily()
+    workspace.role = role
+    mockState.modules[workspace.id] = { learn: true }
+    renderWithProviders(<MorePage />, { path: '/mais' })
+
+    expect(await screen.findByRole('link', { name: 'Aprender' })).toHaveAttribute(
+      'href',
+      '/mais/aprender',
+    )
+  })
+
+  it('showsNoLearnEntryWhenOff', async () => {
+    const workspace = seedMockFamily()
+    mockState.modules[workspace.id] = { learn: false }
+    renderWithProviders(<MorePage />, { path: '/mais' })
+
+    expect(await screen.findByText(workspace.name)).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Aprender' })).not.toBeInTheDocument()
+  })
+})
