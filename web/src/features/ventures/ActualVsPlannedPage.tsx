@@ -7,6 +7,7 @@ import { registerMessages } from '@/shared/i18n'
 import { useDocumentTitle } from '@/shared/ui'
 import { venturesMessages } from './messages.pt-BR'
 import { MonthsTable } from './MonthsTable'
+import { ProductSalesTable } from './ProductSalesTable'
 import { RealPaybackCards } from './RealPaybackCards'
 
 registerMessages(venturesMessages)
@@ -16,7 +17,7 @@ const outline = `flex min-h-12 items-center rounded-field border border-primary 
 
 const isNotFound = (error: unknown) => error instanceof ApiError && error.status === 404
 
-/** What a project really did against what it planned: the paybacks, then the months. */
+/** What a project really did against what it planned: the paybacks, then the months and sales. */
 export function ActualVsPlannedPage() {
   const intl = useIntl()
   const { id = '' } = useParams()
@@ -69,6 +70,12 @@ export function ActualVsPlannedPage() {
           periodKind={view.data.periodKind}
           months={view.data.months}
           totals={view.data.totals}
+        />
+        <ProductSalesTable
+          periodKind={view.data.periodKind}
+          months={view.data.months}
+          productSales={view.data.productSales}
+          otherIncome={view.data.otherIncome}
         />
         <Link to={transactions} className={`${outline} self-start`}>
           {intl.formatMessage({ id: 'ventures.real.transactions' })}
