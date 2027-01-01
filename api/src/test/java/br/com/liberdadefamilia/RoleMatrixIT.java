@@ -528,7 +528,23 @@ class RoleMatrixIT {
                                  "items":[{"newProductName":"Arroz","unit":"UN","quantity":"1","unitPrice":"4.99"}]}""".formatted(
                                         NfceKeyFixtures.make("43", "2611"))),
                         ownerAndAdult("POST " + W + "/markets/prices", W + "/markets/prices", """
-                                {"marketRef":"{market}","productId":"{productA}","unit":"UN","unitPrice":"4.99"}"""))
+                                {"marketRef":"{market}","productId":"{productA}","unit":"UN","unitPrice":"4.99"}"""),
+                        each(
+                                "GET " + W + "/markets/products/{id}/history",
+                                W + "/markets/products/{productA}/history",
+                                null,
+                                Outcome.OK,
+                                Outcome.OK,
+                                Outcome.OK,
+                                Outcome.OK),
+                        each(
+                                "GET " + W + "/markets/inflation",
+                                W + "/markets/inflation",
+                                null,
+                                Outcome.OK,
+                                Outcome.OK,
+                                Outcome.OK,
+                                Outcome.OK))
                 .flatMap(group -> group);
     }
 

@@ -78,6 +78,8 @@ describe('shoppingList', () => {
       marketsKeys.productsOverview('ws1'),
       marketsKeys.products('ws1', 'leite'),
       marketsKeys.prices('ws1', 'osm-node-1'),
+      marketsKeys.productHistory('ws1', 'prod-1', '12m'),
+      marketsKeys.inflation('ws1'),
     ]
     const prefixes = invalidationPrefixes('shopping-list')
     for (const key of keys) {

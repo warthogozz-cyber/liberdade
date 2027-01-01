@@ -149,4 +149,71 @@ class PriceRepository {
                 rs.getString("market_ref"),
                 rs.getString("market_name"));
     }
+
+    /** One historical price observation for a product, with derived receipt presence. */
+    record HistoryPriceRow(
+            LocalDate observedOn,
+            String marketRef,
+            @Nullable String marketName,
+            String unit,
+            BigDecimal unitPrice,
+            @Nullable BigDecimal quantity,
+            boolean hasReceipt) {}
+
+    /** One price observation across the workspace inside the basket inflation window. */
+    record WorkspacePriceRow(
+            UUID productId,
+            String productName,
+            String productUnit,
+            LocalDate observedOn,
+            String unit,
+            BigDecimal unitPrice) {}
+
+    /** Chronological history of one product between {@code from} and {@code to} inclusive. */
+    List<HistoryPriceRow> historyForProduct(UUID workspaceId, UUID productId, LocalDate from, LocalDate to) {
+        return jdbc.sql("""
+                        select r.observed_on, %s as market_ref, %s as market_name, r.unit, r.unit_price,
+                               r.quantity, (r.receipt_id is not null) as has_receipt
+                        from price_records r
+                        %s
+                        where r.workspace_id = :ws and r.product_id = :product
+                          and r.observed_on between :from and :to
+                        order by r.observed_on asc, r.created_at asc, r.id asc""".formatted(MARKET_REF, MARKET_NAME, MARKET_JOIN))
+                .param("ws", workspaceId)
+                .param("product", productId)
+                .param("from", from)
+                .param("to", to)
+                .query((rs, row) -> new HistoryPriceRow(
+                        rs.getObject("observed_on", LocalDate.class),
+                        rs.getString("market_ref"),
+                        rs.getString("market_name"),
+                        rs.getString("unit"),
+                        rs.getBigDecimal("unit_price"),
+                        rs.getBigDecimal("quantity"),
+                        rs.getBoolean("has_receipt")))
+                .list();
+    }
+
+    /** All workspace price observations between {@code from} and {@code to} inclusive, ordered by product and time. */
+    List<WorkspacePriceRow> workspacePricesInWindow(UUID workspaceId, LocalDate from, LocalDate to) {
+        return jdbc.sql("""
+                        select r.product_id, p.name as product_name, p.unit as product_unit,
+                               r.observed_on, r.unit, r.unit_price
+                        from price_records r
+                        join products p on p.workspace_id = r.workspace_id and p.id = r.product_id
+                        where r.workspace_id = :ws
+                          and r.observed_on between :from and :to
+                        order by r.product_id, r.observed_on asc, r.created_at asc, r.id asc""")
+                .param("ws", workspaceId)
+                .param("from", from)
+                .param("to", to)
+                .query((rs, row) -> new WorkspacePriceRow(
+                        rs.getObject("product_id", UUID.class),
+                        rs.getString("product_name"),
+                        rs.getString("product_unit"),
+                        rs.getObject("observed_on", LocalDate.class),
+                        rs.getString("unit"),
+                        rs.getBigDecimal("unit_price")))
+                .list();
+    }
 }

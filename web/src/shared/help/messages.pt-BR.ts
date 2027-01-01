@@ -15,6 +15,10 @@ export const helpMessages = {
     'Previstos são contas que você espera pagar. Toque em Confirmar quando acontecerem.',
   'tips.shoppingList': 'A lista é da família toda e muda ao vivo em todos os aparelhos.',
   'tips.products': 'Se dois nomes são o mesmo produto, junte para os preços ficarem em um só.',
+  'tips.productHistory':
+    'Acompanhe como o preço mudou em cada mercado ao longo do tempo. Alterne para tabela quando preferir.',
+  'tips.basketInflation':
+    'Compara a média simples dos seus preços com o IPCA 12 meses. É apenas educativo.',
   'tips.budget': 'Você recebe um aviso quando um gasto chega a 80% do limite. É só para ajudar.',
   'tips.goals':
     'Guardar soma dinheiro na meta. Se a meta acompanha uma conta, o valor vem do saldo dela.',

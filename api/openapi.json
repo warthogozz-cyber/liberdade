@@ -2258,6 +2258,47 @@
         ]
       }
     },
+    "/v1/workspaces/{ws}/markets/inflation": {
+      "get": {
+        "operationId": "inflation",
+        "parameters": [
+          {
+            "description": "Workspace (family) id",
+            "in": "path",
+            "name": "ws",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "window",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "12m"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BasketInflationView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "price-analytics-controller"
+        ]
+      }
+    },
     "/v1/workspaces/{ws}/markets/list": {
       "get": {
         "operationId": "listItems",
@@ -2729,6 +2770,56 @@
         },
         "tags": [
           "products-controller"
+        ]
+      }
+    },
+    "/v1/workspaces/{ws}/markets/products/{id}/history": {
+      "get": {
+        "operationId": "productHistory",
+        "parameters": [
+          {
+            "description": "Workspace (family) id",
+            "in": "path",
+            "name": "ws",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "window",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "12m"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductHistoryView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "price-analytics-controller"
         ]
       }
     },
@@ -5159,6 +5250,77 @@
         },
         "nullable": true
       },
+      "BasketInflationView": {
+        "type": "object",
+        "properties": {
+          "comparableCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "excludedShortSpanCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "incompatibleProductCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ipca12m": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InflationSnapshot"
+              }
+            ],
+            "nullable": true
+          },
+          "ipcaStatus": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "STALE",
+              "UNAVAILABLE",
+              "MODULE_OFF"
+            ]
+          },
+          "methodology": {
+            "type": "string",
+            "nullable": true
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date"
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "personalVariationPercent": {
+            "type": "string",
+            "nullable": true,
+            "example": "10.0"
+          },
+          "products": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InflationProductView"
+            }
+          },
+          "requiredCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "INSUFFICIENT_DATA"
+            ]
+          },
+          "window": {
+            "type": "string"
+          }
+        }
+      },
       "BreakEvenView": {
         "type": "object",
         "properties": {
@@ -6504,6 +6666,102 @@
           }
         }
       },
+      "HistoryPointView": {
+        "type": "object",
+        "properties": {
+          "marketName": {
+            "type": "string",
+            "nullable": true
+          },
+          "marketRef": {
+            "type": "string"
+          },
+          "normalizedUnit": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "UN",
+              "KG",
+              "G",
+              "L",
+              "ML",
+              "CX",
+              "PCT",
+              "DZ"
+            ]
+          },
+          "normalizedUnitPrice": {
+            "type": "string",
+            "nullable": true,
+            "example": "20.0"
+          },
+          "observedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "quantity": {
+            "pattern": "^\\d{1,15}(\\.\\d{1,4})?$",
+            "type": "string",
+            "nullable": true,
+            "example": "1.0"
+          },
+          "source": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "UN",
+              "KG",
+              "G",
+              "L",
+              "ML",
+              "CX",
+              "PCT",
+              "DZ"
+            ]
+          },
+          "unitPrice": {
+            "type": "string",
+            "example": "0.02"
+          }
+        }
+      },
+      "HistorySummaryView": {
+        "type": "object",
+        "properties": {
+          "firstDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "firstPrice": {
+            "type": "string",
+            "example": "10.0"
+          },
+          "lastDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "lastPrice": {
+            "type": "string",
+            "example": "11.0"
+          },
+          "maxPrice": {
+            "type": "string",
+            "example": "12.0"
+          },
+          "minPrice": {
+            "type": "string",
+            "example": "9.5"
+          },
+          "variationPercent": {
+            "type": "string",
+            "nullable": true,
+            "example": "10.0"
+          }
+        },
+        "nullable": true
+      },
       "HomeRequest": {
         "type": "object",
         "properties": {
@@ -6677,6 +6935,89 @@
             }
           }
         }
+      },
+      "InflationProductView": {
+        "type": "object",
+        "properties": {
+          "canonicalUnit": {
+            "type": "string",
+            "enum": [
+              "UN",
+              "KG",
+              "G",
+              "L",
+              "ML",
+              "CX",
+              "PCT",
+              "DZ"
+            ]
+          },
+          "firstDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "firstPrice": {
+            "type": "string",
+            "example": "10.0"
+          },
+          "lastDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "lastPrice": {
+            "type": "string",
+            "example": "11.0"
+          },
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "productName": {
+            "type": "string"
+          },
+          "spanDays": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "variationPercent": {
+            "type": "string",
+            "example": "10.0"
+          }
+        }
+      },
+      "InflationSnapshot": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "referenceDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "sourceName": {
+            "type": "string"
+          },
+          "sourceRef": {
+            "type": "string"
+          },
+          "sourceUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "stale": {
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "nullable": true
       },
       "InstagramEmbedView": {
         "type": "object",
@@ -7814,6 +8155,64 @@
           },
           "unitCost": {
             "$ref": "#/components/schemas/Money"
+          }
+        }
+      },
+      "ProductHistoryView": {
+        "type": "object",
+        "properties": {
+          "canonicalUnit": {
+            "type": "string",
+            "enum": [
+              "UN",
+              "KG",
+              "G",
+              "L",
+              "ML",
+              "CX",
+              "PCT",
+              "DZ"
+            ]
+          },
+          "hasIncompatibleUnits": {
+            "type": "boolean"
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistoryPointView"
+            }
+          },
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "productName": {
+            "type": "string"
+          },
+          "productUnit": {
+            "type": "string",
+            "enum": [
+              "UN",
+              "KG",
+              "G",
+              "L",
+              "ML",
+              "CX",
+              "PCT",
+              "DZ"
+            ]
+          },
+          "summary": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HistorySummaryView"
+              }
+            ],
+            "nullable": true
+          },
+          "window": {
+            "type": "string"
           }
         }
       },

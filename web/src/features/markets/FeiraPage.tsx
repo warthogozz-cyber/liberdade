@@ -263,6 +263,9 @@ export function FeiraPage() {
         <Link to="/mais/feira/produtos" className={outline}>
           <FormattedMessage id="markets.products.link" />
         </Link>
+        <Link to="/mais/feira/inflacao" className={outline}>
+          <FormattedMessage id="markets.inflation.link" />
+        </Link>
       </div>
 
       {settled && <PageTour id="markets" />}
