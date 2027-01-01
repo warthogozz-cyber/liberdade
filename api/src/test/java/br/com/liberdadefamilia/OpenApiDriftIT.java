@@ -56,7 +56,10 @@ class OpenApiDriftIT {
         CommittedContract.assertMatches(CONTRACT, served);
     }
 
-    /** Every quantity is decimal text; the schema says which text the API accepts, so clients can check it. */
+    /**
+     * Every decimal-text quantity carries the pattern clients check. Integer unit counts (product sales on
+     * transactions) are not decimal text and are skipped.
+     */
     @Test
     void quantitiesCarryTheDecimalPattern() {
         var result = mvc.get().uri("/v3/api-docs").exchange();
@@ -67,7 +70,8 @@ class OpenApiDriftIT {
         int checked = 0;
         for (var schema : served.path("components").path("schemas").properties()) {
             JsonNode quantity = schema.getValue().path("properties").path("quantity");
-            if (quantity.isMissingNode()) {
+            if (quantity.isMissingNode()
+                    || "integer".equals(quantity.path("type").asString())) {
                 continue;
             }
             checked++;

@@ -37,7 +37,9 @@ record TransactionView(
         UUID memberId,
         Instant createdAt,
         long version,
-        @Nullable @Schema(nullable = true) UUID ventureId) {
+        @Nullable @Schema(nullable = true) UUID ventureId,
+        @Nullable @Schema(nullable = true) UUID ventureProductId,
+        @Nullable @Schema(nullable = true) Integer quantity) {
 
     static final String CONFIRMED = "CONFIRMED";
     static final String PLANNED = "PLANNED";
@@ -66,10 +68,12 @@ record TransactionView(
                 memberId,
                 createdAt,
                 version,
-                ventureId);
+                ventureId,
+                ventureProductId,
+                quantity);
     }
 
-    /** The same transaction without its venture, as the youth gets it. */
+    /** The same transaction without its venture or product sale, as the youth gets it. */
     TransactionView withoutVenture() {
         return new TransactionView(
                 id,
@@ -89,6 +93,8 @@ record TransactionView(
                 memberId,
                 createdAt,
                 version,
+                null,
+                null,
                 null);
     }
 }

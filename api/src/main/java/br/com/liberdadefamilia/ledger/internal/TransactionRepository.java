@@ -36,6 +36,7 @@ class TransactionRepository {
     private static final String COLUMNS = """
             id, kind, amount, currency, occurred_on, account_id, to_account_id, category_id, description, payment_method,
             status, scheduled_on, recurring_rule_id, import_key, member_id, created_at, version, venture_id,
+            venture_product_id, quantity,
             (select coalesce(array_agg(tg.name order by lower(tg.name), tg.id), cast('{}' as text[]))
              from transaction_tags tt
              join tags tg on tg.workspace_id = tt.workspace_id and tg.id = tt.tag_id
@@ -87,10 +88,10 @@ class TransactionRepository {
                         insert into transactions
                             (id, workspace_id, kind, amount, currency, occurred_on,
                              account_id, to_account_id, category_id, description, payment_method, member_id,
-                             created_by, venture_id)
+                             created_by, venture_id, venture_product_id, quantity)
                         values (:id, :workspaceId, :kind, :amount, :currency, :occurredOn,
                                 :accountId, :toAccountId, :categoryId, :description, :paymentMethod, :memberId,
-                                :createdBy, :ventureId)
+                                :createdBy, :ventureId, :ventureProductId, :quantity)
                         on conflict (id) do nothing
                         returning\s""" + COLUMNS)
                 .param("id", request.id())
@@ -107,6 +108,8 @@ class TransactionRepository {
                 .param("memberId", memberId)
                 .param("createdBy", createdBy)
                 .param("ventureId", request.ventureId())
+                .param("ventureProductId", request.ventureProductId())
+                .param("quantity", request.quantity())
                 .query(TransactionRepository::view)
                 .optional();
     }
@@ -584,7 +587,9 @@ class TransactionRepository {
                 rs.getObject("member_id", UUID.class),
                 rs.getObject("created_at", OffsetDateTime.class).toInstant(),
                 rs.getLong("version"),
-                rs.getObject("venture_id", UUID.class));
+                rs.getObject("venture_id", UUID.class),
+                rs.getObject("venture_product_id", UUID.class),
+                rs.getObject("quantity", Integer.class));
     }
 
     private static List<String> tagNames(Array array) throws SQLException {
