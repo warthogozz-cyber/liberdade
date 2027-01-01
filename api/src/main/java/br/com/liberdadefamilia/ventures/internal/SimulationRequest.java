@@ -1,5 +1,6 @@
 package br.com.liberdadefamilia.ventures.internal;
 
+import br.com.liberdadefamilia.ventures.domain.PeriodKind;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
 import java.util.List;
@@ -39,7 +40,10 @@ record SimulationRequest(
         BigDecimal targetMarginPercent,
 
         @Nullable @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
-        List<SupplyInput> supplies) {
+        List<SupplyInput> supplies,
+
+        @Nullable @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+        PeriodKind periodKind) {
 
     /** A cost line: a decimal text such as "12.50". */
     record SimulationCost(
@@ -60,7 +64,13 @@ record SimulationRequest(
             @Schema(type = "string", pattern = "^[0-9]+([.][0-9]{1,2})?$", example = "4.50")
             BigDecimal unitPrice,
 
-            int plannedUnitsMonth,
+            @Nullable @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+            Integer plannedUnits,
+
+            @Deprecated
+            @Nullable
+            @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED, deprecated = true)
+            Integer plannedUnitsMonth,
 
             @Nullable @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
             CostMode costMode,
@@ -81,5 +91,11 @@ record SimulationRequest(
             Integer labourMinutes,
 
             @Nullable @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
-            List<RecipeLineInput> recipeLines) {}
+            List<RecipeLineInput> recipeLines) {
+
+        /** {@code plannedUnits} always wins when both fields are sent, regardless of JSON key order (D2). */
+        @Nullable Integer resolvedPlannedUnits() {
+            return plannedUnits != null ? plannedUnits : plannedUnitsMonth;
+        }
+    }
 }

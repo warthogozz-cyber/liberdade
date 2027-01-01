@@ -1,6 +1,7 @@
 package br.com.liberdadefamilia.ventures.internal;
 
 import br.com.liberdadefamilia.shared.Money;
+import br.com.liberdadefamilia.ventures.domain.PeriodKind;
 import br.com.liberdadefamilia.ventures.domain.VentureStatus;
 import br.com.liberdadefamilia.ventures.domain.VentureType;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -18,6 +19,9 @@ record VentureView(
         VentureStatus status,
         @Nullable @Schema(nullable = true) LocalDate startedOn,
         @Nullable @Schema(nullable = true) LocalDate closedOn,
+        PeriodKind periodKind,
+        @Nullable @Schema(nullable = true) LocalDate seasonStartsOn,
+        @Nullable @Schema(nullable = true) LocalDate seasonEndsOn,
         String currency,
         Money hourlyRate,
         @Schema(example = "0.0") String cardFeePercent,

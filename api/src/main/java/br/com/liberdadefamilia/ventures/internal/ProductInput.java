@@ -23,7 +23,13 @@ record ProductInput(
         @Schema(type = "string", pattern = "^[0-9]+([.][0-9]{1,2})?$", example = "4.50")
         BigDecimal unitPrice,
 
-        int plannedUnitsMonth,
+        @Nullable @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+        Integer plannedUnits,
+
+        @Deprecated
+        @Nullable
+        @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED, deprecated = true)
+        Integer plannedUnitsMonth,
 
         @Nullable @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
         CostMode costMode,
@@ -50,5 +56,10 @@ record ProductInput(
         if (name != null) {
             name = name.strip();
         }
+    }
+
+    /** {@code plannedUnits} always wins when both fields are sent, regardless of JSON key order (D2). */
+    @Nullable Integer resolvedPlannedUnits() {
+        return plannedUnits != null ? plannedUnits : plannedUnitsMonth;
     }
 }

@@ -1,7 +1,10 @@
 package br.com.liberdadefamilia.ventures.internal;
 
+import br.com.liberdadefamilia.ventures.domain.PeriodKind;
 import br.com.liberdadefamilia.ventures.domain.VentureFigures;
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -24,6 +27,7 @@ final class VentureValidation {
     static final int MAX_YIELD = 10_000;
     static final int MAX_MINUTES = 10_000;
     static final int MAX_STEPS = 20;
+    static final long MAX_SEASON_DAYS = 366;
     static final BigDecimal DEFAULT_LOSS_PERCENT = new BigDecimal("5.0");
     static final BigDecimal DEFAULT_TARGET_MARGIN_PERCENT = new BigDecimal("50.0");
 
@@ -83,9 +87,28 @@ final class VentureValidation {
         requireAmount(amount, true, "O preço precisa ser maior que zero, ter até 2 casas e até 999.999.999,99.");
     }
 
-    static void plannedUnits(int units) {
-        if (units < 0 || units > MAX_UNITS) {
-            throw VentureRejectedException.invalid("A venda prevista precisa ficar entre 0 e 1.000.000 por mês.");
+    static void plannedUnits(@Nullable Integer units) {
+        if (units == null || units < 0 || units > MAX_UNITS) {
+            throw VentureRejectedException.invalid("A venda prevista precisa ficar entre 0 e 1.000.000.");
+        }
+    }
+
+    static void seasonDates(
+            PeriodKind periodKind, @Nullable LocalDate seasonStartsOn, @Nullable LocalDate seasonEndsOn) {
+        if (periodKind == PeriodKind.MONTHLY) {
+            if (seasonStartsOn != null || seasonEndsOn != null) {
+                throw VentureRejectedException.invalid("Um projeto mensal não tem datas de temporada.");
+            }
+            return;
+        }
+        if (seasonStartsOn == null || seasonEndsOn == null) {
+            throw VentureRejectedException.invalid("Informe as datas de início e fim da temporada.");
+        }
+        if (seasonEndsOn.isBefore(seasonStartsOn)) {
+            throw VentureRejectedException.invalid("O fim da temporada não pode ser antes do início.");
+        }
+        if (ChronoUnit.DAYS.between(seasonStartsOn, seasonEndsOn) > MAX_SEASON_DAYS) {
+            throw VentureRejectedException.invalid("A temporada pode ter no máximo 366 dias.");
         }
     }
 
@@ -149,14 +172,14 @@ final class VentureValidation {
             @Nullable CostMode rawMode,
             @Nullable BigDecimal unitVariableCost,
             BigDecimal unitPrice,
-            int plannedUnitsMonth,
+            @Nullable Integer plannedUnits,
             @Nullable Integer recipeYield,
             @Nullable BigDecimal rawLossPercent,
             @Nullable Integer rawLabourMinutes,
             @Nullable List<RecipeLineInput> rawLines,
             int supplyCount) {
         unitPrice(unitPrice);
-        plannedUnits(plannedUnitsMonth);
+        plannedUnits(plannedUnits);
         CostMode mode = rawMode == null ? CostMode.MANUAL : rawMode;
         if (mode == CostMode.MANUAL) {
             unitCost(unitVariableCost);
@@ -164,7 +187,7 @@ final class VentureValidation {
                     CostMode.MANUAL,
                     unitVariableCost,
                     unitPrice,
-                    plannedUnitsMonth,
+                    plannedUnits,
                     0,
                     DEFAULT_LOSS_PERCENT,
                     0,
@@ -195,7 +218,7 @@ final class VentureValidation {
             }
             requireQuantity(line.quantity(), "A quantidade da linha precisa ser maior que zero e ter até 3 casas.");
         }
-        return new ProductPlan(CostMode.RECIPE, null, unitPrice, plannedUnitsMonth, recipeYield, loss, minutes, lines);
+        return new ProductPlan(CostMode.RECIPE, null, unitPrice, plannedUnits, recipeYield, loss, minutes, lines);
     }
 
     /** A step title: 1 to 80 characters, not blank. */
@@ -259,6 +282,9 @@ final class VentureValidation {
                 figures.monthlyProfit()));
         if (figures.profitPayingLabour() != null) {
             values.add(figures.profitPayingLabour());
+        }
+        if (figures.investmentPerUnit() != null) {
+            values.add(figures.investmentPerUnit());
         }
         if (figures.breakEven().revenue() != null) {
             values.add(figures.breakEven().revenue());

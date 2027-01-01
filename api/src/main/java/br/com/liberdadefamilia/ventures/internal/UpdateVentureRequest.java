@@ -1,5 +1,6 @@
 package br.com.liberdadefamilia.ventures.internal;
 
+import br.com.liberdadefamilia.ventures.domain.PeriodKind;
 import br.com.liberdadefamilia.ventures.domain.VentureType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
@@ -9,8 +10,8 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Replaces the project's name, type, start day and all of its items, supplies and products at once: what does not come
- * is removed, and the order of each list is the position. {@code version} is the one the caller read.
+ * Replaces the project's name, type, period, start day and all of its items, supplies and products at once: what does
+ * not come is removed, and the order of each list is the position. {@code version} is the one the caller read.
  */
 record UpdateVentureRequest(
         @NotNull Long version,
@@ -30,7 +31,10 @@ record UpdateVentureRequest(
         @Nullable @Schema(nullable = true, type = "string", pattern = "^[0-9]+([.][0-9])?$", example = "50.0")
         BigDecimal targetMarginPercent,
 
-        @Nullable @Schema(nullable = true) List<SupplyInput> supplies) {
+        @Nullable @Schema(nullable = true) List<SupplyInput> supplies,
+        @Nullable @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED) PeriodKind periodKind,
+        @Nullable @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED) LocalDate seasonStartsOn,
+        @Nullable @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED) LocalDate seasonEndsOn) {
 
     UpdateVentureRequest {
         if (name != null) {

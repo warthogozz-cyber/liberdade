@@ -21,5 +21,5 @@ record TemplatesView(List<TrackView> tracks) {
 
     record TemplateItemView(String name, Money amount) {}
 
-    record TemplateProductView(String name, Money unitVariableCost, Money unitPrice, int plannedUnitsMonth) {}
+    record TemplateProductView(String name, Money unitVariableCost, Money unitPrice, int plannedUnits) {}
 }

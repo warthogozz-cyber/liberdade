@@ -1,5 +1,6 @@
 package br.com.liberdadefamilia.ventures.internal;
 
+import br.com.liberdadefamilia.ventures.domain.PeriodKind;
 import br.com.liberdadefamilia.ventures.domain.RecipePer;
 import br.com.liberdadefamilia.ventures.domain.VentureStatus;
 import br.com.liberdadefamilia.ventures.domain.VentureType;
@@ -19,6 +20,9 @@ record StoredVenture(
         VentureStatus status,
         @Nullable LocalDate startedOn,
         @Nullable LocalDate closedOn,
+        PeriodKind periodKind,
+        @Nullable LocalDate seasonStartsOn,
+        @Nullable LocalDate seasonEndsOn,
         String currency,
         BigDecimal hourlyRate,
         BigDecimal cardFeePercent,

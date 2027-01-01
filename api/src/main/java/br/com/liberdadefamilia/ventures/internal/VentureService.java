@@ -8,6 +8,7 @@ import br.com.liberdadefamilia.ventures.VentureChanged;
 import br.com.liberdadefamilia.ventures.VentureClosed;
 import br.com.liberdadefamilia.ventures.VentureDeleted;
 import br.com.liberdadefamilia.ventures.domain.CostLine;
+import br.com.liberdadefamilia.ventures.domain.PeriodKind;
 import br.com.liberdadefamilia.ventures.domain.Pricing;
 import br.com.liberdadefamilia.ventures.domain.ProductLine;
 import br.com.liberdadefamilia.ventures.domain.RecipeCalculator;
@@ -110,6 +111,12 @@ class VentureService {
             throw VentureRejectedException.invalid("Escolha o tipo do projeto.");
         }
         String currency = member.baseCurrency().getCurrencyCode();
+        PeriodKind periodKind = request.periodKind() == null ? PeriodKind.MONTHLY : request.periodKind();
+        LocalDate seasonStartsOn = request.seasonStartsOn();
+        LocalDate seasonEndsOn = request.seasonEndsOn();
+        if (template == null) {
+            VentureValidation.seasonDates(periodKind, seasonStartsOn, seasonEndsOn);
+        }
         ventures.lockFamily(workspaceId);
         if (limitReached(workspaceId)) {
             throw new VentureLimitReachedException();
@@ -119,7 +126,13 @@ class VentureService {
                 request.name(),
                 type,
                 template == null ? null : template.key(),
+                periodKind,
+                seasonStartsOn,
+                seasonEndsOn,
                 currency,
+                BigDecimal.ZERO,
+                BigDecimal.ZERO,
+                VentureValidation.DEFAULT_TARGET_MARGIN_PERCENT,
                 member.membershipId());
         List<String> steps = TemplateCatalog.BLANK_STEPS;
         if (template != null) {
@@ -148,6 +161,7 @@ class VentureService {
         if (request.version() != stored.version()) {
             throw VentureRejectedException.versionConflict();
         }
+        PeriodKind periodKind = request.periodKind() == null ? PeriodKind.MONTHLY : request.periodKind();
         BigDecimal hourlyRate = request.hourlyRate() == null ? BigDecimal.ZERO : request.hourlyRate();
         BigDecimal cardFeePercent = request.cardFeePercent() == null ? BigDecimal.ZERO : request.cardFeePercent();
         BigDecimal targetMarginPercent = request.targetMarginPercent() == null
@@ -156,6 +170,7 @@ class VentureService {
         List<SupplyInput> supplies = request.supplies() == null ? List.of() : request.supplies();
 
         VentureValidation.projectName(request.name());
+        VentureValidation.seasonDates(periodKind, request.seasonStartsOn(), request.seasonEndsOn());
         VentureValidation.itemCount(request.initialItems());
         VentureValidation.itemCount(request.fixedItems());
         VentureValidation.productCount(request.products());
@@ -170,7 +185,7 @@ class VentureService {
                     product.costMode(),
                     product.unitVariableCost(),
                     product.unitPrice(),
-                    product.plannedUnitsMonth(),
+                    product.resolvedPlannedUnits(),
                     product.recipeYield(),
                     product.lossPercent(),
                     product.labourMinutes(),
@@ -192,7 +207,8 @@ class VentureService {
                         .map(item -> new CostLine(item.amount()))
                         .toList(),
                 resolved,
-                pricing);
+                pricing,
+                periodKind);
         VentureValidation.figuresResult(preview);
 
         if (!ventures.update(
@@ -201,6 +217,9 @@ class VentureService {
                 request.name(),
                 request.type(),
                 request.startedOn(),
+                periodKind,
+                request.seasonStartsOn(),
+                request.seasonEndsOn(),
                 hourlyRate,
                 cardFeePercent,
                 targetMarginPercent,
@@ -541,9 +560,11 @@ class VentureService {
                 venture.status(),
                 venture.startedOn(),
                 venture.closedOn(),
+                venture.periodKind(),
                 Money.of(figures.monthlyProfit(), currency),
                 figures.paybackState(),
                 figures.paybackMonths(),
+                figures.paybackUnits(),
                 venture.hasExamples(),
                 venture.version());
     }
@@ -564,6 +585,9 @@ class VentureService {
                 venture.status(),
                 venture.startedOn(),
                 venture.closedOn(),
+                venture.periodKind(),
+                venture.seasonStartsOn(),
+                venture.seasonEndsOn(),
                 venture.currency(),
                 money2(venture.hourlyRate(), currency),
                 percent1(venture.cardFeePercent()),
@@ -676,6 +700,7 @@ class VentureService {
                                     labour);
                         })
                         .toList(),
-                pricing);
+                pricing,
+                venture.periodKind());
     }
 }
