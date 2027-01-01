@@ -66,7 +66,8 @@ export const learnMessages = {
   'learn.sim.error': 'Não deu para calcular agora. Confira os valores e tente de novo.',
   'learn.sim.invalid': 'Confira os números digitados antes de simular.',
   'learn.sim.resultHeading': 'Resultado da simulação',
-  'learn.sim.chartLegendHint': 'Resumo gráfico para apoio visual. Os valores exatos estão na tabela abaixo.',
+  'learn.sim.chartLegendHint':
+    'Resumo gráfico para apoio visual. Os valores exatos estão na tabela abaixo.',
   'learn.sim.unknownTitle': 'Simulador não encontrado',
   'learn.sim.unknownBody': 'Não encontramos esse simulador. Escolha uma das opções disponíveis.',
   'learn.sim.prefill.planning': 'Valor vindo do seu Planejamento',

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { FormattedMessage, useIntl } from 'react-intl'
 import { useCurrentWorkspace } from '@/shared/api'
 import {
@@ -51,26 +51,25 @@ export function CashVsInstallmentsForm() {
   const [fullPrice, setFullPrice] = useState('1200,00')
   const [cashDiscountPercent, setCashDiscountPercent] = useState('5,00')
   const [installments, setInstallments] = useState('10')
-  const [annualYieldPercent, setAnnualYieldPercent] = useState('')
-  const [yieldSource, setYieldSource] = useState<PrefillSource>({ kind: 'none' })
+  const [yieldOverride, setYieldOverride] = useState<string | null>(null)
   const [firstInstallmentToday, setFirstInstallmentToday] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [offlineNotice, setOfflineNotice] = useState(false)
   const [result, setResult] = useState<CashResult | null>(null)
 
-  const yieldTouched = useRef(false)
-
-  useEffect(() => {
-    const cdi = prefillQuery.data?.rates?.cdi ?? null
-    if (!cdi || yieldTouched.current) return
-    setAnnualYieldPercent(toPtBrInput(cdi.value))
-    setYieldSource({ kind: 'bcb', stamp: cdi })
-  }, [prefillQuery.data])
+  const prefillCdi = prefillQuery.data?.rates?.cdi ?? null
+  const annualYieldPercent = yieldOverride ?? (prefillCdi ? toPtBrInput(prefillCdi.value) : '')
+  const yieldSource: PrefillSource =
+    yieldOverride !== null
+      ? yieldOverride.trim() === ''
+        ? { kind: 'none' }
+        : { kind: 'user' }
+      : prefillCdi
+        ? { kind: 'bcb', stamp: prefillCdi }
+        : { kind: 'none' }
 
   function handleYieldChange(value: string) {
-    yieldTouched.current = true
-    setAnnualYieldPercent(value)
-    setYieldSource(value.trim() === '' ? { kind: 'none' } : { kind: 'user' })
+    setYieldOverride(value)
   }
 
   async function handleSubmit(event: FormEvent) {
@@ -157,7 +156,11 @@ export function CashVsInstallmentsForm() {
 
   return (
     <div className="flex flex-col gap-6">
-      <form onSubmit={(event) => void handleSubmit(event)} noValidate className="flex flex-col gap-4">
+      <form
+        onSubmit={(event) => void handleSubmit(event)}
+        noValidate
+        className="flex flex-col gap-4"
+      >
         <div className="flex flex-col gap-1">
           <label htmlFor="cash-full-price" className="text-sm font-medium text-text">
             <FormattedMessage id="learn.sim.cash.fullPrice" />
@@ -237,13 +240,19 @@ export function CashVsInstallmentsForm() {
         </p>
 
         {offlineNotice && (
-          <p role="status" className="rounded-field border border-text-muted/30 bg-surface p-3 text-sm text-text">
+          <p
+            role="status"
+            className="rounded-field border border-text-muted/30 bg-surface p-3 text-sm text-text"
+          >
             <FormattedMessage id="learn.sim.offline" />
           </p>
         )}
 
         {formError && (
-          <p role="alert" className="rounded-field border border-text-muted/40 bg-surface p-3 text-sm text-text">
+          <p
+            role="alert"
+            className="rounded-field border border-text-muted/40 bg-surface p-3 text-sm text-text"
+          >
             {formError}
           </p>
         )}

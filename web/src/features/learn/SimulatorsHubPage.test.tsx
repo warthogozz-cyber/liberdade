@@ -50,7 +50,11 @@ describe('SimulatorsHubPage', () => {
     expect(screen.getByRole('note')).toHaveTextContent(
       'Conteúdo educativo. Não é recomendação de investimento.',
     )
-    expect(screen.getByRole('heading', { level: 1, name: 'Simulador não encontrado' })).toBeVisible()
-    expect(screen.getAllByRole('link', { name: 'Voltar para simuladores' }).length).toBeGreaterThanOrEqual(1)
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Simulador não encontrado' }),
+    ).toBeVisible()
+    expect(
+      screen.getAllByRole('link', { name: 'Voltar para simuladores' }).length,
+    ).toBeGreaterThanOrEqual(1)
   })
 })

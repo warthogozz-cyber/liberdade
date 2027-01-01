@@ -33,7 +33,9 @@ function groupDigits(intPart: string, groupSep: string): string {
   return intPart.replace(/\B(?=(\d{3})+(?!\d))/g, groupSep)
 }
 
-function expandDecimal(raw: string): { negative: boolean; intPart: string; fracPart: string } | null {
+function expandDecimal(
+  raw: string,
+): { negative: boolean; intPart: string; fracPart: string } | null {
   const trimmed = raw.trim()
   if (!trimmed) return null
 
@@ -155,7 +157,9 @@ export function formatPlainDecimal(decimal: string, locale: string = DEFAULT_LOC
   const isZero = parsed.intPart === '0' && /^0*$/.test(parsed.fracPart)
   const sign = parsed.negative && !isZero ? MINUS : ''
   const grouped = groupDigits(parsed.intPart, parts.group)
-  return parsed.fracPart ? `${sign}${grouped}${parts.decimal}${parsed.fracPart}` : `${sign}${grouped}`
+  return parsed.fracPart
+    ? `${sign}${grouped}${parts.decimal}${parsed.fracPart}`
+    : `${sign}${grouped}`
 }
 
 const COMPACT_SCALES: readonly { minDigits: number; suffix: string }[] = [
@@ -196,6 +200,7 @@ export function formatCompactAxis(
   const shift = scale.minDigits - 1
   const whole = parsed.intPart.slice(0, digits - shift)
   const dec = parsed.intPart.slice(digits - shift, digits - shift + 1)
-  const value = dec === '0' ? `${whole} ${scale.suffix}` : `${whole}${parts.decimal}${dec} ${scale.suffix}`
+  const value =
+    dec === '0' ? `${whole} ${scale.suffix}` : `${whole}${parts.decimal}${dec} ${scale.suffix}`
   return `${sign}${parts.symbol} ${value}`
 }

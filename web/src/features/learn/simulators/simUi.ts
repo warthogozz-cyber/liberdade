@@ -2,11 +2,9 @@
 export const simFocus =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
 
-export const simInput =
-  `min-h-12 w-full rounded-field border border-text-muted/40 bg-surface px-3 text-base text-text tabular-nums ${simFocus}`
+export const simInput = `min-h-12 w-full rounded-field border border-text-muted/40 bg-surface px-3 text-base text-text tabular-nums ${simFocus}`
 
-export const simButton =
-  `min-h-12 cursor-pointer rounded-field bg-primary px-5 text-base font-medium text-on-primary disabled:cursor-not-allowed disabled:opacity-60 ${simFocus}`
+export const simButton = `min-h-12 cursor-pointer rounded-field bg-primary px-5 text-base font-medium text-on-primary disabled:cursor-not-allowed disabled:opacity-60 ${simFocus}`
 
 export const simCard = 'flex flex-col gap-3 rounded-card border border-text-muted/25 bg-surface p-4'
 

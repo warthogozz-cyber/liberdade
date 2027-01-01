@@ -155,8 +155,7 @@ describe('CompoundSimulatorForm', () => {
     ).toBeInTheDocument()
     expect(initialInput).toHaveValue('2500,00')
     const postCalls = fetchSpy.mock.calls.filter(([input, initArg]) => {
-      const method =
-        input instanceof Request ? input.method : (initArg?.method ?? 'GET')
+      const method = input instanceof Request ? input.method : (initArg?.method ?? 'GET')
       return method.toUpperCase() === 'POST'
     })
     expect(postCalls).toHaveLength(0)

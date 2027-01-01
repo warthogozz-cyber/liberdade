@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { FormattedMessage, useIntl } from 'react-intl'
 import { useCurrentWorkspace } from '@/shared/api'
 import {
@@ -44,56 +44,61 @@ export function ReservePlannerForm() {
   const prefillQuery = useLearnPrefill(wsId)
   const simulation = useRunLearnSimulation(wsId, 'reserve-planner')
 
-  const [monthlyEssentialCost, setMonthlyEssentialCost] = useState('')
-  const [costSource, setCostSource] = useState<PrefillSource>({ kind: 'none' })
-  const [targetMonths, setTargetMonths] = useState('6')
-  const [targetSource, setTargetSource] = useState<PrefillSource>({ kind: 'none' })
-  const [currentReserve, setCurrentReserve] = useState('')
-  const [reserveSource, setReserveSource] = useState<PrefillSource>({ kind: 'none' })
+  const [costOverride, setCostOverride] = useState<string | null>(null)
+  const [targetOverride, setTargetOverride] = useState<string | null>(null)
+  const [reserveOverride, setReserveOverride] = useState<string | null>(null)
   const [monthlyDeposit, setMonthlyDeposit] = useState('500,00')
   const [annualRealReturnPercent, setAnnualRealReturnPercent] = useState('')
   const [formError, setFormError] = useState<string | null>(null)
   const [offlineNotice, setOfflineNotice] = useState(false)
   const [result, setResult] = useState<ReserveResult | null>(null)
 
-  const costTouched = useRef(false)
-  const targetTouched = useRef(false)
-  const reserveTouched = useRef(false)
+  const reserve = prefillQuery.data?.reserve ?? null
+  const prefillCost = reserve?.monthlyEssentialCost ?? null
+  const prefillReserve = reserve ? (reserve.currentReserve as string | null) : null
 
-  useEffect(() => {
-    const reserve = prefillQuery.data?.reserve ?? null
-    if (!reserve) return
+  const monthlyEssentialCost =
+    costOverride ?? (prefillCost !== null ? toPtBrInput(prefillCost) : '')
+  const costSource: PrefillSource =
+    costOverride !== null
+      ? costOverride.trim() === ''
+        ? { kind: 'none' }
+        : { kind: 'user' }
+      : prefillCost !== null
+        ? { kind: 'planning' }
+        : { kind: 'none' }
 
-    if (!costTouched.current && reserve.monthlyEssentialCost !== null) {
-      setMonthlyEssentialCost(toPtBrInput(reserve.monthlyEssentialCost))
-      setCostSource({ kind: 'planning' })
-    }
-    if (!targetTouched.current) {
-      setTargetMonths(String(reserve.targetMonths))
-      setTargetSource({ kind: 'planning' })
-    }
-    if (!reserveTouched.current && (reserve.currentReserve as string | null) !== null) {
-      setCurrentReserve(toPtBrInput(reserve.currentReserve))
-      setReserveSource({ kind: 'planning' })
-    }
-  }, [prefillQuery.data])
+  const targetMonths = targetOverride ?? (reserve ? String(reserve.targetMonths) : '6')
+  const targetSource: PrefillSource =
+    targetOverride !== null
+      ? targetOverride.trim() === ''
+        ? { kind: 'none' }
+        : { kind: 'user' }
+      : reserve
+        ? { kind: 'planning' }
+        : { kind: 'none' }
+
+  const currentReserve =
+    reserveOverride ?? (prefillReserve !== null ? toPtBrInput(prefillReserve) : '')
+  const reserveSource: PrefillSource =
+    reserveOverride !== null
+      ? reserveOverride.trim() === ''
+        ? { kind: 'none' }
+        : { kind: 'user' }
+      : prefillReserve !== null
+        ? { kind: 'planning' }
+        : { kind: 'none' }
 
   function handleCostChange(value: string) {
-    costTouched.current = true
-    setMonthlyEssentialCost(value)
-    setCostSource(value.trim() === '' ? { kind: 'none' } : { kind: 'user' })
+    setCostOverride(value)
   }
 
   function handleTargetChange(value: string) {
-    targetTouched.current = true
-    setTargetMonths(value)
-    setTargetSource(value.trim() === '' ? { kind: 'none' } : { kind: 'user' })
+    setTargetOverride(value)
   }
 
   function handleReserveChange(value: string) {
-    reserveTouched.current = true
-    setCurrentReserve(value)
-    setReserveSource(value.trim() === '' ? { kind: 'none' } : { kind: 'user' })
+    setReserveOverride(value)
   }
 
   async function handleSubmit(event: FormEvent) {
@@ -192,7 +197,11 @@ export function ReservePlannerForm() {
 
   return (
     <div className="flex flex-col gap-6">
-      <form onSubmit={(event) => void handleSubmit(event)} noValidate className="flex flex-col gap-4">
+      <form
+        onSubmit={(event) => void handleSubmit(event)}
+        noValidate
+        className="flex flex-col gap-4"
+      >
         <div className="flex flex-col gap-1">
           <label htmlFor="reserve-cost" className="text-sm font-medium text-text">
             <FormattedMessage id="learn.sim.reserve.monthlyEssentialCost" />
@@ -274,13 +283,19 @@ export function ReservePlannerForm() {
         </p>
 
         {offlineNotice && (
-          <p role="status" className="rounded-field border border-text-muted/30 bg-surface p-3 text-sm text-text">
+          <p
+            role="status"
+            className="rounded-field border border-text-muted/30 bg-surface p-3 text-sm text-text"
+          >
             <FormattedMessage id="learn.sim.offline" />
           </p>
         )}
 
         {formError && (
-          <p role="alert" className="rounded-field border border-text-muted/40 bg-surface p-3 text-sm text-text">
+          <p
+            role="alert"
+            className="rounded-field border border-text-muted/40 bg-surface p-3 text-sm text-text"
+          >
             {formError}
           </p>
         )}

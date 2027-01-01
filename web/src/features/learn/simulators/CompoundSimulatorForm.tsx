@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { FormattedMessage, useIntl } from 'react-intl'
 import { useCurrentWorkspace } from '@/shared/api'
 import {
@@ -43,55 +43,51 @@ export function CompoundSimulatorForm() {
 
   const [initialAmount, setInitialAmount] = useState('1000,00')
   const [monthlyContribution, setMonthlyContribution] = useState('200,00')
-  const [annualRatePercent, setAnnualRatePercent] = useState('')
-  const [rateSource, setRateSource] = useState<PrefillSource>({ kind: 'none' })
+  const [rateOverride, setRateOverride] = useState<string | null>(null)
   const [years, setYears] = useState('10')
-  const [annualInflationPercent, setAnnualInflationPercent] = useState('')
-  const [inflationSource, setInflationSource] = useState<PrefillSource>({ kind: 'none' })
+  const [inflationOverride, setInflationOverride] = useState<string | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
   const [offlineNotice, setOfflineNotice] = useState(false)
   const [result, setResult] = useState<CompoundResult | null>(null)
 
-  const rateTouched = useRef(false)
-  const inflationTouched = useRef(false)
+  const prefill = prefillQuery.data
+  const prefillRate = prefill?.rates?.selicTarget ?? prefill?.rates?.cdi ?? null
+  const annualRatePercent = rateOverride ?? (prefillRate ? toPtBrInput(prefillRate.value) : '')
+  const rateSource: PrefillSource =
+    rateOverride !== null
+      ? rateOverride.trim() === ''
+        ? { kind: 'none' }
+        : { kind: 'user' }
+      : prefillRate
+        ? { kind: 'bcb', stamp: prefillRate }
+        : { kind: 'none' }
 
-  useEffect(() => {
-    const prefill = prefillQuery.data
-    if (!prefill) return
-
-    if (!rateTouched.current) {
-      const rateItem = prefill.rates?.selicTarget ?? prefill.rates?.cdi ?? null
-      if (rateItem) {
-        setAnnualRatePercent(toPtBrInput(rateItem.value))
-        setRateSource({ kind: 'bcb', stamp: rateItem })
-      }
-    }
-
-    if (!inflationTouched.current) {
-      const ipca = prefill.rates?.ipca12m ?? null
-      if (ipca) {
-        setAnnualInflationPercent(toPtBrInput(ipca.value))
-        setInflationSource({ kind: 'bcb', stamp: ipca })
-      } else if (prefill.personalInflation) {
-        setAnnualInflationPercent(toPtBrInput(prefill.personalInflation.percent))
-        setInflationSource({
-          kind: 'personalInflation',
-          windowLabel: prefill.personalInflation.windowLabel,
-        })
-      }
-    }
-  }, [prefillQuery.data])
+  const prefillIpca = prefill?.rates?.ipca12m ?? null
+  const prefillPersonal = prefill?.personalInflation ?? null
+  const annualInflationPercent =
+    inflationOverride ??
+    (prefillIpca
+      ? toPtBrInput(prefillIpca.value)
+      : prefillPersonal
+        ? toPtBrInput(prefillPersonal.percent)
+        : '')
+  const inflationSource: PrefillSource =
+    inflationOverride !== null
+      ? inflationOverride.trim() === ''
+        ? { kind: 'none' }
+        : { kind: 'user' }
+      : prefillIpca
+        ? { kind: 'bcb', stamp: prefillIpca }
+        : prefillPersonal
+          ? { kind: 'personalInflation', windowLabel: prefillPersonal.windowLabel }
+          : { kind: 'none' }
 
   function handleRateChange(value: string) {
-    rateTouched.current = true
-    setAnnualRatePercent(value)
-    setRateSource(value.trim() === '' ? { kind: 'none' } : { kind: 'user' })
+    setRateOverride(value)
   }
 
   function handleInflationChange(value: string) {
-    inflationTouched.current = true
-    setAnnualInflationPercent(value)
-    setInflationSource(value.trim() === '' ? { kind: 'none' } : { kind: 'user' })
+    setInflationOverride(value)
   }
 
   async function handleSubmit(event: FormEvent) {
@@ -188,7 +184,11 @@ export function CompoundSimulatorForm() {
 
   return (
     <div className="flex flex-col gap-6">
-      <form onSubmit={(event) => void handleSubmit(event)} noValidate className="flex flex-col gap-4">
+      <form
+        onSubmit={(event) => void handleSubmit(event)}
+        noValidate
+        className="flex flex-col gap-4"
+      >
         <div className="flex flex-col gap-1">
           <label htmlFor="compound-initial" className="text-sm font-medium text-text">
             <FormattedMessage id="learn.sim.compound.initialAmount" />
@@ -269,13 +269,19 @@ export function CompoundSimulatorForm() {
         </p>
 
         {offlineNotice && (
-          <p role="status" className="rounded-field border border-text-muted/30 bg-surface p-3 text-sm text-text">
+          <p
+            role="status"
+            className="rounded-field border border-text-muted/30 bg-surface p-3 text-sm text-text"
+          >
             <FormattedMessage id="learn.sim.offline" />
           </p>
         )}
 
         {formError && (
-          <p role="alert" className="rounded-field border border-text-muted/40 bg-surface p-3 text-sm text-text">
+          <p
+            role="alert"
+            className="rounded-field border border-text-muted/40 bg-surface p-3 text-sm text-text"
+          >
             {formError}
           </p>
         )}

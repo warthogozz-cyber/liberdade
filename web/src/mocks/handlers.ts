@@ -4781,8 +4781,7 @@ function mockCompoundSimulation(body: Record<string, unknown>) {
     inflationRaw === null || inflationRaw === undefined ? null : Number(inflationRaw)
 
   const growth = 1 + monthlyRateFromAnnualPercent(annualRatePercent)
-  const inflationFactor =
-    annualInflationPercent === null ? null : 1 + annualInflationPercent / 100
+  const inflationFactor = annualInflationPercent === null ? null : 1 + annualInflationPercent / 100
   const annualRealRatePercent =
     inflationFactor === null
       ? null
@@ -4992,8 +4991,7 @@ function mockReservePlannerSimulation(body: Record<string, unknown>) {
   const currentReserve = Number(body.currentReserve ?? 0)
   const monthlyDeposit = Number(body.monthlyDeposit ?? 0)
   const realRaw = body.annualRealReturnPercent
-  const annualRealReturnPercent =
-    realRaw === null || realRaw === undefined ? null : Number(realRaw)
+  const annualRealReturnPercent = realRaw === null || realRaw === undefined ? null : Number(realRaw)
 
   const targetAmount = monthlyEssentialCost * targetMonths
   const remainingGap = Math.max(0, targetAmount - currentReserve)

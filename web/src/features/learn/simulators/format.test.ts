@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_CURRENCY, DEFAULT_LOCALE } from '@/shared/money'
-import {
-  formatCompactAxis,
-  formatLargeMoney,
-  formatPercent,
-  parseDecimalInput,
-} from './format'
+import { formatCompactAxis, formatLargeMoney, formatPercent, parseDecimalInput } from './format'
 
 describe('simulators/format', () => {
   it('formatsExtremeCompoundTotalsWithoutPrecisionLoss', () => {

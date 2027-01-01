@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { FormattedMessage, useIntl } from 'react-intl'
 import { useCurrentWorkspace } from '@/shared/api'
 import {
@@ -37,10 +37,7 @@ function comparisonMessageId(comparison: string): keyof typeof learnMessages | n
   return null
 }
 
-function formatPayoff(
-  scenario: ScenarioSummary,
-  intl: ReturnType<typeof useIntl>,
-): string {
+function formatPayoff(scenario: ScenarioSummary, intl: ReturnType<typeof useIntl>): string {
   const months = scenario.payoffMonths as number | null
   if (scenario.payoffExceedsLimit || months === null) {
     return intl.formatMessage({ id: 'learn.sim.debt.payoffExceedsLimit' })
@@ -64,25 +61,25 @@ export function DebtVsSaveForm() {
   const [monthlyDebtInterestPercent, setMonthlyDebtInterestPercent] = useState('3,00')
   const [monthlyBudgetAvailable, setMonthlyBudgetAvailable] = useState('400,00')
   const [optionalExtraPayment, setOptionalExtraPayment] = useState('0,00')
-  const [referenceAnnualYieldPercent, setReferenceAnnualYieldPercent] = useState('')
-  const [yieldSource, setYieldSource] = useState<PrefillSource>({ kind: 'none' })
+  const [yieldOverride, setYieldOverride] = useState<string | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
   const [offlineNotice, setOfflineNotice] = useState(false)
   const [result, setResult] = useState<DebtResult | null>(null)
 
-  const yieldTouched = useRef(false)
-
-  useEffect(() => {
-    const cdi = prefillQuery.data?.rates?.cdi ?? null
-    if (!cdi || yieldTouched.current) return
-    setReferenceAnnualYieldPercent(toPtBrInput(cdi.value))
-    setYieldSource({ kind: 'bcb', stamp: cdi })
-  }, [prefillQuery.data])
+  const prefillCdi = prefillQuery.data?.rates?.cdi ?? null
+  const referenceAnnualYieldPercent =
+    yieldOverride ?? (prefillCdi ? toPtBrInput(prefillCdi.value) : '')
+  const yieldSource: PrefillSource =
+    yieldOverride !== null
+      ? yieldOverride.trim() === ''
+        ? { kind: 'none' }
+        : { kind: 'user' }
+      : prefillCdi
+        ? { kind: 'bcb', stamp: prefillCdi }
+        : { kind: 'none' }
 
   function handleYieldChange(value: string) {
-    yieldTouched.current = true
-    setReferenceAnnualYieldPercent(value)
-    setYieldSource(value.trim() === '' ? { kind: 'none' } : { kind: 'user' })
+    setYieldOverride(value)
   }
 
   async function handleSubmit(event: FormEvent) {
@@ -154,12 +151,17 @@ export function DebtVsSaveForm() {
   }, [currency, intl.locale, result])
 
   const anyDebtGrows =
-    result !== null && (result.payoffFirst.debtGrowsWarning || result.payBaseAndSave.debtGrowsWarning)
+    result !== null &&
+    (result.payoffFirst.debtGrowsWarning || result.payBaseAndSave.debtGrowsWarning)
   const comparisonId = result ? comparisonMessageId(result.comparison) : null
 
   return (
     <div className="flex flex-col gap-6">
-      <form onSubmit={(event) => void handleSubmit(event)} noValidate className="flex flex-col gap-4">
+      <form
+        onSubmit={(event) => void handleSubmit(event)}
+        noValidate
+        className="flex flex-col gap-4"
+      >
         <div className="flex flex-col gap-1">
           <label htmlFor="debt-balance" className="text-sm font-medium text-text">
             <FormattedMessage id="learn.sim.debt.debtBalance" />
@@ -236,13 +238,19 @@ export function DebtVsSaveForm() {
         </p>
 
         {offlineNotice && (
-          <p role="status" className="rounded-field border border-text-muted/30 bg-surface p-3 text-sm text-text">
+          <p
+            role="status"
+            className="rounded-field border border-text-muted/30 bg-surface p-3 text-sm text-text"
+          >
             <FormattedMessage id="learn.sim.offline" />
           </p>
         )}
 
         {formError && (
-          <p role="alert" className="rounded-field border border-text-muted/40 bg-surface p-3 text-sm text-text">
+          <p
+            role="alert"
+            className="rounded-field border border-text-muted/40 bg-surface p-3 text-sm text-text"
+          >
             {formError}
           </p>
         )}
@@ -320,7 +328,9 @@ export function DebtVsSaveForm() {
                   <dt className="text-text-muted">
                     <FormattedMessage id="learn.sim.debt.payoffTime" />
                   </dt>
-                  <dd className="tabular-nums text-text">{formatPayoff(result.payoffFirst, intl)}</dd>
+                  <dd className="tabular-nums text-text">
+                    {formatPayoff(result.payoffFirst, intl)}
+                  </dd>
                 </div>
                 <div className="flex justify-between gap-2">
                   <dt className="text-text-muted">

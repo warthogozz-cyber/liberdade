@@ -31,11 +31,7 @@ describe('simulators/chartOptions', () => {
     )
     expect(compound.animation).toBe(false)
     const compoundSeries = compound.series as { itemStyle?: { color?: string }; name: string }[]
-    expect(compoundSeries.map((s) => s.itemStyle?.color)).toEqual([
-      '#009689',
-      '#3080ff',
-      '#f54900',
-    ])
+    expect(compoundSeries.map((s) => s.itemStyle?.color)).toEqual(['#009689', '#3080ff', '#f54900'])
 
     const cash = buildCashVsInstallmentsOption(
       '1140.00',
