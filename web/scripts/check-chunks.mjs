@@ -46,11 +46,11 @@ const learnFiles = [
   'references/catalog.ts',
   'tracks/catalog.ts',
 ].map((file) => `src/features/learn/${file}`)
-
 export const lazyOnlyFiles = [
   'src/shared/sound/synth.ts',
   'src/shared/offline/db.ts',
   'node_modules/dexie/dist/dexie.js',
+  'src/shared/ui/EChart.tsx',
   ...marketsFiles,
   ...learnFiles,
   ...scannerFiles,
