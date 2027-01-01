@@ -89,11 +89,11 @@ test('filtersGlossaryWithoutAccentsAndOpensReferences', async ({ page }) => {
   ).toBeVisible()
 
   await search.fill('liquidez')
-  await expect(page.getByRole('term', { name: 'Liquidez' })).toBeVisible()
+  await expect(page.getByRole('term').filter({ hasText: /^Liquidez$/ })).toBeVisible()
 
   await page.goto('/mais/aprender/referencias')
   await expect(page.getByRole('heading', { level: 1, name: 'Referências oficiais' })).toBeVisible()
-  const officialLinks = page.locator('main ul li a[href^="https://"]')
+  const officialLinks = page.locator('main ul > li > a[href^="https://"]')
   await expect(officialLinks).toHaveCount(7)
 })
 

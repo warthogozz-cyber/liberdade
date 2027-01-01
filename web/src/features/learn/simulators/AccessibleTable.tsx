@@ -9,7 +9,12 @@ interface AccessibleTableProps {
  */
 export function AccessibleTable({ caption, headers, rows }: AccessibleTableProps) {
   return (
-    <div className="overflow-x-auto rounded-field border border-text-muted/30">
+    <div
+      tabIndex={0}
+      role="region"
+      aria-label={caption}
+      className="overflow-x-auto rounded-field border border-text-muted/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+    >
       <table className="w-full border-collapse text-left text-sm">
         <caption className="border-b border-text-muted/20 px-3 py-2 text-left font-medium text-text">
           {caption}
