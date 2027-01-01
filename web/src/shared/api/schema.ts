@@ -2719,17 +2719,33 @@ export interface components {
             amount: string;
         };
         SimulationProduct: {
+            /** @enum {string|null} */
+            costMode: "MANUAL" | "RECIPE" | null;
+            /** Format: int32 */
+            labourMinutes: number | null;
+            /** @example 5.0 */
+            lossPercent: string | null;
             /** Format: int32 */
             plannedUnitsMonth: number;
+            recipeLines: components["schemas"]["RecipeLineInput"][] | null;
+            /** Format: int32 */
+            recipeYield: number | null;
             /** @example 4.5 */
             unitPrice: string;
             /** @example 1.8 */
-            unitVariableCost: string;
+            unitVariableCost: string | null;
         };
         SimulationRequest: {
+            /** @example 3.0 */
+            cardFeePercent: string | null;
             fixedItems: components["schemas"]["SimulationCost"][];
+            /** @example 15.0 */
+            hourlyRate: string | null;
             initialItems: components["schemas"]["SimulationCost"][];
             products: components["schemas"]["SimulationProduct"][];
+            supplies: components["schemas"]["SupplyInput"][] | null;
+            /** @example 50.0 */
+            targetMarginPercent: string | null;
         };
         SkipTransactionRequest: {
             /** Format: int64 */

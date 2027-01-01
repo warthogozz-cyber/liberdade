@@ -8363,9 +8363,40 @@
       "SimulationProduct": {
         "type": "object",
         "properties": {
+          "costMode": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "MANUAL",
+              "RECIPE"
+            ]
+          },
+          "labourMinutes": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "lossPercent": {
+            "pattern": "^[0-9]+([.][0-9])?$",
+            "type": "string",
+            "nullable": true,
+            "example": "5.0"
+          },
           "plannedUnitsMonth": {
             "type": "integer",
             "format": "int32"
+          },
+          "recipeLines": {
+            "type": "array",
+            "nullable": true,
+            "items": {
+              "$ref": "#/components/schemas/RecipeLineInput"
+            }
+          },
+          "recipeYield": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
           },
           "unitPrice": {
             "pattern": "^[0-9]+([.][0-9]{1,2})?$",
@@ -8375,6 +8406,7 @@
           "unitVariableCost": {
             "pattern": "^[0-9]+([.][0-9]{1,2})?$",
             "type": "string",
+            "nullable": true,
             "example": "1.8"
           }
         }
@@ -8382,11 +8414,23 @@
       "SimulationRequest": {
         "type": "object",
         "properties": {
+          "cardFeePercent": {
+            "pattern": "^[0-9]+([.][0-9])?$",
+            "type": "string",
+            "nullable": true,
+            "example": "3.0"
+          },
           "fixedItems": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SimulationCost"
             }
+          },
+          "hourlyRate": {
+            "pattern": "^[0-9]+([.][0-9]{1,2})?$",
+            "type": "string",
+            "nullable": true,
+            "example": "15.0"
           },
           "initialItems": {
             "type": "array",
@@ -8399,6 +8443,19 @@
             "items": {
               "$ref": "#/components/schemas/SimulationProduct"
             }
+          },
+          "supplies": {
+            "type": "array",
+            "nullable": true,
+            "items": {
+              "$ref": "#/components/schemas/SupplyInput"
+            }
+          },
+          "targetMarginPercent": {
+            "pattern": "^[0-9]+([.][0-9])?$",
+            "type": "string",
+            "nullable": true,
+            "example": "50.0"
           }
         }
       },
