@@ -35,6 +35,7 @@ async function createFoodVenture(page: Page): Promise<void> {
   await page.getByRole('link', { name: 'Começar um projeto' }).click()
   await expect(page).toHaveURL('/mais/projetos/comecar')
   await page.getByRole('button', { name: /^Culinária/ }).click()
+  await page.getByRole('button', { name: TEMPLATE_NAME, exact: true }).click()
 
   const sheet = page.getByRole('dialog', { name: 'Começar com o modelo' })
   await expect(sheet.getByLabel('Nome do projeto')).toHaveValue(TEMPLATE_NAME)
@@ -370,4 +371,54 @@ test('recipeProductSuggestsAPriceAndSaves: builds a recipe cost sheet, uses the 
   await expect(reloadedProduct.getByLabel('Perda (%)')).toHaveValue('5')
   await expect(reloadedProduct.getByLabel('Minutos de trabalho')).toHaveValue('45')
   await expect(reloadedProduct.getByLabel('Insumo', { exact: true })).toHaveCount(4)
+})
+
+test('createChristmasSeasonTemplateAndCheckScenarios: creates Doces de Natal season project, checks figures and scenarios, saves and reloads', async ({
+  page,
+}) => {
+  await signInWithModules(page)
+  await page.goto('/mais/projetos/comecar')
+  await page.getByRole('button', { name: /^Culinária/ }).click()
+  await page.getByRole('button', { name: 'Doces de Natal', exact: true }).click()
+
+  const sheet = page.getByRole('dialog', { name: 'Começar com o modelo' })
+  await expect(sheet.getByLabel('Nome do projeto')).toHaveValue('Doces de Natal')
+  await sheet.getByRole('button', { name: 'Criar projeto' }).click()
+  await expect(page).toHaveURL(/\/mais\/projetos\/[^/]+\/editar$/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Editar projeto' })).toBeVisible()
+
+  await expect(page.getByLabel('Período', { exact: true })).toHaveValue('SEASON')
+  const startsOn = await page.getByLabel('Início da temporada', { exact: true }).inputValue()
+  const endsOn = await page.getByLabel('Fim da temporada', { exact: true }).inputValue()
+  expect(startsOn).toMatch(/^\d{4}-11-01$/)
+  expect(endsOn).toMatch(/^\d{4}-12-24$/)
+  await expect(
+    page.getByRole('heading', { name: 'Custos fixos da temporada', exact: true }),
+  ).toBeVisible()
+
+  const preview = page.getByRole('region', { name: 'Prévia das contas' })
+  await expect(preview).toContainText('19 unidades')
+  await expect(preview).toContainText('Se paga na unidade 19')
+  await expect(preview).toContainText('Sobra da temporada')
+  await expect(preview).toContainText(money('1.663,00'))
+
+  const scenarios = page.getByRole('region', { name: 'Cenários da temporada' })
+  await expect(scenarios.getByRole('rowheader', { name: '50%', exact: true })).toBeVisible()
+  await expect(scenarios.getByRole('rowheader', { name: '100%', exact: true })).toBeVisible()
+  await expect(scenarios.getByRole('rowheader', { name: '150%', exact: true })).toBeVisible()
+  await expect(scenarios).toContainText(money('641,50'))
+  await expect(scenarios).toContainText(money('1.663,00'))
+  await expect(scenarios).toContainText(money('2.684,50'))
+
+  await page.getByRole('button', { name: 'Salvar', exact: true }).click()
+  await expect(page).toHaveURL(/\/mais\/projetos\/[^/]+$/)
+  await page.reload()
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Doces de Natal' })).toBeVisible()
+  await expect(page.getByText(`Temporada (${startsOn} a ${endsOn})`)).toBeVisible()
+  const savedPreview = page.getByRole('region', { name: 'Prévia das contas' })
+  await expect(savedPreview).toContainText('19 unidades')
+  await expect(savedPreview).toContainText('Se paga na unidade 19')
+  await expect(savedPreview).toContainText('Sobra da temporada')
+  await expect(savedPreview).toContainText(money('1.663,00'))
 })
