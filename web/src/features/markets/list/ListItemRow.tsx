@@ -27,6 +27,7 @@ interface ListItemRowProps {
   onQuantity: (quantity: string) => void
   onMove: (direction: 'up' | 'down') => void
   onRemove: () => void
+  onQuickPrice?: () => void
 }
 
 /** One item of the shopping list: the box, the name, the quantity and the last price at each market. */
@@ -40,6 +41,7 @@ export function ListItemRow({
   onQuantity,
   onMove,
   onRemove,
+  onQuickPrice,
 }: ListItemRowProps) {
   const intl = useIntl()
   const formatMoney = useFormatMoney()
@@ -161,6 +163,11 @@ export function ListItemRow({
                 <FormattedMessage id="markets.list.down" />
               </button>
             </>
+          )}
+          {canRemove && onQuickPrice !== undefined && (
+            <button type="button" onClick={pick(onQuickPrice)} className={small}>
+              <FormattedMessage id="markets.quickPrice.open" />
+            </button>
           )}
           {canRemove && (
             <button type="button" onClick={pick(onRemove)} className={small}>

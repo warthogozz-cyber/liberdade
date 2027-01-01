@@ -9,6 +9,7 @@ import { useDocumentTitle } from '@/shared/ui'
 import { Sheet } from '@/shared/ui/Sheet'
 import { marketsMessages } from '../messages.pt-BR'
 import { unitPriceToCents } from '../price'
+import { QuickPriceSheet } from '../QuickPriceSheet'
 import { ProductPicker, type ProductChoice } from '../receipt/ProductPicker'
 import { MAX_PRODUCT_NAME, PRODUCT_UNITS, type ProductUnit } from '../receipt/productUnits'
 import { useWriteError } from '../useMarketWrites'
@@ -148,9 +149,19 @@ export function ProductsPage() {
   const dismiss = useDismissPair(ws ?? '')
   const [editing, setEditing] = useState<ProductOverview | null>(null)
   const [merging, setMerging] = useState<{ a: ProductName; b: ProductName } | null>(null)
+  const [quickProduct, setQuickProduct] = useState<ProductOverview | null>(null)
 
   const products = overview.data?.products
   const pairs = suggestions.data ?? []
+  const knownMarketsMap = new Map<string, string | null>()
+  for (const product of products ?? []) {
+    for (const price of product.prices) {
+      if (!knownMarketsMap.has(price.marketRef)) {
+        knownMarketsMap.set(price.marketRef, price.marketName)
+      }
+    }
+  }
+  const knownMarkets = [...knownMarketsMap.entries()].map(([ref, name]) => ({ ref, name }))
   const formatDate = (day: string) =>
     intl.formatDate(`${day}T12:00:00Z`, {
       day: '2-digit',
@@ -221,17 +232,30 @@ export function ProductsPage() {
                   </span>
                 </span>
                 {canWrite && (
-                  <button
-                    type="button"
-                    aria-label={intl.formatMessage(
-                      { id: 'markets.products.edit' },
-                      { name: product.name },
-                    )}
-                    onClick={() => setEditing(product)}
-                    className={`min-h-12 px-3 font-medium text-primary underline ${focus}`}
-                  >
-                    <span aria-hidden="true">✎</span>
-                  </button>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      aria-label={intl.formatMessage(
+                        { id: 'markets.quickPrice.openFor' },
+                        { name: product.name },
+                      )}
+                      onClick={() => setQuickProduct(product)}
+                      className={`min-h-12 px-2 text-sm font-medium text-primary underline ${focus}`}
+                    >
+                      <span aria-hidden="true">R$</span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={intl.formatMessage(
+                        { id: 'markets.products.edit' },
+                        { name: product.name },
+                      )}
+                      onClick={() => setEditing(product)}
+                      className={`min-h-12 px-3 font-medium text-primary underline ${focus}`}
+                    >
+                      <span aria-hidden="true">✎</span>
+                    </button>
+                  </div>
                 )}
               </div>
               {product.prices.length === 0 ? (
@@ -289,6 +313,19 @@ export function ProductsPage() {
           b={merging.b}
           onClose={() => setMerging(null)}
           onMerged={() => setMerging(null)}
+        />
+      )}
+      {quickProduct !== null && ws !== undefined && (
+        <QuickPriceSheet
+          ws={ws}
+          open
+          onClose={() => setQuickProduct(null)}
+          fixedProduct={{
+            id: quickProduct.id,
+            name: quickProduct.name,
+            unit: asUnit(quickProduct.unit),
+          }}
+          knownMarkets={knownMarkets}
         />
       )}
     </main>

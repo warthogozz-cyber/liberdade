@@ -269,4 +269,22 @@ describe('ShoppingListPage', () => {
     expect(await screen.findByText('Não deu para limpar os pegos. Tente de novo.')).toBeVisible()
     expect(screen.queryByText(/A lista voltou ao que era/)).not.toBeInTheDocument()
   })
+
+  it('quickPriceHiddenForYouthAndViewer', async () => {
+    render('YOUTH')
+    const youthRow = await rowOf('Feijão preto')
+    fireEvent.click(within(youthRow).getByRole('button', { name: 'Mais opções de Feijão preto' }))
+    expect(
+      within(youthRow).queryByRole('button', { name: 'Registrar preço rápido' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('ownerCanOpenQuickPriceSheetFromList', async () => {
+    render('OWNER')
+    const ownerRow = await rowOf('Feijão preto')
+    fireEvent.click(within(ownerRow).getByRole('button', { name: 'Mais opções de Feijão preto' }))
+    fireEvent.click(within(ownerRow).getByRole('button', { name: 'Registrar preço rápido' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByRole('heading', { name: 'Registrar preço rápido' })).toBeVisible()
+  })
 })

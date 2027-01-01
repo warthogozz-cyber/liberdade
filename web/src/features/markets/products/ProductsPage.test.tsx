@@ -108,6 +108,19 @@ describe('ProductsPage', () => {
     expect(await screen.findByText('Arroz tipo 1')).toBeVisible()
     expect(screen.getAllByText('Café Exemplo 500 g')).toHaveLength(2)
     expect(await screen.findByText('São o mesmo produto?')).toBeVisible()
-    expect(screen.queryByRole('button', { name: /Juntar|Não são|Editar/ })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /Juntar|Não são|Editar|Registrar preço rápido/ }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('quickPriceHiddenForYouthAndViewer', async () => {
+    render('OWNER')
+
+    const button = await screen.findByRole('button', {
+      name: 'Registrar preço rápido de Café Exemplo 500 g',
+    })
+    fireEvent.click(button)
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByRole('heading', { name: 'Registrar preço rápido' })).toBeVisible()
   })
 })

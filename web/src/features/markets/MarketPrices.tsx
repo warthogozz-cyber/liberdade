@@ -1,9 +1,11 @@
+import { useState } from 'react'
 import { FormattedMessage, useIntl } from 'react-intl'
 import { Link } from 'react-router'
 import { registerMessages } from '@/shared/i18n'
 import { useFormatMoney } from '@/shared/api/useFormatMoney'
 import { marketsMessages } from './messages.pt-BR'
 import { unitPriceToCents } from './price'
+import { QuickPriceSheet } from './QuickPriceSheet'
 import type { ProductUnit } from './receipt/productUnits'
 import { useMarketPrices } from './useReceipts'
 
@@ -11,20 +13,23 @@ registerMessages(marketsMessages)
 
 const FAMILY_ZONE = 'America/Sao_Paulo'
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+const outline = `flex min-h-12 items-center justify-center self-start rounded-field border border-primary px-4 font-medium text-primary ${focus}`
 
 interface MarketPricesProps {
   ws: string
   marketRef: string
-  /** Owner and Adult: the ones who may register a receipt. */
+  marketName?: string | null
+  /** Owner and Adult: the ones who may register a receipt or quick price. */
   canRegister: boolean
 }
 
 /** The last price of each product at one market, with the day it was seen. */
-export function MarketPrices({ ws, marketRef, canRegister }: MarketPricesProps) {
+export function MarketPrices({ ws, marketRef, marketName = null, canRegister }: MarketPricesProps) {
   const intl = useIntl()
   const formatMoney = useFormatMoney()
   const query = useMarketPrices(ws, marketRef)
   const prices = query.data
+  const [quickOpen, setQuickOpen] = useState(false)
 
   return (
     <section className="flex flex-col gap-3">
@@ -78,12 +83,22 @@ export function MarketPrices({ ws, marketRef, canRegister }: MarketPricesProps) 
         </ul>
       )}
       {canRegister && (
-        <Link
-          to="/mais/feira/nota"
-          className={`flex min-h-12 items-center justify-center self-start rounded-field border border-primary px-4 font-medium text-primary ${focus}`}
-        >
-          <FormattedMessage id="markets.receipt.register" />
-        </Link>
+        <div className="flex flex-wrap gap-3">
+          <button type="button" onClick={() => setQuickOpen(true)} className={outline}>
+            <FormattedMessage id="markets.quickPrice.open" />
+          </button>
+          <Link to="/mais/feira/nota" className={outline}>
+            <FormattedMessage id="markets.receipt.register" />
+          </Link>
+        </div>
+      )}
+      {canRegister && quickOpen && (
+        <QuickPriceSheet
+          ws={ws}
+          open
+          onClose={() => setQuickOpen(false)}
+          fixedMarket={{ ref: marketRef, name: marketName }}
+        />
       )}
     </section>
   )
