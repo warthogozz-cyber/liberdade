@@ -8,5 +8,8 @@ import java.util.UUID;
 record RecipeLineView(
         UUID id,
         UUID supplyId,
-        @Schema(pattern = "^\\d{1,15}(\\.\\d{1,4})?$", example = "250.000") String quantity,
+
+        @Schema(pattern = "^\\d{1,15}(\\.\\d{1,4})?$", example = "250.000")
+        String quantity,
+
         RecipePer per) {}

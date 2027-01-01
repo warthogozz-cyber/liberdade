@@ -226,10 +226,22 @@ class SimulationIT {
                    ]}]}""");
 
         assertThat(result).hasStatus(200);
-        assertThat(result).bodyJson().extractingPath("$.products[0].unitCost.amount").isEqualTo("11.46");
-        assertThat(result).bodyJson().extractingPath("$.products[0].labourPerUnit.amount").isEqualTo("2.81");
-        assertThat(result).bodyJson().extractingPath("$.products[0].suggestedPrice.amount").isEqualTo("30.50");
-        assertThat(result).bodyJson().extractingPath("$.products[0].priceMarginPercent").isEqualTo("49.3");
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.products[0].unitCost.amount")
+                .isEqualTo("11.46");
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.products[0].labourPerUnit.amount")
+                .isEqualTo("2.81");
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.products[0].suggestedPrice.amount")
+                .isEqualTo("30.50");
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.products[0].priceMarginPercent")
+                .isEqualTo("49.3");
         assertThat(rows()).isEqualTo(before);
     }
 
@@ -257,9 +269,18 @@ class SimulationIT {
         assertThat(result).bodyJson().extractingPath("$.cardFee.amount").isEqualTo("0.00");
         assertThat(result).bodyJson().extractingPath("$.profitPayingLabour").isNull();
         assertThat(result).bodyJson().extractingPath("$.monthlyProfit.amount").isEqualTo("540.00");
-        assertThat(result).bodyJson().extractingPath("$.products[0].unitCost.amount").isEqualTo("1.80");
-        assertThat(result).bodyJson().extractingPath("$.products[0].labourPerUnit.amount").isEqualTo("0.00");
-        assertThat(result).bodyJson().extractingPath("$.products[0].marginPayingLabour").isNull();
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.products[0].unitCost.amount")
+                .isEqualTo("1.80");
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.products[0].labourPerUnit.amount")
+                .isEqualTo("0.00");
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.products[0].marginPayingLabour")
+                .isNull();
     }
 
     private static String body(String initial, String monthly, int years, String name, String percent) {

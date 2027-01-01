@@ -184,10 +184,22 @@ class MarketPricesIT {
         MvcTestResult result = products("?q=manteiga");
 
         assertThat(result).hasStatus(200);
-        assertThat(result).bodyJson().extractingPath("$.products[0].lastPrice.unitPrice").isEqualTo("59.8000");
-        assertThat(result).bodyJson().extractingPath("$.products[0].lastPrice.unit").isEqualTo("UN");
-        assertThat(result).bodyJson().extractingPath("$.products[0].lastPrice.observedOn").isEqualTo("2026-11-20");
-        assertThat(result).bodyJson().extractingPath("$.products[0].lastPrice.marketName").isEqualTo("Outro Mercado");
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.products[0].lastPrice.unitPrice")
+                .isEqualTo("59.8000");
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.products[0].lastPrice.unit")
+                .isEqualTo("UN");
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.products[0].lastPrice.observedOn")
+                .isEqualTo("2026-11-20");
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.products[0].lastPrice.marketName")
+                .isEqualTo("Outro Mercado");
     }
 
     @Test
@@ -212,8 +224,14 @@ class MarketPricesIT {
         MvcTestResult result = products("?q=manteiga");
 
         assertThat(result).hasStatus(200);
-        assertThat(result).bodyJson().extractingPath("$.products[0].lastPrice.unitPrice").isEqualTo("45.0000");
-        assertThat(result).bodyJson().extractingPath("$.products[0].lastPrice.marketName").isEqualTo("Feira Exemplo");
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.products[0].lastPrice.unitPrice")
+                .isEqualTo("45.0000");
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.products[0].lastPrice.marketName")
+                .isEqualTo("Feira Exemplo");
     }
 
     @Test

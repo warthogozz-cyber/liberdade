@@ -34,8 +34,7 @@ public final class RecipeCalculator {
             }
         }
         BigDecimal lossFactor = BigDecimal.ONE.add(lossPercent.divide(HUNDRED, MC));
-        BigDecimal batchPerUnit =
-                batch.multiply(lossFactor, MC).divide(BigDecimal.valueOf(recipeYield), MC);
+        BigDecimal batchPerUnit = batch.multiply(lossFactor, MC).divide(BigDecimal.valueOf(recipeYield), MC);
         return batchPerUnit.add(unit).setScale(4, RoundingMode.HALF_EVEN);
     }
 

@@ -34,9 +34,8 @@ class VentureRepository {
     static final String INITIAL = "INITIAL";
     static final String FIXED_MONTHLY = "FIXED_MONTHLY";
 
-    private static final String COLUMNS =
-            "id, name, type, template_key, status, started_on, closed_on, currency, "
-                    + "hourly_rate, card_fee_percent, target_margin_percent, version";
+    private static final String COLUMNS = "id, name, type, template_key, status, started_on, closed_on, currency, "
+            + "hourly_rate, card_fee_percent, target_margin_percent, version";
 
     private final JdbcClient jdbc;
 

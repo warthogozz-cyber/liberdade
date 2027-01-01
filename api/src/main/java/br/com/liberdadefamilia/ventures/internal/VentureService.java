@@ -224,8 +224,8 @@ class VentureService {
                 stored.fixedItems(),
                 stored.currency());
         List<UUID> supplyIds = writeSupplies(workspaceId, id, supplies);
-        List<UUID> productIds =
-                writeProducts(workspaceId, id, request.products(), productPlans, resolved, stored.products(), stored.currency());
+        List<UUID> productIds = writeProducts(
+                workspaceId, id, request.products(), productPlans, resolved, stored.products(), stored.currency());
         writeRecipeLines(workspaceId, id, productIds, productPlans, supplyIds);
         ventures.deleteProductsNotIn(workspaceId, id, new HashSet<>(productIds));
         ventures.deleteSuppliesNotIn(workspaceId, id, new HashSet<>(supplyIds));
@@ -472,11 +472,7 @@ class VentureService {
     }
 
     private void writeRecipeLines(
-            UUID workspaceId,
-            UUID ventureId,
-            List<UUID> productIds,
-            List<ProductPlan> plans,
-            List<UUID> supplyIds) {
+            UUID workspaceId, UUID ventureId, List<UUID> productIds, List<ProductPlan> plans, List<UUID> supplyIds) {
         for (int i = 0; i < productIds.size(); i++) {
             UUID productId = productIds.get(i);
             ProductPlan plan = plans.get(i);

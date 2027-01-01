@@ -6,10 +6,4 @@ import java.util.UUID;
 
 /** A supply (ingredient, packaging or other cost) of a project as the data export carries it. */
 public record ExportedVentureSupply(
-        UUID id,
-        String name,
-        String kind,
-        String unit,
-        BigDecimal packageQuantity,
-        Money packagePrice,
-        int position) {}
+        UUID id, String name, String kind, String unit, BigDecimal packageQuantity, Money packagePrice, int position) {}

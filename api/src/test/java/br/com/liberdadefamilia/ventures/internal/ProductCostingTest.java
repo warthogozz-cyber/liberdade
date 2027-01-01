@@ -13,12 +13,7 @@ class ProductCostingTest {
 
     private static SupplyInput supply(String name, String quantity, String price) {
         return new SupplyInput(
-                null,
-                name,
-                SupplyKind.INGREDIENT,
-                SupplyUnit.G,
-                new BigDecimal(quantity),
-                new BigDecimal(price));
+                null, name, SupplyKind.INGREDIENT, SupplyUnit.G, new BigDecimal(quantity), new BigDecimal(price));
     }
 
     @Test

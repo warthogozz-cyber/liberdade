@@ -257,8 +257,7 @@ class VentureCalculatorTest {
         ProductLine line =
                 new ProductLine(new BigDecimal("10.00"), new BigDecimal("30.00"), 100, new BigDecimal("2.8125"));
 
-        VentureFigures f =
-                VentureCalculator.calculate(List.of(), List.of(cost("500.00")), List.of(line), pricing);
+        VentureFigures f = VentureCalculator.calculate(List.of(), List.of(cost("500.00")), List.of(line), pricing);
 
         assertThat(f.products().get(0).breakEvenUnits()).isEqualTo(27L);
         assertThat(s(f.products().get(0).marginPayingLabour())).isEqualTo("16.2875");

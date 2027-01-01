@@ -106,7 +106,8 @@ final class VentureValidation {
         if (hourlyRate == null || hourlyRate.signum() < 0) {
             throw VentureRejectedException.invalid("O valor da hora não pode ser negativo.");
         }
-        if (hourlyRate.compareTo(MAX_AMOUNT) > 0 || hourlyRate.stripTrailingZeros().scale() > 2) {
+        if (hourlyRate.compareTo(MAX_AMOUNT) > 0
+                || hourlyRate.stripTrailingZeros().scale() > 2) {
             throw VentureRejectedException.invalid(
                     "O valor da hora precisa ser zero ou mais, ter até 2 casas e até 999.999.999,99.");
         }
@@ -135,8 +136,7 @@ final class VentureValidation {
                 throw VentureRejectedException.invalid("Escolha o tipo e a unidade do insumo.");
             }
             requireQuantity(
-                    supply.packageQuantity(),
-                    "A quantidade do pacote precisa ser maior que zero e ter até 3 casas.");
+                    supply.packageQuantity(), "A quantidade do pacote precisa ser maior que zero e ter até 3 casas.");
             requireAmount(
                     supply.packagePrice(),
                     true,
@@ -193,11 +193,9 @@ final class VentureValidation {
             if (line.supplyIndex() < 0 || line.supplyIndex() >= supplyCount) {
                 throw VentureRejectedException.invalid("Esse insumo não está na lista.");
             }
-            requireQuantity(
-                    line.quantity(), "A quantidade da linha precisa ser maior que zero e ter até 3 casas.");
+            requireQuantity(line.quantity(), "A quantidade da linha precisa ser maior que zero e ter até 3 casas.");
         }
-        return new ProductPlan(
-                CostMode.RECIPE, null, unitPrice, plannedUnitsMonth, recipeYield, loss, minutes, lines);
+        return new ProductPlan(CostMode.RECIPE, null, unitPrice, plannedUnitsMonth, recipeYield, loss, minutes, lines);
     }
 
     /** A step title: 1 to 80 characters, not blank. */

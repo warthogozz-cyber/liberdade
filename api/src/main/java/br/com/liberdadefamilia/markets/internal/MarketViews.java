@@ -188,6 +188,7 @@ final class MarketViews {
             String name,
             String unit,
             @Nullable @Schema(nullable = true) String gtin,
+
             @Nullable @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
             LastPriceView lastPrice) {}
 

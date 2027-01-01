@@ -25,7 +25,8 @@ class RecipeCalculatorTest {
 
     @Test
     void lineCostIsQuantityTimesPricePerMeasure() {
-        assertThat(RecipeCalculator.lineCost(line("250", "500", "29.90", BATCH))).isEqualByComparingTo("14.95");
+        assertThat(RecipeCalculator.lineCost(line("250", "500", "29.90", BATCH)))
+                .isEqualByComparingTo("14.95");
     }
 
     @Test

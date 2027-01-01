@@ -476,9 +476,18 @@ class VenturesIT {
         assertThat(updated).bodyJson().extractingPath("$.targetMarginPercent").isEqualTo("50.0");
         assertThat(updated).bodyJson().extractingPath("$.supplies.length()").isEqualTo(4);
         assertThat(updated).bodyJson().extractingPath("$.products[0].costMode").isEqualTo("RECIPE");
-        assertThat(updated).bodyJson().extractingPath("$.products[0].recipeYield").isEqualTo(4);
-        assertThat(updated).bodyJson().extractingPath("$.products[0].lossPercent").isEqualTo("5.0");
-        assertThat(updated).bodyJson().extractingPath("$.products[0].labourMinutes").isEqualTo(45);
+        assertThat(updated)
+                .bodyJson()
+                .extractingPath("$.products[0].recipeYield")
+                .isEqualTo(4);
+        assertThat(updated)
+                .bodyJson()
+                .extractingPath("$.products[0].lossPercent")
+                .isEqualTo("5.0");
+        assertThat(updated)
+                .bodyJson()
+                .extractingPath("$.products[0].labourMinutes")
+                .isEqualTo(45);
         assertThat(updated)
                 .bodyJson()
                 .extractingPath("$.products[0].recipeLines.length()")
@@ -622,8 +631,7 @@ class VenturesIT {
                                {"id":"%s","name":"Embalagens de venda","amount":"100.00"},
                                {"id":"%s","name":"Celular/internet","amount":"30.00"}],
                  "products":[{"id":"%s","name":"Brigadeiro gourmet","unitVariableCost":"1.80","unitPrice":"4.50",
-                              "plannedUnitsMonth":300}]}"""
-                .formatted(
+                              "plannedUnitsMonth":300}]}""".formatted(
                         read(created, "$.initialItems[0].id"),
                         read(created, "$.initialItems[1].id"),
                         read(created, "$.initialItems[2].id"),
@@ -639,7 +647,10 @@ class VenturesIT {
         assertThat(read(updated, "$.figures.plannedCost.amount")).isEqualTo(costBefore);
         assertThat(read(updated, "$.figures.products[0].margin.amount")).isEqualTo(marginBefore);
         assertThat(read(updated, "$.figures.cardFee.amount")).isEqualTo("0.00");
-        assertThat(updated).bodyJson().extractingPath("$.figures.profitPayingLabour").isNull();
+        assertThat(updated)
+                .bodyJson()
+                .extractingPath("$.figures.profitPayingLabour")
+                .isNull();
     }
 
     @Test
@@ -671,8 +682,7 @@ class VenturesIT {
         var otherProject = update(ventureB, """
                 {"version":0,"name":"B alterado","type":"FOOD","startedOn":null,
                  "initialItems":[],"fixedItems":[],
-                 "products":[{"id":"%s","name":"Outro","unitVariableCost":"1.00","unitPrice":"2.00","plannedUnitsMonth":1}]}"""
-                .formatted(productA));
+                 "products":[{"id":"%s","name":"Outro","unitVariableCost":"1.00","unitPrice":"2.00","plannedUnitsMonth":1}]}""".formatted(productA));
         assertInvalid(otherProject);
         assertThat(otherProject)
                 .bodyJson()
@@ -703,8 +713,7 @@ class VenturesIT {
         var otherFamily = update(ventureB, """
                 {"version":0,"name":"B alterado","type":"FOOD","startedOn":null,
                  "initialItems":[],"fixedItems":[],
-                 "products":[{"id":"%s","name":"Outro","unitVariableCost":"1.00","unitPrice":"2.00","plannedUnitsMonth":1}]}"""
-                .formatted(foreignProduct));
+                 "products":[{"id":"%s","name":"Outro","unitVariableCost":"1.00","unitPrice":"2.00","plannedUnitsMonth":1}]}""".formatted(foreignProduct));
         assertInvalid(otherFamily);
         assertThat(otherFamily)
                 .bodyJson()

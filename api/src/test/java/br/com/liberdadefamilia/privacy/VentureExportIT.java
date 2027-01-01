@@ -231,14 +231,21 @@ class VentureExportIT {
         String json = text(files.get("dados.json"));
 
         assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(12);
-        assertThat(JsonPath.<String>read(json, "$.ventures[0].hourlyRate.amount")).isEqualTo("15.00");
-        assertThat(JsonPath.<Number>read(json, "$.ventures[0].cardFeePercent").doubleValue()).isEqualTo(3.0);
-        assertThat(JsonPath.<Number>read(json, "$.ventures[0].targetMarginPercent").doubleValue()).isEqualTo(50.0);
+        assertThat(JsonPath.<String>read(json, "$.ventures[0].hourlyRate.amount"))
+                .isEqualTo("15.00");
+        assertThat(JsonPath.<Number>read(json, "$.ventures[0].cardFeePercent").doubleValue())
+                .isEqualTo(3.0);
+        assertThat(JsonPath.<Number>read(json, "$.ventures[0].targetMarginPercent")
+                        .doubleValue())
+                .isEqualTo(50.0);
         assertThat(JsonPath.<List<String>>read(json, "$.ventures[0].supplies[*].name"))
                 .containsExactly("Manteiga", "Forma");
-        assertThat(JsonPath.<String>read(json, "$.ventures[0].products[0].costMode")).isEqualTo("RECIPE");
-        assertThat(JsonPath.<Integer>read(json, "$.ventures[0].products[0].recipeYield")).isEqualTo(4);
-        assertThat(JsonPath.<Integer>read(json, "$.ventures[0].products[0].labourMinutes")).isEqualTo(45);
+        assertThat(JsonPath.<String>read(json, "$.ventures[0].products[0].costMode"))
+                .isEqualTo("RECIPE");
+        assertThat(JsonPath.<Integer>read(json, "$.ventures[0].products[0].recipeYield"))
+                .isEqualTo(4);
+        assertThat(JsonPath.<Integer>read(json, "$.ventures[0].products[0].labourMinutes"))
+                .isEqualTo(45);
         assertThat(JsonPath.<List<String>>read(json, "$.ventures[0].products[0].recipeLines[*].supplyId"))
                 .containsExactly(butter.toString(), tin.toString());
 
@@ -247,8 +254,7 @@ class VentureExportIT {
         assertThat(text(files.get("projetos_insumos.csv")))
                 .contains("Doces;Manteiga;Ingrediente;Grama;500,000;29,90;BRL")
                 .contains("Doces;Forma;Embalagem;Unidade;25,000;24,00;BRL");
-        assertThat(firstLine(files.get("projetos_fichas.csv")))
-                .endsWith("projeto;produto;insumo;quantidade;por");
+        assertThat(firstLine(files.get("projetos_fichas.csv"))).endsWith("projeto;produto;insumo;quantidade;por");
         assertThat(text(files.get("projetos_fichas.csv")))
                 .contains("Doces;Chocotone;Manteiga;250,000;por ficha")
                 .contains("Doces;Chocotone;Forma;1,000;por unidade");

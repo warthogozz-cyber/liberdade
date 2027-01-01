@@ -32,8 +32,8 @@ final class ProductCosting {
             } else {
                 BigDecimal manualCost =
                         product.unitVariableCost() == null ? BigDecimal.ZERO : product.unitVariableCost();
-                lines.add(new ProductLine(
-                        manualCost, product.unitPrice(), product.plannedUnitsMonth(), BigDecimal.ZERO));
+                lines.add(
+                        new ProductLine(manualCost, product.unitPrice(), product.plannedUnitsMonth(), BigDecimal.ZERO));
             }
         }
         return lines;
