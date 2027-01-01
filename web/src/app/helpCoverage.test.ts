@@ -1,5 +1,6 @@
 import type { RouteObject } from 'react-router'
 import { describe, expect, it } from 'vitest'
+import { learnRoutePaths } from '@/features/learn/LearnRoutes'
 import { marketsRoutePaths } from '@/features/markets/MarketsRoutes'
 import { venturesRoutePaths } from '@/features/ventures/VenturesRoutes'
 import { messages as baseMessages } from '@/shared/i18n/messages.pt-BR'
@@ -13,6 +14,7 @@ const INLINE_LIMIT = 280
 const innerPaths: Record<string, readonly string[]> = {
   '/mais/projetos': venturesRoutePaths,
   '/mais/feira': marketsRoutePaths,
+  '/mais/aprender': learnRoutePaths,
 }
 
 function collect(list: RouteObject[], out: string[] = []): string[] {

@@ -19,6 +19,7 @@ describe('how it works messages', () => {
       'gamification',
       'markets',
       'ventures',
+      'learn',
     ])
     for (const { termId, bodyId } of glossary) {
       expect(howItWorksMessages).toHaveProperty([termId])

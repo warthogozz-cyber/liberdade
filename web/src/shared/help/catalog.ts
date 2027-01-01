@@ -25,8 +25,13 @@ export type TipId =
   | 'market'
   | 'compare'
   | 'venture-real'
+  | 'learn-track'
+  | 'learn-simulators'
+  | 'learn-simulator'
+  | 'learn-references'
+  | 'learn-glossary'
 export type EventTipId = 'offline' | 'live'
-export type TourId = 'planning' | 'indicators' | 'achievements' | 'markets' | 'ventures'
+export type TourId = 'planning' | 'indicators' | 'achievements' | 'markets' | 'ventures' | 'learn'
 export type HelpMessageId = keyof typeof helpMessages
 
 export interface TourStep {
@@ -76,6 +81,11 @@ export const screenTips: Record<TipId, HelpMessageId> = {
   market: 'tips.market',
   compare: 'tips.compare',
   'venture-real': 'tips.ventureReal',
+  'learn-track': 'tips.learnTrack',
+  'learn-simulators': 'tips.learnSimulators',
+  'learn-simulator': 'tips.learnSimulator',
+  'learn-references': 'tips.learnReferences',
+  'learn-glossary': 'tips.learnGlossary',
 }
 
 export const eventTips: Record<EventTipId, HelpMessageId> = {
@@ -109,6 +119,11 @@ export const tours: Record<TourId, TourStep[]> = {
     { anchor: 'ventures-intro', messageId: 'tips.tour.ventures.intro' },
     { anchor: 'ventures-start', messageId: 'tips.tour.ventures.start' },
     { anchor: 'ventures-actual', messageId: 'tips.tour.ventures.actual' },
+  ],
+  learn: [
+    { anchor: 'learn-tracks', messageId: 'tips.tour.learn.tracks' },
+    { anchor: 'learn-simulators', messageId: 'tips.tour.learn.simulators' },
+    { anchor: 'learn-references', messageId: 'tips.tour.learn.references' },
   ],
 }
 
@@ -152,6 +167,13 @@ export const moduleHelp: ModuleHelp[] = [
     titleId: 'help.module.ventures.title',
     hiddenForYouth: true,
   },
+  {
+    module: 'learn',
+    tour: 'learn',
+    path: '/mais/aprender',
+    titleId: 'help.module.learn.title',
+    hiddenForYouth: false,
+  },
 ]
 
 /** The words of the "Como funciona" screen, in order; ids of the screen's own bundle. */
@@ -190,6 +212,12 @@ export const routeHelp: Record<string, RouteHelp> = {
   '/mais/feira/mercado/:ref': { tip: 'market' },
   '/mais/feira/comparar': { tip: 'compare' },
   '/mais/projetos/:id/real': { tip: 'venture-real' },
+  '/mais/aprender': { tour: 'learn' },
+  '/mais/aprender/trilhas/:slug': { tip: 'learn-track' },
+  '/mais/aprender/simuladores': { tip: 'learn-simulators' },
+  '/mais/aprender/simuladores/:kind': { tip: 'learn-simulator' },
+  '/mais/aprender/referencias': { tip: 'learn-references' },
+  '/mais/aprender/glossario': { tip: 'learn-glossary' },
   '/mais/familia': { tip: 'family' },
   '/mais/familia/convidar': { inherits: '/mais/familia' },
   '/mais/como-funciona': { exception: 'help screen' },
