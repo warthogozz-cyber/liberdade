@@ -97,7 +97,12 @@ class CompareService {
             ItemRow row = rows.get(i);
             Map<UUID, PricePoint> byMarket = items.get(i).byMarket();
             boolean isCommon = comparison.common().contains(row.productId());
-            boolean convertedItem = isCommon && byMarket.values().stream().map(PricePoint::unit).distinct().count() > 1;
+            boolean convertedItem = isCommon
+                    && byMarket.values().stream()
+                                    .map(PricePoint::unit)
+                                    .distinct()
+                                    .count()
+                            > 1;
             List<ComparePriceView> priceViews = new ArrayList<>();
             for (Chosen market : chosen) {
                 PricePoint point = byMarket.get(market.id());
@@ -205,7 +210,8 @@ class CompareService {
         return byMarket;
     }
 
-    private static ComparePriceView priceView(String ref, PricePoint point, LocalDate oldBefore, boolean convertedItem) {
+    private static ComparePriceView priceView(
+            String ref, PricePoint point, LocalDate oldBefore, boolean convertedItem) {
         String normalizedPrice = null;
         ProductUnit normalizedUnit = null;
         if (convertedItem) {

@@ -25,7 +25,10 @@ public final class ComparisonCalculator {
 
     /** A list item: its quantity, the last price at the markets that have one, and the product's own unit. */
     public record ItemPrices(
-            UUID productId, BigDecimal quantity, Map<UUID, PricePoint> byMarket, @Nullable ProductUnit productUnit) {
+            UUID productId,
+            BigDecimal quantity,
+            Map<UUID, PricePoint> byMarket,
+            @Nullable ProductUnit productUnit) {
         public ItemPrices(UUID productId, BigDecimal quantity, Map<UUID, PricePoint> byMarket) {
             this(productId, quantity, byMarket, null);
         }
@@ -91,7 +94,8 @@ public final class ComparisonCalculator {
                 for (UUID market : markets) {
                     PricePoint point = item.byMarket().get(market);
                     BigDecimal unitPrice = convert
-                            ? UnitNormalizer.normalizePrice(point.unitPrice(), point.unit()).unitPrice()
+                            ? UnitNormalizer.normalizePrice(point.unitPrice(), point.unit())
+                                    .unitPrice()
                             : point.unitPrice();
                     BigDecimal line = unitPrice.multiply(quantity);
                     sums.merge(market, line, BigDecimal::add);
