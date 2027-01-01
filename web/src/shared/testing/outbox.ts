@@ -47,6 +47,8 @@ export function transactionView(
     recurringRuleId: null,
     importKey: null,
     ventureId: request.ventureId ?? null,
+    ventureProductId: request.ventureProductId ?? null,
+    quantity: request.quantity ?? null,
     createdAt,
     memberId: 'member',
     version: 0,

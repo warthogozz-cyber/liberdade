@@ -12,7 +12,7 @@ import { firstName, type messages } from '@/shared/i18n'
 import { parseCents } from '@/shared/money'
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
 import { Sheet } from '@/shared/ui/Sheet'
-import { useVentures } from '@/shared/api/ventures'
+import { useVenture, useVentures } from '@/shared/api/ventures'
 import { useModuleEnabled } from '@/shared/modules'
 import { categoryLabel, type ListItem } from './listItems'
 import { memberLabel } from './memberLabel'
@@ -67,6 +67,24 @@ export function TransactionDetailSheet({
   const ventureName = useVentures(
     venturesOn && item.ventureId ? workspace.id : '',
   ).data?.ventures.find(({ id }) => id === item.ventureId)?.name
+  const ventureDetail = useVenture(
+    venturesOn && item.quantity != null && item.ventureId ? workspace.id : '',
+    venturesOn && item.quantity != null && item.ventureId ? item.ventureId : '',
+  ).data
+  const productName =
+    item.ventureProductId != null
+      ? ventureDetail?.products.find(({ id }) => id === item.ventureProductId)?.name
+      : undefined
+  const saleText =
+    venturesOn && item.quantity != null
+      ? intl.formatMessage(
+          { id: 'transactions.detail.saleValue' },
+          {
+            qty: item.quantity,
+            product: productName ?? text('transactions.detail.saleRemoved'),
+          },
+        )
+      : undefined
   const category = item.categoryId ? categories.get(item.categoryId) : undefined
   const cents = parseCents(item.amount.amount)
   const transfer = item.kind === 'TRANSFER'
@@ -110,6 +128,7 @@ export function TransactionDetailSheet({
       item.paymentMethod ? intl.formatMessage({ id: `payment.${item.paymentMethod}` }) : undefined,
     ],
     [text('transactions.detail.venture'), venturesOn ? ventureName : undefined],
+    [text('transactions.detail.sale'), saleText],
     [text('transactions.detail.tags'), item.tags.join(', ') || undefined],
     [text('transactions.detail.description'), item.description ?? undefined],
     [text('transactions.detail.by'), by],

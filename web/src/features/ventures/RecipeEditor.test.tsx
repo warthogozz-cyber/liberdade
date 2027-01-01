@@ -29,6 +29,7 @@ const product: DraftProduct = {
   recipeYield: '4',
   lossPercent: '5',
   labourMinutes: '45',
+  salesCount: 0,
   recipeLines: [{ key: 'l1', id: null, supplyKey: 's1', quantity: '250', per: 'BATCH' }],
 }
 

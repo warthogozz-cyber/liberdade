@@ -68,6 +68,7 @@ export interface DraftProduct {
   recipeYield: string
   lossPercent: string
   labourMinutes: string
+  salesCount: number
   recipeLines: DraftRecipeLine[]
 }
 

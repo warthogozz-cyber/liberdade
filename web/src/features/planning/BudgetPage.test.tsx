@@ -47,6 +47,8 @@ function setUp(spent: string, month = '2026-11') {
     recurringRuleId: null,
     importKey: null,
     ventureId: null,
+    ventureProductId: null,
+    quantity: null,
     createdAt: new Date().toISOString(),
     memberId: workspace.membershipId,
     version: 0,

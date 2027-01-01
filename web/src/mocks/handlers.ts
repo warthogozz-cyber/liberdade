@@ -410,6 +410,9 @@ function sameContent(stored: TransactionView, request: TransactionView) {
     stored.memberId === request.memberId &&
     stored.description === request.description &&
     stored.paymentMethod === request.paymentMethod &&
+    stored.ventureId === request.ventureId &&
+    stored.ventureProductId === request.ventureProductId &&
+    stored.quantity === request.quantity &&
     sameNames(stored.tags, request.tags)
   )
 }
@@ -2153,6 +2156,8 @@ function ventureHandlers() {
               plannedResult: null,
               comparison: null,
               difference: null,
+              productSales: [],
+              otherIncome: brl('0.00'),
             },
           ],
           totals: {
@@ -2165,6 +2170,8 @@ function ventureHandlers() {
             comparison: null,
             difference: null,
           },
+          productSales: [],
+          otherIncome: brl('0.00'),
         }
         return HttpResponse.json(view)
       },
@@ -2233,6 +2240,8 @@ function ventureHandlers() {
               currency: venture.currency,
             },
             plannedUnits: product.plannedUnits ?? product.plannedUnitsMonth ?? 0,
+            salesCount:
+              venture.products.find((existing) => existing.id === product.id)?.salesCount ?? 0,
             isExample: false,
             costMode: product.costMode ?? 'MANUAL',
             recipeYield: product.recipeYield ?? null,
@@ -3626,6 +3635,8 @@ export const handlers = [
       recurringRuleId: null,
       importKey: null,
       ventureId: body.ventureId ?? null,
+      ventureProductId: body.ventureProductId ?? null,
+      quantity: body.quantity ?? null,
       memberId: body.memberId ?? workspace.membershipId,
       createdAt: new Date().toISOString(),
       version: 0,
@@ -3798,6 +3809,8 @@ export const handlers = [
           recurringRuleId: rule.id,
           importKey: null,
           ventureId: null,
+          ventureProductId: null,
+          quantity: null,
           createdAt: new Date().toISOString(),
           memberId: workspace.membershipId,
           version: 0,
@@ -4439,6 +4452,8 @@ export const handlers = [
           recurringRuleId: null,
           importKey: row.importKey,
           ventureId: null,
+          ventureProductId: null,
+          quantity: null,
           memberId: workspace.membershipId,
           createdAt: new Date().toISOString(),
           version: 0,
