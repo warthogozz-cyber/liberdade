@@ -9,6 +9,7 @@ import { learnMessages } from '../messages.pt-BR'
 import { CashVsInstallmentsForm } from './CashVsInstallmentsForm'
 import { CompoundSimulatorForm } from './CompoundSimulatorForm'
 import { DebtVsSaveForm } from './DebtVsSaveForm'
+import { ReservePlannerForm } from './ReservePlannerForm'
 import { simFocus } from './simUi'
 
 registerMessages(learnMessages)
@@ -65,10 +66,15 @@ export function SimulatorPage() {
           <CashVsInstallmentsForm />
         ) : validKind === 'debt-vs-save' ? (
           <DebtVsSaveForm />
+        ) : validKind === 'reserve-planner' ? (
+          <ReservePlannerForm />
         ) : (
-          <p className="text-sm text-text-muted">
-            <FormattedMessage id="learn.sim.unknownBody" />
-          </p>
+          <Link
+            to="/mais/aprender/simuladores"
+            className={`flex min-h-12 items-center self-start rounded-field border border-primary px-4 text-sm font-medium text-primary ${simFocus}`}
+          >
+            <FormattedMessage id="learn.backToSimulators" />
+          </Link>
         )}
       </main>
       <PageTip id="learn-simulator" />
