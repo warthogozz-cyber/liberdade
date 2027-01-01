@@ -6,6 +6,7 @@ import { registerMessages } from '@/shared/i18n'
 import { useDocumentTitle } from '@/shared/ui'
 import { Disclaimer } from '@/shared/ui/Disclaimer'
 import { learnMessages } from '../messages.pt-BR'
+import { CashVsInstallmentsForm } from './CashVsInstallmentsForm'
 import { CompoundSimulatorForm } from './CompoundSimulatorForm'
 import { simFocus } from './simUi'
 
@@ -59,6 +60,8 @@ export function SimulatorPage() {
 
         {validKind === 'compound' ? (
           <CompoundSimulatorForm />
+        ) : validKind === 'cash-vs-installments' ? (
+          <CashVsInstallmentsForm />
         ) : (
           <p className="text-sm text-text-muted">
             <FormattedMessage id="learn.sim.unknownBody" />
