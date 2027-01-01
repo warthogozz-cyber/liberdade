@@ -8,6 +8,7 @@ import { Disclaimer } from '@/shared/ui/Disclaimer'
 import { learnMessages } from '../messages.pt-BR'
 import { CashVsInstallmentsForm } from './CashVsInstallmentsForm'
 import { CompoundSimulatorForm } from './CompoundSimulatorForm'
+import { DebtVsSaveForm } from './DebtVsSaveForm'
 import { simFocus } from './simUi'
 
 registerMessages(learnMessages)
@@ -62,6 +63,8 @@ export function SimulatorPage() {
           <CompoundSimulatorForm />
         ) : validKind === 'cash-vs-installments' ? (
           <CashVsInstallmentsForm />
+        ) : validKind === 'debt-vs-save' ? (
+          <DebtVsSaveForm />
         ) : (
           <p className="text-sm text-text-muted">
             <FormattedMessage id="learn.sim.unknownBody" />
