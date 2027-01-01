@@ -1,5 +1,6 @@
 package br.com.liberdadefamilia.gamification.internal;
 
+import br.com.liberdadefamilia.learn.LearnLessonCompleted;
 import br.com.liberdadefamilia.ledger.AccountChanged;
 import br.com.liberdadefamilia.ledger.TransactionChanged;
 import br.com.liberdadefamilia.planning.GoalChanged;
@@ -84,11 +85,18 @@ class AchievementListeners {
         }
     }
 
+    /** Completing a lesson is the member's own action, so it is celebrated when gamification is on. */
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    void on(LearnLessonCompleted event) {
+        run(() -> service.evaluate(event.workspaceId(), event.membershipId(), false));
+    }
+
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     void on(ModuleToggled event) {
         boolean gamification = event.key() == ModuleKey.GAMIFICATION;
         boolean planning = event.key() == ModuleKey.PLANNING;
-        if (!event.enabled() || !gamification && !planning) {
+        boolean learn = event.key() == ModuleKey.LEARN;
+        if (!event.enabled() || !gamification && !planning && !learn) {
             return;
         }
         run(() -> {

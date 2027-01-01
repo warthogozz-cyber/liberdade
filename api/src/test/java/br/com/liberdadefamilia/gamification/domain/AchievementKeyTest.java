@@ -30,7 +30,9 @@ class AchievementKeyTest {
                 Arguments.of(AchievementKey.RESERVE_3_MONTHS, noYouth),
                 Arguments.of(AchievementKey.RESERVE_6_MONTHS, noYouth),
                 Arguments.of(AchievementKey.MONTH_IN_BUDGET, noYouth),
-                Arguments.of(AchievementKey.FIRST_VENTURE, Set.of(Role.OWNER, Role.ADULT)));
+                Arguments.of(AchievementKey.FIRST_VENTURE, Set.of(Role.OWNER, Role.ADULT)),
+                Arguments.of(AchievementKey.FIRST_LESSON, all),
+                Arguments.of(AchievementKey.FIRST_TRACK_COMPLETED, all));
     }
 
     @ParameterizedTest
@@ -54,11 +56,13 @@ class AchievementKeyTest {
 
     @ParameterizedTest
     @EnumSource(AchievementKey.class)
-    @DisplayName("o módulo de cada chave: nenhum nas duas primeiras, Projetos em FIRST_VENTURE, Planejar nas outras")
+    @DisplayName(
+            "o módulo de cada chave: nenhum nas duas primeiras, Projetos em FIRST_VENTURE, Aprender em learn, Planejar nas outras")
     void moduleOfEachKey(AchievementKey key) {
         Optional<ModuleKey> expected = switch (key) {
             case FIRST_TRANSACTION, STREAK_4_WEEKS -> Optional.empty();
             case FIRST_VENTURE -> Optional.of(ModuleKey.VENTURES);
+            case FIRST_LESSON, FIRST_TRACK_COMPLETED -> Optional.of(ModuleKey.LEARN);
             default -> Optional.of(ModuleKey.PLANNING);
         };
         assertThat(key.module()).isEqualTo(expected);
@@ -87,6 +91,8 @@ class AchievementKeyTest {
                         AchievementKey.RESERVE_3_MONTHS,
                         AchievementKey.RESERVE_6_MONTHS,
                         AchievementKey.MONTH_IN_BUDGET,
-                        AchievementKey.FIRST_VENTURE);
+                        AchievementKey.FIRST_VENTURE,
+                        AchievementKey.FIRST_LESSON,
+                        AchievementKey.FIRST_TRACK_COMPLETED);
     }
 }
