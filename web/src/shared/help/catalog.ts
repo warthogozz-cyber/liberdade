@@ -19,6 +19,8 @@ export type TipId =
   | 'receipt'
   | 'shopping-list'
   | 'products'
+  | 'product-history'
+  | 'basket-inflation'
   | 'market'
   | 'compare'
   | 'venture-real'
@@ -67,6 +69,8 @@ export const screenTips: Record<TipId, HelpMessageId> = {
   receipt: 'tips.receipt',
   'shopping-list': 'tips.shoppingList',
   products: 'tips.products',
+  'product-history': 'tips.productHistory',
+  'basket-inflation': 'tips.basketInflation',
   market: 'tips.market',
   compare: 'tips.compare',
   'venture-real': 'tips.ventureReal',
@@ -178,6 +182,8 @@ export const routeHelp: Record<string, RouteHelp> = {
   '/mais/feira/nota': { tip: 'receipt' },
   '/mais/feira/lista': { tip: 'shopping-list' },
   '/mais/feira/produtos': { tip: 'products' },
+  '/mais/feira/produtos/:id/historico': { tip: 'product-history' },
+  '/mais/feira/inflacao': { tip: 'basket-inflation' },
   '/mais/feira/mercado/:ref': { tip: 'market' },
   '/mais/feira/comparar': { tip: 'compare' },
   '/mais/projetos/:id/real': { tip: 'venture-real' },

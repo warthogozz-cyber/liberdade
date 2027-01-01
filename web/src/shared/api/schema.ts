@@ -852,6 +852,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{ws}/markets/inflation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["inflation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{ws}/markets/list": {
         parameters: {
             query?: never;
@@ -1010,6 +1026,22 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["edit"];
+        trace?: never;
+    };
+    "/v1/workspaces/{ws}/markets/products/{id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["productHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/workspaces/{ws}/markets/products/{keepId}/merge": {
@@ -1740,6 +1772,30 @@ export interface components {
             street: string | null;
             suburb: string | null;
         } | null;
+        BasketInflationView: {
+            /** Format: int32 */
+            comparableCount: number;
+            /** Format: int32 */
+            excludedShortSpanCount: number;
+            /** Format: int32 */
+            incompatibleProductCount: number;
+            ipca12m: components["schemas"]["InflationSnapshot"] | null;
+            /** @enum {string} */
+            ipcaStatus: "OK" | "STALE" | "UNAVAILABLE" | "MODULE_OFF";
+            methodology: string | null;
+            /** Format: date */
+            periodEnd: string;
+            /** Format: date */
+            periodStart: string;
+            /** @example 10.0 */
+            personalVariationPercent: string | null;
+            products: components["schemas"]["InflationProductView"][];
+            /** Format: int32 */
+            requiredCount: number;
+            /** @enum {string} */
+            status: "OK" | "INSUFFICIENT_DATA";
+            window: string;
+        };
         BreakEvenView: {
             revenue: components["schemas"]["Money"] | null;
             /** @enum {string} */
@@ -2146,6 +2202,39 @@ export interface components {
             goals: components["schemas"]["GoalView"][];
             limitReached: boolean;
         };
+        HistoryPointView: {
+            marketName: string | null;
+            marketRef: string;
+            /** @enum {string|null} */
+            normalizedUnit: "UN" | "KG" | "G" | "L" | "ML" | "CX" | "PCT" | "DZ" | null;
+            /** @example 20.0 */
+            normalizedUnitPrice: string | null;
+            /** Format: date */
+            observedOn: string;
+            /** @example 1.0 */
+            quantity: string | null;
+            source: string;
+            /** @enum {string} */
+            unit: "UN" | "KG" | "G" | "L" | "ML" | "CX" | "PCT" | "DZ";
+            /** @example 0.02 */
+            unitPrice: string;
+        };
+        HistorySummaryView: {
+            /** Format: date */
+            firstDate: string;
+            /** @example 10.0 */
+            firstPrice: string;
+            /** Format: date */
+            lastDate: string;
+            /** @example 11.0 */
+            lastPrice: string;
+            /** @example 12.0 */
+            maxPrice: string;
+            /** @example 9.5 */
+            minPrice: string;
+            /** @example 10.0 */
+            variationPercent: string | null;
+        } | null;
         HomeRequest: {
             /** @example Casa */
             label: string | null;
@@ -2201,6 +2290,37 @@ export interface components {
         IndicatorsView: {
             indicators: components["schemas"]["IndicatorView"][];
         };
+        InflationProductView: {
+            /** @enum {string} */
+            canonicalUnit: "UN" | "KG" | "G" | "L" | "ML" | "CX" | "PCT" | "DZ";
+            /** Format: date */
+            firstDate: string;
+            /** @example 10.0 */
+            firstPrice: string;
+            /** Format: date */
+            lastDate: string;
+            /** @example 11.0 */
+            lastPrice: string;
+            /** Format: uuid */
+            productId: string;
+            productName: string;
+            /** Format: int64 */
+            spanDays: number;
+            /** @example 10.0 */
+            variationPercent: string;
+        };
+        InflationSnapshot: {
+            code: string;
+            /** Format: date */
+            referenceDate: string;
+            sourceName: string;
+            sourceRef: string;
+            sourceUrl: string | null;
+            stale: boolean;
+            /** Format: date-time */
+            updatedAt: string | null;
+            value: string;
+        } | null;
         InstagramEmbedView: {
             /** @example <blockquote class="instagram-media"></blockquote> */
             html: string;
@@ -2542,6 +2662,19 @@ export interface components {
             priceMarginPercent: string;
             suggestedPrice: components["schemas"]["Money"] | null;
             unitCost: components["schemas"]["Money"];
+        };
+        ProductHistoryView: {
+            /** @enum {string} */
+            canonicalUnit: "UN" | "KG" | "G" | "L" | "ML" | "CX" | "PCT" | "DZ";
+            hasIncompatibleUnits: boolean;
+            points: components["schemas"]["HistoryPointView"][];
+            /** Format: uuid */
+            productId: string;
+            productName: string;
+            /** @enum {string} */
+            productUnit: "UN" | "KG" | "G" | "L" | "ML" | "CX" | "PCT" | "DZ";
+            summary: components["schemas"]["HistorySummaryView"] | null;
+            window: string;
         };
         ProductInput: {
             /** @enum {string|null} */
@@ -4769,6 +4902,31 @@ export interface operations {
             };
         };
     };
+    inflation: {
+        parameters: {
+            query?: {
+                window?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace (family) id */
+                ws: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BasketInflationView"];
+                };
+            };
+        };
+    };
     listItems: {
         parameters: {
             query?: never;
@@ -5075,6 +5233,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProductOverview"];
+                };
+            };
+        };
+    };
+    productHistory: {
+        parameters: {
+            query?: {
+                window?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace (family) id */
+                ws: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductHistoryView"];
                 };
             };
         };

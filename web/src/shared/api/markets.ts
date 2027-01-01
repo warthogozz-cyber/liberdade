@@ -52,6 +52,10 @@ export const marketsKeys = {
   // Also under `products`, for the same reason as the overview.
   productSuggestions: (ws: string) =>
     [...marketsKeys.all(ws), 'products', { view: 'suggestions' }] as const,
+  // Under `products`, so SSE 'shopping-list' invalidates history and inflation automatically.
+  productHistory: (ws: string, id: string, window: '90d' | '12m') =>
+    [...marketsKeys.all(ws), 'products', { view: 'history', id, window }] as const,
+  inflation: (ws: string) => [...marketsKeys.all(ws), 'products', { view: 'inflation' }] as const,
   list: (ws: string) => [...marketsKeys.all(ws), 'list'] as const,
   compare: (ws: string, refs: readonly string[]) =>
     [...marketsKeys.all(ws), 'compare', refs] as const,
@@ -112,11 +116,40 @@ export function saveReceipt(ws: string, body: SaveReceiptBody): Promise<SavedRec
 
 export type QuickPriceBody = Schemas['RecordQuickPriceRequest']
 export type QuickPrice = Schemas['QuickPriceView']
+export type ProductHistoryWindow = '90d' | '12m'
+export type ProductHistory = Schemas['ProductHistoryView']
+export type HistoryPoint = Schemas['HistoryPointView']
+export type HistorySummary = Schemas['HistorySummaryView']
+export type BasketInflation = Schemas['BasketInflationView']
+export type InflationProduct = Schemas['InflationProductView']
+export type IpcaStatus = BasketInflation['ipcaStatus']
 
 /** Records a standalone quick price without an NFC-e receipt. */
 export function recordQuickPrice(ws: string, body: QuickPriceBody): Promise<QuickPrice> {
   return unwrap(
     client.POST('/v1/workspaces/{ws}/markets/prices', { params: { path: { ws } }, body }),
+  )
+}
+
+/** Chronological price history for one product inside 90d or 12m. */
+export function getProductHistory(
+  ws: string,
+  id: string,
+  window: ProductHistoryWindow = '12m',
+): Promise<ProductHistory> {
+  return unwrap(
+    client.GET('/v1/workspaces/{ws}/markets/products/{id}/history', {
+      params: { path: { ws, id }, query: { window } },
+    }),
+  )
+}
+
+/** Personal basket variation over 12m alongside official IPCA_12M when available. */
+export function getBasketInflation(ws: string): Promise<BasketInflation> {
+  return unwrap(
+    client.GET('/v1/workspaces/{ws}/markets/inflation', {
+      params: { path: { ws }, query: { window: '12m' } },
+    }),
   )
 }
 
