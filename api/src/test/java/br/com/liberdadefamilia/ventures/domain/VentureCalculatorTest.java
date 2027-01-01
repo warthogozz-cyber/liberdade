@@ -411,7 +411,11 @@ class VentureCalculatorTest {
     @Test
     void seasonWithoutInvestmentHasNoRoi() {
         VentureFigures f = VentureCalculator.calculate(
-                List.of(), List.of(cost("100.00")), List.of(product("10.00", "30.00", 100)), Pricing.NONE, PeriodKind.SEASON);
+                List.of(),
+                List.of(cost("100.00")),
+                List.of(product("10.00", "30.00", 100)),
+                Pricing.NONE,
+                PeriodKind.SEASON);
 
         assertThat(f.roiState()).isEqualTo(RoiState.NO_INVESTMENT);
         assertThat(f.roi12mPercent()).isNull();

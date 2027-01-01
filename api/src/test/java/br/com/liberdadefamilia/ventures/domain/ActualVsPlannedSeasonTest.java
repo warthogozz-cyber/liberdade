@@ -95,14 +95,7 @@ class ActualVsPlannedSeasonTest {
     @Test
     void planningSeasonHasNoPlannedTotal() {
         ActualVsPlannedResult r = ActualVsPlanned.computeSeason(
-                christmasSeason(),
-                null,
-                null,
-                SEASON_START,
-                SEASON_END,
-                VentureStatus.PLANNING,
-                List.of(),
-                null);
+                christmasSeason(), null, null, SEASON_START, SEASON_END, VentureStatus.PLANNING, List.of(), null);
 
         assertThat(r.totals().plannedIncome()).isNull();
         assertThat(r.totals().plannedCost()).isNull();

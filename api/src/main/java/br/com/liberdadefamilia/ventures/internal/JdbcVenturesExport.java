@@ -28,8 +28,8 @@ import org.springframework.stereotype.Component;
 class JdbcVenturesExport implements VenturesExport {
 
     private static final String VENTURES = """
-            select id, name, type, status, started_on, closed_on, currency, template_key,
-                   hourly_rate, card_fee_percent, target_margin_percent
+            select id, name, type, status, started_on, closed_on, period_kind, season_starts_on, season_ends_on,
+                   currency, template_key, hourly_rate, card_fee_percent, target_margin_percent
             from ventures
             where workspace_id = :workspaceId
             """;
@@ -184,6 +184,9 @@ class JdbcVenturesExport implements VenturesExport {
                         h.status(),
                         h.startedOn(),
                         h.closedOn(),
+                        h.periodKind(),
+                        h.seasonStartsOn(),
+                        h.seasonEndsOn(),
                         h.currency(),
                         h.templateKey(),
                         Money.of(h.hourlyRate(), currencies.get(h.id())),
@@ -219,6 +222,9 @@ class JdbcVenturesExport implements VenturesExport {
             String status,
             @Nullable LocalDate startedOn,
             @Nullable LocalDate closedOn,
+            String periodKind,
+            @Nullable LocalDate seasonStartsOn,
+            @Nullable LocalDate seasonEndsOn,
             String currency,
             @Nullable String templateKey,
             BigDecimal hourlyRate,
@@ -233,6 +239,9 @@ class JdbcVenturesExport implements VenturesExport {
                 rs.getString("status"),
                 rs.getObject("started_on", LocalDate.class),
                 rs.getObject("closed_on", LocalDate.class),
+                rs.getString("period_kind"),
+                rs.getObject("season_starts_on", LocalDate.class),
+                rs.getObject("season_ends_on", LocalDate.class),
                 rs.getString("currency"),
                 rs.getString("template_key"),
                 rs.getBigDecimal("hourly_rate"),

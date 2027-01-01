@@ -23,8 +23,13 @@ import org.jspecify.annotations.Nullable;
  */
 record ActualVsPlannedView(
         PeriodKind periodKind,
-        @Nullable @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED) LocalDate seasonStartsOn,
-        @Nullable @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED) LocalDate seasonEndsOn,
+
+        @Nullable @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+        LocalDate seasonStartsOn,
+
+        @Nullable @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+        LocalDate seasonEndsOn,
+
         List<MonthView> months,
         TotalsView totals,
         PlannedView planned,

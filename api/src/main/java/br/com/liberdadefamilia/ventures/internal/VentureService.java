@@ -77,6 +77,7 @@ class VentureService {
     /** The tracks and models with the figures of each example, in reais. */
     TemplatesView templates() {
         Currency brl = Currency.getInstance(BRL);
+        int year = LocalDate.now(clock).getYear();
         return new TemplatesView(TemplateCatalog.tracks().stream()
                 .map(track -> new TemplatesView.TrackView(
                         track.key(),
@@ -84,7 +85,7 @@ class VentureService {
                         track.description(),
                         track.educational(),
                         track.templates().stream()
-                                .map(template -> templateView(template, brl))
+                                .map(template -> templateView(template, brl, year))
                                 .toList()))
                 .toList());
     }
@@ -114,8 +115,27 @@ class VentureService {
         PeriodKind periodKind = request.periodKind() == null ? PeriodKind.MONTHLY : request.periodKind();
         LocalDate seasonStartsOn = request.seasonStartsOn();
         LocalDate seasonEndsOn = request.seasonEndsOn();
+        BigDecimal hourlyRate = BigDecimal.ZERO;
+        BigDecimal cardFeePercent = BigDecimal.ZERO;
+        BigDecimal targetMarginPercent = VentureValidation.DEFAULT_TARGET_MARGIN_PERCENT;
         if (template == null) {
             VentureValidation.seasonDates(periodKind, seasonStartsOn, seasonEndsOn);
+        } else {
+            periodKind = template.periodKind();
+            int year = today(member).getYear();
+            seasonStartsOn = template.seasonStart() == null
+                    ? null
+                    : template.seasonStart().atYear(year);
+            seasonEndsOn =
+                    template.seasonEnd() == null ? null : template.seasonEnd().atYear(year);
+            if (seasonStartsOn != null && seasonEndsOn != null && seasonEndsOn.isBefore(seasonStartsOn)) {
+                seasonEndsOn = seasonEndsOn.plusYears(1);
+            }
+            if (BRL.equals(currency)) {
+                hourlyRate = template.hourlyRate();
+                cardFeePercent = template.cardFeePercent();
+                targetMarginPercent = template.targetMarginPercent();
+            }
         }
         ventures.lockFamily(workspaceId);
         if (limitReached(workspaceId)) {
@@ -130,9 +150,9 @@ class VentureService {
                 seasonStartsOn,
                 seasonEndsOn,
                 currency,
-                BigDecimal.ZERO,
-                BigDecimal.ZERO,
-                VentureValidation.DEFAULT_TARGET_MARGIN_PERCENT,
+                hourlyRate,
+                cardFeePercent,
+                targetMarginPercent,
                 member.membershipId());
         List<String> steps = TemplateCatalog.BLANK_STEPS;
         if (template != null) {
@@ -352,19 +372,51 @@ class VentureService {
                     true,
                     position++);
         }
+        List<UUID> supplyIds = new ArrayList<>(template.supplies().size());
+        position = 0;
+        for (TemplateSupply supply : template.supplies()) {
+            supplyIds.add(ventures.upsertSupply(
+                    workspaceId,
+                    id,
+                    null,
+                    supply.name(),
+                    supply.kind(),
+                    supply.unit(),
+                    supply.packageQuantity(),
+                    supply.packagePrice(),
+                    position++));
+        }
         position = 0;
         for (TemplateProduct product : template.products()) {
-            ventures.insertProduct(
+            UUID productId = ventures.upsertProduct(
                     workspaceId,
                     id,
                     null,
                     product.name(),
                     product.unitVariableCost(),
                     product.unitPrice(),
-                    product.plannedUnitsMonth(),
+                    product.plannedUnits(),
                     currency,
                     true,
-                    position++);
+                    position++,
+                    product.costMode(),
+                    product.recipeYield(),
+                    product.lossPercent(),
+                    product.labourMinutes());
+            if (product.costMode() == CostMode.RECIPE) {
+                int linePosition = 0;
+                for (TemplateRecipeLine line : product.recipeLines()) {
+                    ventures.upsertRecipeLine(
+                            workspaceId,
+                            id,
+                            productId,
+                            null,
+                            supplyIds.get(line.supplyIndex()),
+                            line.quantity(),
+                            line.per(),
+                            linePosition++);
+                }
+            }
         }
     }
 
@@ -645,7 +697,8 @@ class VentureService {
         return value.setScale(3, RoundingMode.HALF_EVEN).toPlainString();
     }
 
-    private static TemplatesView.TemplateView templateView(Template template, Currency brl) {
+    private static TemplatesView.TemplateView templateView(Template template, Currency brl, int year) {
+        Pricing pricing = new Pricing(template.hourlyRate(), template.cardFeePercent(), template.targetMarginPercent());
         VentureFigures figures = VentureCalculator.calculate(
                 template.initial().stream()
                         .map(item -> new CostLine(item.amount()))
@@ -654,13 +707,31 @@ class VentureService {
                         .map(item -> new CostLine(item.amount()))
                         .toList(),
                 template.products().stream()
-                        .map(product -> new ProductLine(
-                                product.unitVariableCost(), product.unitPrice(), product.plannedUnitsMonth()))
-                        .toList());
+                        .map(product -> {
+                            BigDecimal labour = product.costMode() == CostMode.RECIPE && product.recipeYield() != null
+                                    ? RecipeCalculator.labourPerUnit(
+                                            template.hourlyRate(), product.labourMinutes(), product.recipeYield())
+                                    : BigDecimal.ZERO;
+                            return new ProductLine(
+                                    product.unitVariableCost(), product.unitPrice(), product.plannedUnits(), labour);
+                        })
+                        .toList(),
+                pricing,
+                template.periodKind());
+        LocalDate seasonStartsOn =
+                template.seasonStart() == null ? null : template.seasonStart().atYear(year);
+        LocalDate seasonEndsOn =
+                template.seasonEnd() == null ? null : template.seasonEnd().atYear(year);
+        if (seasonStartsOn != null && seasonEndsOn != null && seasonEndsOn.isBefore(seasonStartsOn)) {
+            seasonEndsOn = seasonEndsOn.plusYears(1);
+        }
         return new TemplatesView.TemplateView(
                 template.key(),
                 template.name(),
                 template.type(),
+                template.periodKind(),
+                seasonStartsOn,
+                seasonEndsOn,
                 template.initial().stream().map(item -> templateItem(item, brl)).toList(),
                 template.fixed().stream().map(item -> templateItem(item, brl)).toList(),
                 template.products().stream()
@@ -668,7 +739,7 @@ class VentureService {
                                 product.name(),
                                 money2(product.unitVariableCost(), brl),
                                 money2(product.unitPrice(), brl),
-                                product.plannedUnitsMonth()))
+                                product.plannedUnits()))
                         .toList(),
                 template.steps(),
                 FiguresView.of(figures, brl));

@@ -105,8 +105,8 @@ public final class ActualVsPlanned {
         }
         YearMonth realStart =
                 byMonth.keySet().stream().min(Comparator.naturalOrder()).orElse(null);
-        YearMonth planAnchor = earliest(
-                startedOn == null ? null : YearMonth.from(startedOn), YearMonth.from(seasonStartsOn));
+        YearMonth planAnchor =
+                earliest(startedOn == null ? null : YearMonth.from(startedOn), YearMonth.from(seasonStartsOn));
         YearMonth start = earliest(realStart, planAnchor);
 
         List<MonthRow> rows = new ArrayList<>();
@@ -137,7 +137,9 @@ public final class ActualVsPlanned {
                 moneyOrNull(plannedCost),
                 moneyOrNull(plannedResult),
                 plannedResult == null ? null : compare(result, plannedResult),
-                plannedResult == null ? null : money(result.subtract(plannedResult).abs()));
+                plannedResult == null
+                        ? null
+                        : money(result.subtract(plannedResult).abs()));
 
         RealPayback monthlyStyle = realPayback(realStart, end, byMonth);
         RealPayback seasonReal = monthlyStyle.state() == RealPaybackState.PAID_BACK

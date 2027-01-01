@@ -12,7 +12,7 @@ public record ExportedVentureProduct(
         String name,
         Money unitVariableCost,
         Money unitPrice,
-        int plannedUnitsMonth,
+        int plannedUnits,
         int position,
         String costMode,
         @Nullable Integer recipeYield,

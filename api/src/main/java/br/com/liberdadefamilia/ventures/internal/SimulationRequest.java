@@ -94,7 +94,8 @@ record SimulationRequest(
             List<RecipeLineInput> recipeLines) {
 
         /** {@code plannedUnits} always wins when both fields are sent, regardless of JSON key order (D2). */
-        @Nullable Integer resolvedPlannedUnits() {
+        @Nullable
+        Integer resolvedPlannedUnits() {
             return plannedUnits != null ? plannedUnits : plannedUnitsMonth;
         }
     }

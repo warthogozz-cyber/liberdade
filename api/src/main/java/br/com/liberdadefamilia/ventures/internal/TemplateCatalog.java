@@ -1,7 +1,10 @@
 package br.com.liberdadefamilia.ventures.internal;
 
+import br.com.liberdadefamilia.ventures.domain.PeriodKind;
+import br.com.liberdadefamilia.ventures.domain.RecipePer;
 import br.com.liberdadefamilia.ventures.domain.VentureType;
 import java.math.BigDecimal;
+import java.time.MonthDay;
 import java.util.List;
 import java.util.Optional;
 
@@ -32,6 +35,59 @@ public final class TemplateCatalog {
                     "Faça uma primeira leva para amigos e família",
                     "Divulgue para vizinhos e grupos do bairro",
                     "Veja se o MEI faz sentido para você"));
+
+    private static final Template FOOD_CHRISTMAS = new Template(
+            "food-christmas",
+            "Doces de Natal",
+            VentureType.FOOD,
+            PeriodKind.SEASON,
+            MonthDay.of(11, 1),
+            MonthDay.of(12, 24),
+            new BigDecimal("15.00"),
+            new BigDecimal("3.0"),
+            new BigDecimal("50.0"),
+            List.of(
+                    supply("Farinha de trigo", SupplyKind.INGREDIENT, SupplyUnit.G, "1000", "6.20"),
+                    supply("Manteiga", SupplyKind.INGREDIENT, SupplyUnit.G, "500", "28.00"),
+                    supply("Ovos", SupplyKind.INGREDIENT, SupplyUnit.UN, "12", "12.00"),
+                    supply("Açúcar", SupplyKind.INGREDIENT, SupplyUnit.G, "1000", "5.00"),
+                    supply("Fermento biológico", SupplyKind.INGREDIENT, SupplyUnit.G, "10", "2.50"),
+                    supply("Essência de panetone", SupplyKind.INGREDIENT, SupplyUnit.ML, "30", "9.00"),
+                    supply("Gotas de chocolate", SupplyKind.INGREDIENT, SupplyUnit.G, "1000", "48.00"),
+                    supply("Gás por fornada", SupplyKind.OTHER, SupplyUnit.UN, "1", "2.40"),
+                    supply("Forma 250 g", SupplyKind.PACKAGING, SupplyUnit.UN, "25", "25.00"),
+                    supply("Saco plástico", SupplyKind.PACKAGING, SupplyUnit.UN, "50", "15.00"),
+                    supply("Fita decorativa", SupplyKind.PACKAGING, SupplyUnit.UN, "50", "10.00")),
+            List.of(item("Formas e utensílios", "180.00"), item("Balança e termômetro", "80.00")),
+            List.of(item("Divulgação", "60.00"), item("Transporte das entregas", "60.00")),
+            List.of(new TemplateProduct(
+                    "Chocotone 250 g",
+                    new BigDecimal("11.5800"),
+                    new BigDecimal("33.00"),
+                    100,
+                    CostMode.RECIPE,
+                    4,
+                    new BigDecimal("5.0"),
+                    60,
+                    List.of(
+                            recipeLine(0, "500", RecipePer.BATCH),
+                            recipeLine(1, "150", RecipePer.BATCH),
+                            recipeLine(2, "4", RecipePer.BATCH),
+                            recipeLine(3, "120", RecipePer.BATCH),
+                            recipeLine(4, "10", RecipePer.BATCH),
+                            recipeLine(5, "10", RecipePer.BATCH),
+                            recipeLine(6, "300", RecipePer.BATCH),
+                            recipeLine(7, "1", RecipePer.BATCH),
+                            recipeLine(8, "1", RecipePer.UNIT),
+                            recipeLine(9, "1", RecipePer.UNIT),
+                            recipeLine(10, "1", RecipePer.UNIT)))),
+            List.of(
+                    "Defina quantas fornadas cabem na sua semana",
+                    "Teste a massa e anote o rendimento",
+                    "Pesquise o preço dos ingredientes na Feira",
+                    "Defina os sabores e o formato da embalagem",
+                    "Anote as encomendas com data de entrega",
+                    "Confira o que sobrou quando a temporada acabar"));
 
     private static final Template DIGITAL_EBOOK = new Template(
             "digital-ebook",
@@ -103,7 +159,12 @@ public final class TemplateCatalog {
                     "Anote cada atendimento e o que sobrou"));
 
     private static final List<Track> TRACKS = List.of(
-            new Track("food", "Culinária", "Venda o que você sabe cozinhar.", false, List.of(FOOD_SWEETS)),
+            new Track(
+                    "food",
+                    "Culinária",
+                    "Venda o que você sabe cozinhar.",
+                    false,
+                    List.of(FOOD_SWEETS, FOOD_CHRISTMAS)),
             new Track(
                     "digital",
                     "Produtos digitais",
@@ -148,5 +209,13 @@ public final class TemplateCatalog {
 
     private static TemplateProduct product(String name, String cost, String price, int units) {
         return new TemplateProduct(name, new BigDecimal(cost), new BigDecimal(price), units);
+    }
+
+    private static TemplateSupply supply(String name, SupplyKind kind, SupplyUnit unit, String qty, String price) {
+        return new TemplateSupply(name, kind, unit, new BigDecimal(qty), new BigDecimal(price));
+    }
+
+    private static TemplateRecipeLine recipeLine(int supplyIndex, String quantity, RecipePer per) {
+        return new TemplateRecipeLine(supplyIndex, new BigDecimal(quantity), per);
     }
 }

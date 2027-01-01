@@ -841,11 +841,13 @@ class VenturesIT {
 
         assertThat(updated).hasStatus(200);
         assertThat(read(updated, "$.periodKind")).isEqualTo("SEASON");
-        assertThat(JsonPath.<Integer>read(body(updated), "$.products[0].plannedUnits")).isEqualTo(100);
+        assertThat(JsonPath.<Integer>read(body(updated), "$.products[0].plannedUnits"))
+                .isEqualTo(100);
         assertThat(read(updated, "$.figures.periodKind")).isEqualTo("SEASON");
         assertThat(read(updated, "$.figures.investmentPerUnit.amount")).isEqualTo("2.60");
         assertThat(read(updated, "$.figures.paybackState")).isEqualTo("UNITS");
-        assertThat(JsonPath.<Integer>read(body(updated), "$.figures.paybackUnits")).isEqualTo(19);
+        assertThat(JsonPath.<Integer>read(body(updated), "$.figures.paybackUnits"))
+                .isEqualTo(19);
         assertThat(read(updated, "$.figures.monthlyProfit.amount")).isEqualTo("1663.00");
         assertThat(read(updated, "$.figures.roi12mPercent")).isEqualTo("639.6");
     }
@@ -881,10 +883,7 @@ class VenturesIT {
                  "periodKind":"SEASON","seasonStartsOn":"2026-01-01","seasonEndsOn":"2027-01-03",
                  "initialItems":[],"fixedItems":[],"products":[]}""");
         assertInvalid(tooLong);
-        assertThat(tooLong)
-                .bodyJson()
-                .extractingPath("$.detail")
-                .isEqualTo("A temporada pode ter no máximo 366 dias.");
+        assertThat(tooLong).bodyJson().extractingPath("$.detail").isEqualTo("A temporada pode ter no máximo 366 dias.");
 
         // MONTHLY with dates -> 422
         var monthlyWithDates = update(venture, """
@@ -917,7 +916,8 @@ class VenturesIT {
                  "products":[{"name":"Bolo","unitVariableCost":"5.00","unitPrice":"20.00",
                               "plannedUnitsMonth":50,"plannedUnits":100}]}""");
         assertThat(first).hasStatus(200);
-        assertThat(JsonPath.<Integer>read(body(first), "$.products[0].plannedUnits")).isEqualTo(100);
+        assertThat(JsonPath.<Integer>read(body(first), "$.products[0].plannedUnits"))
+                .isEqualTo(100);
 
         // new first, legacy second -> still 100
         var second = update(venture, """
@@ -926,7 +926,8 @@ class VenturesIT {
                  "products":[{"name":"Bolo","unitVariableCost":"5.00","unitPrice":"20.00",
                               "plannedUnits":100,"plannedUnitsMonth":50}]}""");
         assertThat(second).hasStatus(200);
-        assertThat(JsonPath.<Integer>read(body(second), "$.products[0].plannedUnits")).isEqualTo(100);
+        assertThat(JsonPath.<Integer>read(body(second), "$.products[0].plannedUnits"))
+                .isEqualTo(100);
 
         // only legacy -> 50
         var legacyOnly = update(venture, """
@@ -935,7 +936,8 @@ class VenturesIT {
                  "products":[{"name":"Bolo","unitVariableCost":"5.00","unitPrice":"20.00",
                               "plannedUnitsMonth":50}]}""");
         assertThat(legacyOnly).hasStatus(200);
-        assertThat(JsonPath.<Integer>read(body(legacyOnly), "$.products[0].plannedUnits")).isEqualTo(50);
+        assertThat(JsonPath.<Integer>read(body(legacyOnly), "$.products[0].plannedUnits"))
+                .isEqualTo(50);
 
         // neither -> 422
         var missing = update(venture, """
@@ -947,6 +949,32 @@ class VenturesIT {
                 .bodyJson()
                 .extractingPath("$.detail")
                 .isEqualTo("A venda prevista precisa ficar entre 0 e 1.000.000.");
+    }
+
+    @Test
+    void createFromChristmasTemplateCopiesSeasonSuppliesAndRecipe() {
+        var created = create("{\"templateKey\":\"food-christmas\",\"name\":\"Natal da Família\"}");
+
+        assertThat(created).hasStatus(201);
+        assertThat(read(created, "$.periodKind")).isEqualTo("SEASON");
+        assertThat(read(created, "$.seasonStartsOn")).isEqualTo("2026-11-01");
+        assertThat(read(created, "$.seasonEndsOn")).isEqualTo("2026-12-24");
+        assertThat(JsonPath.<Integer>read(body(created), "$.supplies.length()")).isEqualTo(11);
+        assertThat(JsonPath.<Integer>read(body(created), "$.products.length()")).isEqualTo(1);
+        assertThat(read(created, "$.products[0].name")).isEqualTo("Chocotone 250 g");
+        assertThat(read(created, "$.products[0].costMode")).isEqualTo("RECIPE");
+        assertThat(JsonPath.<Boolean>read(body(created), "$.products[0].isExample"))
+                .isTrue();
+        assertThat(JsonPath.<Integer>read(body(created), "$.products[0].recipeLines.length()"))
+                .isEqualTo(11);
+        assertThat(read(created, "$.figures.paybackState")).isEqualTo("UNITS");
+        assertThat(JsonPath.<Integer>read(body(created), "$.figures.paybackUnits"))
+                .isEqualTo(19);
+        assertThat(read(created, "$.figures.monthlyProfit.amount")).isEqualTo("1663.00");
+        assertThat(read(created, "$.figures.investmentPerUnit.amount")).isEqualTo("2.60");
+        assertThat(read(created, "$.hourlyRate.amount")).isEqualTo("15.00");
+        assertThat(read(created, "$.cardFeePercent")).isEqualTo("3.0");
+        assertThat(read(created, "$.targetMarginPercent")).isEqualTo("50.0");
     }
 
     // --- helpers ---

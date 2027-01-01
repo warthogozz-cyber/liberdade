@@ -32,9 +32,15 @@ record UpdateVentureRequest(
         BigDecimal targetMarginPercent,
 
         @Nullable @Schema(nullable = true) List<SupplyInput> supplies,
-        @Nullable @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED) PeriodKind periodKind,
-        @Nullable @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED) LocalDate seasonStartsOn,
-        @Nullable @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED) LocalDate seasonEndsOn) {
+
+        @Nullable @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+        PeriodKind periodKind,
+
+        @Nullable @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+        LocalDate seasonStartsOn,
+
+        @Nullable @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+        LocalDate seasonEndsOn) {
 
     UpdateVentureRequest {
         if (name != null) {

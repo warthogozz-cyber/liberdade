@@ -181,7 +181,7 @@ class ExportReceiptsIT {
     void formatVersionBumped() {
         String json = text(unzip(exportFamily()).get("dados.json"));
 
-        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(12);
+        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(13);
     }
 
     @Test

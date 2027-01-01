@@ -16,9 +16,15 @@ record CreateVentureRequest(
         @Nullable @Schema(nullable = true) String templateKey,
         @NotNull String name,
         @Nullable @Schema(nullable = true) VentureType type,
-        @Nullable @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED) PeriodKind periodKind,
-        @Nullable @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED) LocalDate seasonStartsOn,
-        @Nullable @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED) LocalDate seasonEndsOn) {
+
+        @Nullable @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+        PeriodKind periodKind,
+
+        @Nullable @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+        LocalDate seasonStartsOn,
+
+        @Nullable @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+        LocalDate seasonEndsOn) {
 
     CreateVentureRequest {
         if (name != null) {

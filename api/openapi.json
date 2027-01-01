@@ -5036,11 +5036,28 @@
               "$ref": "#/components/schemas/MonthView"
             }
           },
+          "periodKind": {
+            "type": "string",
+            "enum": [
+              "MONTHLY",
+              "SEASON"
+            ]
+          },
           "planned": {
             "$ref": "#/components/schemas/PlannedView"
           },
           "real": {
             "$ref": "#/components/schemas/RealView"
+          },
+          "seasonEndsOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "seasonStartsOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
           },
           "totals": {
             "$ref": "#/components/schemas/TotalsView"
@@ -5933,6 +5950,24 @@
           "name": {
             "type": "string"
           },
+          "periodKind": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "MONTHLY",
+              "SEASON"
+            ]
+          },
+          "seasonEndsOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "seasonStartsOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
           "templateKey": {
             "type": "string",
             "nullable": true
@@ -6199,6 +6234,9 @@
           "initialInvestment": {
             "$ref": "#/components/schemas/Money"
           },
+          "investmentPerUnit": {
+            "$ref": "#/components/schemas/Money"
+          },
           "monthlyProfit": {
             "$ref": "#/components/schemas/Money"
           },
@@ -6211,7 +6249,20 @@
             "type": "string",
             "enum": [
               "MONTHS",
+              "UNITS",
               "NEVER"
+            ]
+          },
+          "paybackUnits": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "periodKind": {
+            "type": "string",
+            "enum": [
+              "MONTHLY",
+              "SEASON"
             ]
           },
           "plannedCost": {
@@ -7553,8 +7604,14 @@
             "type": "string",
             "enum": [
               "MONTHS",
+              "UNITS",
               "NEVER"
             ]
+          },
+          "paybackUnits": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
           }
         }
       },
@@ -7696,9 +7753,16 @@
           "name": {
             "type": "string"
           },
+          "plannedUnits": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
           "plannedUnitsMonth": {
             "type": "integer",
-            "format": "int32"
+            "format": "int32",
+            "nullable": true,
+            "deprecated": true
           },
           "recipeLines": {
             "type": "array",
@@ -7821,7 +7885,7 @@
           "name": {
             "type": "string"
           },
-          "plannedUnitsMonth": {
+          "plannedUnits": {
             "type": "integer",
             "format": "int32"
           },
@@ -7937,6 +8001,11 @@
               "NEVER_NEGATIVE",
               "NO_DATA"
             ]
+          },
+          "units": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
           }
         }
       },
@@ -8421,9 +8490,16 @@
             "nullable": true,
             "example": "5.0"
           },
+          "plannedUnits": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
           "plannedUnitsMonth": {
             "type": "integer",
-            "format": "int32"
+            "format": "int32",
+            "nullable": true,
+            "deprecated": true
           },
           "recipeLines": {
             "type": "array",
@@ -8476,6 +8552,14 @@
             "items": {
               "$ref": "#/components/schemas/SimulationCost"
             }
+          },
+          "periodKind": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "MONTHLY",
+              "SEASON"
+            ]
           },
           "products": {
             "type": "array",
@@ -8745,7 +8829,7 @@
           "name": {
             "type": "string"
           },
-          "plannedUnitsMonth": {
+          "plannedUnits": {
             "type": "integer",
             "format": "int32"
           },
@@ -8781,11 +8865,28 @@
           "name": {
             "type": "string"
           },
+          "periodKind": {
+            "type": "string",
+            "enum": [
+              "MONTHLY",
+              "SEASON"
+            ]
+          },
           "products": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/TemplateProductView"
             }
+          },
+          "seasonEndsOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "seasonStartsOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
           },
           "steps": {
             "type": "array",
@@ -9454,11 +9555,29 @@
           "name": {
             "type": "string"
           },
+          "periodKind": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "MONTHLY",
+              "SEASON"
+            ]
+          },
           "products": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ProductInput"
             }
+          },
+          "seasonEndsOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "seasonStartsOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
           },
           "startedOn": {
             "type": "string",
@@ -9543,7 +9662,20 @@
             "type": "string",
             "enum": [
               "MONTHS",
+              "UNITS",
               "NEVER"
+            ]
+          },
+          "paybackUnits": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "periodKind": {
+            "type": "string",
+            "enum": [
+              "MONTHLY",
+              "SEASON"
             ]
           },
           "startedOn": {
@@ -9617,11 +9749,28 @@
           "name": {
             "type": "string"
           },
+          "periodKind": {
+            "type": "string",
+            "enum": [
+              "MONTHLY",
+              "SEASON"
+            ]
+          },
           "products": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ProductView"
             }
+          },
+          "seasonEndsOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "seasonStartsOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
           },
           "startedOn": {
             "type": "string",

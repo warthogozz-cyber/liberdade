@@ -184,14 +184,7 @@ final class VentureValidation {
         if (mode == CostMode.MANUAL) {
             unitCost(unitVariableCost);
             return new ProductPlan(
-                    CostMode.MANUAL,
-                    unitVariableCost,
-                    unitPrice,
-                    plannedUnits,
-                    0,
-                    DEFAULT_LOSS_PERCENT,
-                    0,
-                    List.of());
+                    CostMode.MANUAL, unitVariableCost, unitPrice, plannedUnits, 0, DEFAULT_LOSS_PERCENT, 0, List.of());
         }
         if (recipeYield == null || recipeYield < 1 || recipeYield > MAX_YIELD) {
             throw VentureRejectedException.invalid("O rendimento vai de 1 a 10.000.");

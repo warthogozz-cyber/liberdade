@@ -152,7 +152,7 @@ class ExportMarketsIT {
     void formatVersionBumped() {
         String json = text(unzip(exportFamily(ana, ws)).get("dados.json"));
 
-        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(12);
+        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(13);
     }
 
     private MvcTestResult exportFamily(UUID user, UUID workspace) {

@@ -294,9 +294,15 @@ class SimulationIT {
 
         assertThat(season).hasStatus(200);
         assertThat(season).bodyJson().extractingPath("$.periodKind").isEqualTo("SEASON");
-        assertThat(season).bodyJson().extractingPath("$.products[0].breakEvenUnits").isEqualTo(19);
+        assertThat(season)
+                .bodyJson()
+                .extractingPath("$.products[0].breakEvenUnits")
+                .isEqualTo(19);
         assertThat(season).bodyJson().extractingPath("$.monthlyProfit.amount").isEqualTo("1663.00");
-        assertThat(season).bodyJson().extractingPath("$.investmentPerUnit.amount").isEqualTo("2.60");
+        assertThat(season)
+                .bodyJson()
+                .extractingPath("$.investmentPerUnit.amount")
+                .isEqualTo("2.60");
         assertThat(season).bodyJson().extractingPath("$.paybackState").isEqualTo("UNITS");
         assertThat(season).bodyJson().extractingPath("$.paybackUnits").isEqualTo(19);
 
