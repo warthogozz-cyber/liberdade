@@ -285,4 +285,136 @@ class VentureCalculatorTest {
 
         assertThat(f.products().get(0).suggestedPrice()).isNull();
     }
+
+    @Test
+    void monthlyVentureRemainsUnchanged() {
+        List<CostLine> initial = List.of(cost("800.00"));
+        List<CostLine> fixed = List.of(cost("270.00"));
+        List<ProductLine> products = List.of(product("1.80", "4.50", 300));
+        Pricing pricing = new Pricing(new BigDecimal("15.00"), new BigDecimal("3.0"), new BigDecimal("50.0"));
+
+        VentureFigures implicit = VentureCalculator.calculate(initial, fixed, products, pricing);
+        VentureFigures explicit = VentureCalculator.calculate(initial, fixed, products, pricing, PeriodKind.MONTHLY);
+
+        assertThat(explicit).isEqualTo(implicit);
+        assertThat(explicit.periodKind()).isEqualTo(PeriodKind.MONTHLY);
+        assertThat(explicit.investmentPerUnit()).isNull();
+        assertThat(explicit.paybackUnits()).isNull();
+    }
+
+    @Test
+    void christmasSeasonBreakEvenIs19Units() {
+        Pricing pricing = new Pricing(new BigDecimal("15.00"), new BigDecimal("3.0"), new BigDecimal("50.0"));
+        ProductLine chocotone =
+                new ProductLine(new BigDecimal("11.5800"), new BigDecimal("33.00"), 100, new BigDecimal("3.7500"));
+
+        VentureFigures f = VentureCalculator.calculate(
+                List.of(cost("260.00")), List.of(cost("120.00")), List.of(chocotone), pricing, PeriodKind.SEASON);
+
+        assertThat(f.periodKind()).isEqualTo(PeriodKind.SEASON);
+        assertThat(s(f.plannedRevenue())).isEqualTo("3300.00");
+        assertThat(s(f.cardFee())).isEqualTo("99.00");
+        assertThat(s(f.plannedCost())).isEqualTo("1637.00");
+        assertThat(s(f.monthlyProfit())).isEqualTo("1663.00");
+        assertThat(s(f.profitPayingLabour())).isEqualTo("1288.00");
+        assertThat(f.products().get(0).breakEvenUnits()).isEqualTo(19L);
+        assertThat(s(f.breakEven().revenue())).isEqualTo("627.00");
+        assertThat(s(f.investmentPerUnit())).isEqualTo("2.60");
+        assertThat(s(f.roi12mPercent())).isEqualTo("639.6");
+        assertThat(f.paybackState()).isEqualTo(PaybackState.UNITS);
+        assertThat(f.paybackUnits()).isEqualTo(19L);
+        assertThat(f.paybackMonths()).isNull();
+    }
+
+    @Test
+    void seasonAt50And150Percent() {
+        Pricing pricing = new Pricing(new BigDecimal("15.00"), new BigDecimal("3.0"), new BigDecimal("50.0"));
+        ProductLine p50 =
+                new ProductLine(new BigDecimal("11.5800"), new BigDecimal("33.00"), 50, new BigDecimal("3.7500"));
+        ProductLine p150 =
+                new ProductLine(new BigDecimal("11.5800"), new BigDecimal("33.00"), 150, new BigDecimal("3.7500"));
+
+        VentureFigures f50 = VentureCalculator.calculate(
+                List.of(cost("260.00")), List.of(cost("120.00")), List.of(p50), pricing, PeriodKind.SEASON);
+        VentureFigures f150 = VentureCalculator.calculate(
+                List.of(cost("260.00")), List.of(cost("120.00")), List.of(p150), pricing, PeriodKind.SEASON);
+
+        assertThat(s(f50.monthlyProfit())).isEqualTo("641.50");
+        assertThat(s(f50.profitPayingLabour())).isEqualTo("454.00");
+        assertThat(s(f50.investmentPerUnit())).isEqualTo("5.20");
+        assertThat(f50.paybackUnits()).isEqualTo(19L);
+
+        assertThat(s(f150.monthlyProfit())).isEqualTo("2684.50");
+        assertThat(s(f150.profitPayingLabour())).isEqualTo("2122.00");
+        assertThat(s(f150.investmentPerUnit())).isEqualTo("1.73");
+        assertThat(f150.paybackUnits()).isEqualTo(19L);
+    }
+
+    @Test
+    void seasonBelowBreakEvenNeverPaysBack() {
+        Pricing pricing = new Pricing(new BigDecimal("15.00"), new BigDecimal("3.0"), new BigDecimal("50.0"));
+        ProductLine p15 =
+                new ProductLine(new BigDecimal("11.5800"), new BigDecimal("33.00"), 15, new BigDecimal("3.7500"));
+
+        VentureFigures f = VentureCalculator.calculate(
+                List.of(cost("260.00")), List.of(cost("120.00")), List.of(p15), pricing, PeriodKind.SEASON);
+
+        assertThat(s(f.monthlyProfit())).isEqualTo("-73.55");
+        assertThat(f.paybackState()).isEqualTo(PaybackState.NEVER);
+        assertThat(f.paybackUnits()).isNull();
+        assertThat(f.products().get(0).breakEvenUnits()).isEqualTo(19L);
+    }
+
+    @Test
+    void seasonWithZeroPlannedUnitsDoesNotDivideByZero() {
+        Pricing pricing = new Pricing(new BigDecimal("15.00"), new BigDecimal("3.0"), new BigDecimal("50.0"));
+        ProductLine single =
+                new ProductLine(new BigDecimal("11.5800"), new BigDecimal("33.00"), 0, new BigDecimal("3.7500"));
+
+        VentureFigures f1 = VentureCalculator.calculate(
+                List.of(cost("260.00")), List.of(cost("120.00")), List.of(single), pricing, PeriodKind.SEASON);
+        assertThat(f1.investmentPerUnit()).isNull();
+        assertThat(f1.paybackState()).isEqualTo(PaybackState.NEVER);
+        assertThat(f1.paybackUnits()).isNull();
+        assertThat(f1.products().get(0).breakEvenUnits()).isEqualTo(19L);
+
+        VentureFigures f2 = VentureCalculator.calculate(
+                List.of(cost("260.00")),
+                List.of(cost("120.00")),
+                List.of(product("10.00", "30.00", 0), product("5.00", "15.00", 0)),
+                Pricing.NONE,
+                PeriodKind.SEASON);
+        assertThat(f2.breakEven().state()).isEqualTo(BreakEvenState.NEEDS_PLANNED_UNITS);
+        assertThat(f2.investmentPerUnit()).isNull();
+        assertThat(f2.paybackState()).isEqualTo(PaybackState.NEVER);
+        assertThat(f2.paybackUnits()).isNull();
+    }
+
+    @Test
+    void seasonWithMultipleProductsWeightsBreakEven() {
+        VentureFigures f = VentureCalculator.calculate(
+                List.of(cost("200.00")),
+                List.of(cost("100.00")),
+                List.of(product("2.00", "5.00", 100), product("1.00", "2.00", 100)),
+                Pricing.NONE,
+                PeriodKind.SEASON);
+
+        // base = 300, totalMargin = 400, rev = 700
+        assertThat(s(f.breakEven().revenue())).isEqualTo("525.00");
+        assertThat(f.products().get(0).breakEvenUnits()).isEqualTo(75L);
+        assertThat(f.products().get(1).breakEvenUnits()).isEqualTo(75L);
+        assertThat(f.paybackState()).isEqualTo(PaybackState.UNITS);
+        assertThat(f.paybackUnits()).isEqualTo(150L);
+        assertThat(s(f.investmentPerUnit())).isEqualTo("1.00");
+    }
+
+    @Test
+    void seasonWithoutInvestmentHasNoRoi() {
+        VentureFigures f = VentureCalculator.calculate(
+                List.of(), List.of(cost("100.00")), List.of(product("10.00", "30.00", 100)), Pricing.NONE, PeriodKind.SEASON);
+
+        assertThat(f.roiState()).isEqualTo(RoiState.NO_INVESTMENT);
+        assertThat(f.roi12mPercent()).isNull();
+        assertThat(s(f.investmentPerUnit())).isEqualTo("0.00");
+    }
 }

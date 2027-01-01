@@ -21,8 +21,19 @@ public final class VentureCalculator {
 
     public static VentureFigures calculate(
             List<CostLine> initial, List<CostLine> fixed, List<ProductLine> products, Pricing pricing) {
+        return calculate(initial, fixed, products, pricing, PeriodKind.MONTHLY);
+    }
+
+    public static VentureFigures calculate(
+            List<CostLine> initial,
+            List<CostLine> fixed,
+            List<ProductLine> products,
+            Pricing pricing,
+            PeriodKind periodKind) {
+        boolean season = periodKind == PeriodKind.SEASON;
         BigDecimal initialInvestment = sum(initial);
         BigDecimal fixedMonthly = sum(fixed);
+        BigDecimal baseToRecover = season ? initialInvestment.add(fixedMonthly) : fixedMonthly;
         BigDecimal feeRate = pricing.cardFeePercent().divide(HUNDRED, MC);
         boolean hasHourlyRate = pricing.hourlyRate().signum() > 0;
 
@@ -30,7 +41,7 @@ public final class VentureCalculator {
         BigDecimal variableCost = BigDecimal.ZERO;
         BigDecimal totalMargin = BigDecimal.ZERO;
         BigDecimal totalLabour = BigDecimal.ZERO;
-        int plannedTotal = 0;
+        long plannedTotal = 0;
         for (ProductLine p : products) {
             BigDecimal planned = BigDecimal.valueOf(p.plannedUnitsMonth());
             revenue = revenue.add(planned.multiply(p.unitPrice()));
@@ -40,7 +51,7 @@ public final class VentureCalculator {
             plannedTotal += p.plannedUnitsMonth();
         }
         BigDecimal cardFee = revenue.multiply(feeRate, MC);
-        BigDecimal plannedCost = variableCost.add(cardFee).add(fixedMonthly);
+        BigDecimal plannedCost = variableCost.add(cardFee).add(baseToRecover);
         BigDecimal profit = revenue.subtract(plannedCost);
         BigDecimal profitPayingLabour = hasHourlyRate ? money(profit.subtract(totalLabour)) : null;
 
@@ -57,7 +68,7 @@ public final class VentureCalculator {
                 state = BreakEvenState.NO_BREAK_EVEN;
             } else {
                 state = BreakEvenState.OK;
-                BigDecimal needed = fixedMonthly.divide(margin, 0, RoundingMode.CEILING);
+                BigDecimal needed = baseToRecover.divide(margin, 0, RoundingMode.CEILING);
                 breakEvenUnits[0] = needed.longValueExact();
                 breakEvenRevenue = needed.multiply(p.unitPrice());
                 weighted = percent(margin, p.unitPrice());
@@ -68,11 +79,11 @@ public final class VentureCalculator {
             state = BreakEvenState.NO_BREAK_EVEN;
         } else {
             state = BreakEvenState.OK;
-            breakEvenRevenue = fixedMonthly.multiply(revenue).divide(totalMargin, MC);
+            breakEvenRevenue = baseToRecover.multiply(revenue).divide(totalMargin, MC);
             weighted = percent(totalMargin, revenue);
             for (int i = 0; i < breakEvenUnits.length; i++) {
                 breakEvenUnits[i] = BigDecimal.valueOf(products.get(i).plannedUnitsMonth())
-                        .multiply(fixedMonthly)
+                        .multiply(baseToRecover)
                         .divide(totalMargin, 0, RoundingMode.CEILING)
                         .longValueExact();
             }
@@ -104,8 +115,22 @@ public final class VentureCalculator {
         }
 
         Long payback = null;
+        Long paybackUnits = null;
         PaybackState paybackState = PaybackState.NEVER;
-        if (profit.signum() > 0) {
+        if (season) {
+            if (state == BreakEvenState.OK && plannedTotal > 0) {
+                long neededTotal = products.size() == 1
+                        ? breakEvenUnits[0]
+                        : BigDecimal.valueOf(plannedTotal)
+                                .multiply(baseToRecover)
+                                .divide(totalMargin, 0, RoundingMode.CEILING)
+                                .longValueExact();
+                if (plannedTotal >= neededTotal) {
+                    paybackState = PaybackState.UNITS;
+                    paybackUnits = neededTotal;
+                }
+            }
+        } else if (profit.signum() > 0) {
             paybackState = PaybackState.MONTHS;
             payback = Math.max(
                     1, initialInvestment.divide(profit, 0, RoundingMode.CEILING).longValueExact());
@@ -115,11 +140,19 @@ public final class VentureCalculator {
         RoiState roiState = RoiState.NO_INVESTMENT;
         if (initialInvestment.signum() != 0) {
             roiState = RoiState.OK;
-            roi = percent1(TWELVE.multiply(profit)
-                    .subtract(initialInvestment)
-                    .divide(initialInvestment, MC)
-                    .multiply(HUNDRED));
+            if (season) {
+                roi = percent1(profit.divide(initialInvestment, MC).multiply(HUNDRED));
+            } else {
+                roi = percent1(TWELVE.multiply(profit)
+                        .subtract(initialInvestment)
+                        .divide(initialInvestment, MC)
+                        .multiply(HUNDRED));
+            }
         }
+
+        BigDecimal investmentPerUnit = season && plannedTotal > 0
+                ? money(initialInvestment.divide(BigDecimal.valueOf(plannedTotal), MC))
+                : null;
 
         BreakEven breakEven = new BreakEven(
                 state,
@@ -139,7 +172,10 @@ public final class VentureCalculator {
                 payback,
                 paybackState,
                 breakEven,
-                productFigures);
+                productFigures,
+                periodKind,
+                investmentPerUnit,
+                paybackUnits);
     }
 
     private static BigDecimal sum(List<CostLine> lines) {
