@@ -139,7 +139,8 @@ class RoleMatrixIT {
                         importRows(),
                         liveRows(),
                         gamificationRows(),
-                        marketRows())
+                        marketRows(),
+                        learnRows())
                 .flatMap(group -> group);
     }
 
@@ -590,6 +591,42 @@ class RoleMatrixIT {
                                 "GET " + W + "/gamification/achievements",
                                 W + "/gamification/achievements",
                                 null,
+                                Outcome.OK,
+                                Outcome.OK,
+                                Outcome.OK,
+                                Outcome.OK))
+                .flatMap(group -> group);
+    }
+
+    static Stream<Row> learnRows() {
+        String compound = """
+                {"initialAmount":"1000.00","monthlyContribution":"100.00","annualRatePercent":"10.00",
+                 "years":5,"annualInflationPercent":"4.00"}""";
+        String lessonRoute = W + "/learn/tracks/{trackSlug}/lessons/{lessonSlug}";
+        String lessonPath = W + "/learn/tracks/organizar-o-mes/lessons/olhar-entradas-e-saidas";
+        return Stream.of(
+                        each(
+                                "GET " + W + "/learn/progress",
+                                W + "/learn/progress",
+                                null,
+                                Outcome.OK,
+                                Outcome.OK,
+                                Outcome.OK,
+                                Outcome.OK),
+                        each("PUT " + lessonRoute, lessonPath, null, Outcome.OK, Outcome.OK, Outcome.OK, Outcome.OK),
+                        each("DELETE " + lessonRoute, lessonPath, null, Outcome.OK, Outcome.OK, Outcome.OK, Outcome.OK),
+                        each(
+                                "GET " + W + "/learn/prefill",
+                                W + "/learn/prefill",
+                                null,
+                                Outcome.OK,
+                                Outcome.OK,
+                                Outcome.OK,
+                                Outcome.OK),
+                        each(
+                                "POST " + W + "/learn/simulations/{kind}",
+                                W + "/learn/simulations/compound",
+                                compound,
                                 Outcome.OK,
                                 Outcome.OK,
                                 Outcome.OK,
@@ -1083,6 +1120,9 @@ class RoleMatrixIT {
                 .param("ws", ws)
                 .update();
         jdbc.sql("insert into workspace_modules (workspace_id, module_key, enabled) values (:ws, 'gamification', true)")
+                .param("ws", ws)
+                .update();
+        jdbc.sql("insert into workspace_modules (workspace_id, module_key, enabled) values (:ws, 'learn', true)")
                 .param("ws", ws)
                 .update();
 
