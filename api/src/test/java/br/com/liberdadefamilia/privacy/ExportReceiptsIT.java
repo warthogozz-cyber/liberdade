@@ -135,17 +135,46 @@ class ExportReceiptsIT {
 
         Map<String, byte[]> files = unzip(exportFamily());
 
-        List<String> marketIds = text(files.get("feira-mercados.csv"))
-                .lines()
+        List<String> marketIds = parseCsv(text(files.get("feira-mercados.csv"))).stream()
                 .skip(1)
-                .map(line -> line.split(";")[0])
+                .map(row -> row.get(0))
                 .toList();
-        List<String> priceMarkets = text(files.get("feira-precos.csv"))
-                .lines()
+        List<String> priceMarkets = parseCsv(text(files.get("feira-precos.csv"))).stream()
                 .skip(1)
-                .map(line -> line.split(";")[1])
+                .map(row -> row.get(1))
                 .toList();
         assertThat(priceMarkets).isNotEmpty().isSubsetOf(marketIds);
+    }
+
+    @Test
+    void priceWithoutReceiptNullQuantityAndNewlineInName() {
+        UUID product = jdbc.sql(
+                        "insert into products (workspace_id, name, unit) values (:ws, :name, 'KG') returning id")
+                .param("ws", ws)
+                .param("name", "Arroz\nEspecial")
+                .query(UUID.class)
+                .single();
+        jdbc.sql("""
+                        insert into price_records
+                            (workspace_id, market_id, product_id, receipt_id, observed_on, unit, quantity, unit_price)
+                        values (:ws, :market, :product, null, '2026-11-12', 'KG', null, 12.3450)""")
+                .param("ws", ws)
+                .param("market", market)
+                .param("product", product)
+                .update();
+
+        Map<String, byte[]> files = unzip(exportFamily());
+
+        List<List<String>> productRows = parseCsv(text(files.get("feira-produtos.csv")));
+        assertThat(productRows).hasSize(2);
+        assertThat(productRows.get(1).get(0)).isEqualTo(product.toString());
+        assertThat(productRows.get(1).get(1)).isEqualTo("Arroz\nEspecial");
+        assertThat(productRows.get(1).get(2)).isEqualTo("Quilo");
+
+        List<List<String>> priceRows = parseCsv(text(files.get("feira-precos.csv")));
+        assertThat(priceRows).hasSize(2);
+        assertThat(priceRows.get(1).subList(0, 7))
+                .containsExactly(product.toString(), market.toString(), "", "2026-11-12", "Quilo", "", "12,3450");
     }
 
     @Test
@@ -160,7 +189,7 @@ class ExportReceiptsIT {
         Map<String, byte[]> files = unzip(exportFamily());
 
         for (String name : List.of("feira-produtos.csv", "feira-apelidos.csv", "feira-precos.csv", "feira-notas.csv")) {
-            assertThat(text(files.get(name)).lines()).as(name).hasSize(1);
+            assertThat(parseCsv(text(files.get(name)))).as(name).hasSize(1);
         }
     }
 
@@ -225,5 +254,49 @@ class ExportReceiptsIT {
 
     private static String firstLine(byte[] bytes) {
         return text(bytes).lines().findFirst().orElse("");
+    }
+
+    /** Quote-aware semicolon CSV parser (RFC 4180 rules) so embedded newlines in names stay in their cell. */
+    private static List<List<String>> parseCsv(String raw) {
+        String content = raw.startsWith("\uFEFF") ? raw.substring(1) : raw;
+        List<List<String>> rows = new java.util.ArrayList<>();
+        List<String> row = new java.util.ArrayList<>();
+        StringBuilder cell = new StringBuilder();
+        boolean inQuotes = false;
+        for (int i = 0; i < content.length(); i++) {
+            char c = content.charAt(i);
+            if (inQuotes) {
+                if (c == '"') {
+                    if (i + 1 < content.length() && content.charAt(i + 1) == '"') {
+                        cell.append('"');
+                        i++;
+                    } else {
+                        inQuotes = false;
+                    }
+                } else {
+                    cell.append(c);
+                }
+            } else if (c == '"') {
+                inQuotes = true;
+            } else if (c == ';') {
+                row.add(cell.toString());
+                cell.setLength(0);
+            } else if (c == '\r' || c == '\n') {
+                if (c == '\r' && i + 1 < content.length() && content.charAt(i + 1) == '\n') {
+                    i++;
+                }
+                row.add(cell.toString());
+                cell.setLength(0);
+                rows.add(row);
+                row = new java.util.ArrayList<>();
+            } else {
+                cell.append(c);
+            }
+        }
+        if (cell.length() > 0 || !row.isEmpty()) {
+            row.add(cell.toString());
+            rows.add(row);
+        }
+        return rows;
     }
 }

@@ -16,7 +16,7 @@ public final class ProductMatcher {
     private ProductMatcher() {}
 
     public static Match match(@Nullable String gtin, String descriptionNorm, ProductLookup lookup) {
-        if (gtin != null && Gtin.isValid(gtin)) {
+        if (Gtin.isValid(gtin)) {
             Optional<UUID> byGtin = lookup.byGtin(gtin);
             if (byGtin.isPresent()) {
                 return new Existing(byGtin.get());

@@ -44,10 +44,24 @@ public record NfceKey(String digits) {
             Map.entry("52", "GO"),
             Map.entry("53", "DF"));
 
+    public NfceKey {
+        validateRules(digits);
+    }
+
     /** Takes the key as typed or pasted (spaces and dots allowed) and checks the rules, in order. */
     public static NfceKey parse(String raw, YearMonth current) {
         String key = raw == null ? "" : raw.replace(" ", "").replace(".", "").toUpperCase(Locale.ROOT);
-        if (!SHAPE.matcher(key).matches()) {
+        validateRules(key);
+        int year = 2000 + Integer.parseInt(key.substring(2, 4));
+        int month = Integer.parseInt(key.substring(4, 6));
+        if (YearMonth.of(year, month).isAfter(current)) {
+            throw new InvalidKeyException(Reason.MONTH);
+        }
+        return new NfceKey(key);
+    }
+
+    private static void validateRules(String key) {
+        if (key == null || !SHAPE.matcher(key).matches()) {
             throw new InvalidKeyException(Reason.LENGTH);
         }
         if (!UF.containsKey(key.substring(0, 2))) {
@@ -55,7 +69,7 @@ public record NfceKey(String digits) {
         }
         int year = 2000 + Integer.parseInt(key.substring(2, 4));
         int month = Integer.parseInt(key.substring(4, 6));
-        if (month < 1 || month > 12 || year < 2010 || YearMonth.of(year, month).isAfter(current)) {
+        if (month < 1 || month > 12 || year < 2010) {
             throw new InvalidKeyException(Reason.MONTH);
         }
         if (!Cnpj.isValid(key.substring(6, 20))) {
@@ -67,7 +81,6 @@ public record NfceKey(String digits) {
         if (checkDigit(key.substring(0, 43)) != key.charAt(43) - '0') {
             throw new InvalidKeyException(Reason.CHECK_DIGIT);
         }
-        return new NfceKey(key);
     }
 
     /** Module 11: weights 2 to 9 from the right, repeating; each position is worth {@code code - 48}. */

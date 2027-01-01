@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
@@ -184,7 +185,7 @@ class ReceiptSaveService {
     }
 
     /** Up to 15 digits and 4 places, above zero. A fifth place is an error, not a rounding. */
-    private static BigDecimal decimal(@Nullable String text, java.util.function.Supplier<ReceiptRuleException> error) {
+    private static BigDecimal decimal(@Nullable String text, Supplier<ReceiptRuleException> error) {
         if (text == null || !DECIMAL.matcher(text).matches()) {
             throw error.get();
         }
@@ -282,10 +283,10 @@ class ReceiptSaveService {
     }
 
     /**
-     * The unique violations that mean something to the person, by the name of the constraint. The cause is not kept:
-     * its message carries the hash or the CNPJ.
+     * The unique violations that mean something to the person, by the name of the constraint. The cause is never kept:
+     * its message may carry the hash, the CNPJ or database details.
      */
-    private static RuntimeException conflict(DuplicateKeyException e) {
+    static RuntimeException conflict(DuplicateKeyException e) {
         String message = String.valueOf(e.getMostSpecificCause().getMessage());
         if (message.contains(RECEIPT_UNIQUE)) {
             return ReceiptRuleException.duplicate();
@@ -293,6 +294,6 @@ class ReceiptSaveService {
         if (message.contains(CNPJ_UNIQUE)) {
             return MarketRuleException.cnpjTaken();
         }
-        return e;
+        return new IllegalStateException("Unexpected unique constraint violation while saving receipt");
     }
 }

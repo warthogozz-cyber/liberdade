@@ -2743,7 +2743,7 @@
     },
     "/v1/workspaces/{ws}/markets/receipts": {
       "post": {
-        "operationId": "save",
+        "operationId": "saveReceipt",
         "parameters": [
           {
             "description": "Workspace (family) id",
@@ -6810,8 +6810,7 @@
               "ARCHIVED"
             ]
           }
-        },
-        "nullable": true
+        }
       },
       "LookupRequest": {
         "required": [
@@ -6834,6 +6833,7 @@
           "version": {
             "type": "integer",
             "format": "int32",
+            "nullable": true,
             "enum": [
               0,
               1,
@@ -6857,7 +6857,12 @@
             }
           },
           "market": {
-            "$ref": "#/components/schemas/LookupMarket"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LookupMarket"
+              }
+            ],
+            "nullable": true
           },
           "mode": {
             "type": "string",

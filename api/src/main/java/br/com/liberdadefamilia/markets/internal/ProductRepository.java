@@ -125,23 +125,39 @@ class ProductRepository {
     }
 
     /**
+     * Normalized product name matching {@link TextNorm#normalize(String)}: strips combining marks after NFD
+     * decomposition, lowercases, replaces runs of non-alphanumeric chars with single spaces, and trims.
+     */
+    private static final String NORM_NAME = """
+            btrim(regexp_replace(lower(regexp_replace(normalize(name, NFD), U&'[\\0300-\\036F]+', '', 'g')),
+                                 '[^[:alnum:]]+', ' ', 'g'))""";
+
+    /**
      * The family's products whose normalized name contains the normalized {@code q}, by name, up to {@code limit}. An
-     * empty {@code q} matches all. The comparison is made here because the database has no normalized name.
+     * empty or blank {@code q} matches all. Filtering uses {@code strpos} so {@code %} and {@code _} are literal.
      */
     List<ProductRow> search(UUID workspaceId, String q, int limit) {
-        String needle = TextNorm.normalize(q);
-        return jdbc
-                .sql("select id, name, unit, gtin from products where workspace_id = :ws order by name, id")
+        String needle = TextNorm.normalize(q.strip());
+        if (needle.isEmpty()) {
+            return jdbc.sql("""
+                            select id, name, unit, gtin from products
+                            where workspace_id = :ws
+                            order by name, id
+                            limit :limit""")
+                    .param("ws", workspaceId)
+                    .param("limit", limit)
+                    .query(ProductRepository::row)
+                    .list();
+        }
+        return jdbc.sql("""
+                        select id, name, unit, gtin from products
+                        where workspace_id = :ws and strpos(%s, :needle) > 0
+                        order by name, id
+                        limit :limit""".formatted(NORM_NAME))
                 .param("ws", workspaceId)
-                .query((rs, n) -> new ProductRow(
-                        rs.getObject("id", UUID.class),
-                        rs.getString("name"),
-                        rs.getString("unit"),
-                        rs.getString("gtin")))
-                .stream()
-                .filter(row ->
-                        needle.isEmpty() || TextNorm.normalize(row.name()).contains(needle))
-                .limit(limit)
-                .toList();
+                .param("needle", needle)
+                .param("limit", limit)
+                .query(ProductRepository::row)
+                .list();
     }
 }

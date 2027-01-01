@@ -44,6 +44,6 @@ class MarketPricesController {
     @WorkspaceScoped(allow = {OWNER, ADULT, YOUTH, VIEWER})
     @RequiresPlan(value = PlanKey.FAMILY, openWhileBillingOff = true)
     FamilyProductsView products(@RequestParam(defaultValue = "") @Size(max = 80) String q, WorkspaceMember member) {
-        return service.products(member.workspaceId(), q);
+        return service.products(member.workspaceId(), q.strip());
     }
 }
