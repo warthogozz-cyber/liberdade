@@ -44,31 +44,33 @@ class PriceRepository {
             String marketRef,
             @Nullable String marketName) {}
 
-    void insert(
+    UUID insert(
             UUID workspaceId,
             UUID marketId,
             UUID productId,
-            UUID receiptId,
+            @Nullable UUID receiptId,
             LocalDate observedOn,
             String unit,
             @Nullable BigDecimal quantity,
             BigDecimal unitPrice,
             UUID createdBy) {
-        jdbc.sql("""
+        return jdbc.sql("""
                         insert into price_records
                             (workspace_id, market_id, product_id, receipt_id, observed_on, unit, quantity, unit_price,
                              created_by)
-                        values (:ws, :market, :product, :receipt, :observedOn, :unit, :quantity, :price, :actor)""")
+                        values (:ws, :market, :product, :receipt, :observedOn, :unit, :quantity, :price, :actor)
+                        returning id""")
                 .param("ws", workspaceId)
                 .param("market", marketId)
                 .param("product", productId)
-                .param("receipt", receiptId)
+                .param("receipt", receiptId, Types.OTHER)
                 .param("observedOn", observedOn)
                 .param("unit", unit)
                 .param("quantity", quantity, Types.NUMERIC)
                 .param("price", unitPrice)
                 .param("actor", createdBy)
-                .update();
+                .query(UUID.class)
+                .single();
     }
 
     /** The last price of each product at the market, by product name, up to {@code limit}. */

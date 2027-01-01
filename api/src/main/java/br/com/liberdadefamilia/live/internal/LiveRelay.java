@@ -10,6 +10,7 @@ import br.com.liberdadefamilia.live.internal.Audience.AccountViewers;
 import br.com.liberdadefamilia.live.internal.Audience.Everyone;
 import br.com.liberdadefamilia.live.internal.Audience.Member;
 import br.com.liberdadefamilia.live.internal.Audience.NoYouth;
+import br.com.liberdadefamilia.markets.PriceRecorded;
 import br.com.liberdadefamilia.markets.ProductsChanged;
 import br.com.liberdadefamilia.markets.ProductsMerged;
 import br.com.liberdadefamilia.markets.ShoppingListChanged;
@@ -173,6 +174,12 @@ class LiveRelay {
     /** A join moves the prices and may fold two list items into one. */
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     void on(ProductsMerged event) {
+        send(event.workspaceId(), "shopping-list", null, new Everyone(), ModuleKey.MARKETS);
+    }
+
+    /** A quick price updates market prices, products, list and comparison without revealing price or product. */
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    void on(PriceRecorded event) {
         send(event.workspaceId(), "shopping-list", null, new Everyone(), ModuleKey.MARKETS);
     }
 

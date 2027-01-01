@@ -2497,6 +2497,48 @@
         ]
       }
     },
+    "/v1/workspaces/{ws}/markets/prices": {
+      "post": {
+        "operationId": "recordQuickPrice",
+        "parameters": [
+          {
+            "description": "Workspace (family) id",
+            "in": "path",
+            "name": "ws",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordQuickPriceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuickPriceView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "quick-price-controller"
+        ]
+      }
+    },
     "/v1/workspaces/{ws}/markets/products": {
       "get": {
         "operationId": "products",
@@ -5416,6 +5458,25 @@
       "ComparePriceView": {
         "type": "object",
         "properties": {
+          "normalizedUnit": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "UN",
+              "KG",
+              "G",
+              "L",
+              "ML",
+              "CX",
+              "PCT",
+              "DZ"
+            ]
+          },
+          "normalizedUnitPrice": {
+            "type": "string",
+            "nullable": true,
+            "example": "40.0"
+          },
           "observedOn": {
             "type": "string",
             "format": "date"
@@ -8030,6 +8091,55 @@
           }
         }
       },
+      "QuickPriceView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "marketRef": {
+            "type": "string"
+          },
+          "observedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "productName": {
+            "type": "string"
+          },
+          "quantity": {
+            "pattern": "^\\d{1,15}(\\.\\d{1,4})?$",
+            "type": "string",
+            "nullable": true,
+            "example": "500"
+          },
+          "source": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "UN",
+              "KG",
+              "G",
+              "L",
+              "ML",
+              "CX",
+              "PCT",
+              "DZ"
+            ]
+          },
+          "unitPrice": {
+            "type": "string",
+            "example": "4.99"
+          }
+        }
+      },
       "RealView": {
         "type": "object",
         "properties": {
@@ -8156,6 +8266,59 @@
           "supplyId": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "RecordQuickPriceRequest": {
+        "required": [
+          "marketRef",
+          "unit",
+          "unitPrice"
+        ],
+        "type": "object",
+        "properties": {
+          "marketRef": {
+            "type": "string"
+          },
+          "newProductName": {
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string",
+            "nullable": true
+          },
+          "observedOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "productId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "quantity": {
+            "pattern": "^\\d{1,15}(\\.\\d{1,4})?$",
+            "type": "string",
+            "nullable": true,
+            "example": "500"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "UN",
+              "KG",
+              "G",
+              "L",
+              "ML",
+              "CX",
+              "PCT",
+              "DZ"
+            ]
+          },
+          "unitPrice": {
+            "pattern": "^\\d{1,15}(\\.\\d{1,4})?$",
+            "type": "string",
+            "example": "4.99"
           }
         }
       },

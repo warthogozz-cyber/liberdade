@@ -13,6 +13,7 @@ import br.com.liberdadefamilia.markets.MarketAdded;
 import br.com.liberdadefamilia.markets.MarketEdited;
 import br.com.liberdadefamilia.markets.MarketHomeCleared;
 import br.com.liberdadefamilia.markets.MarketHomeSet;
+import br.com.liberdadefamilia.markets.PriceRecorded;
 import br.com.liberdadefamilia.markets.ProductsMerged;
 import br.com.liberdadefamilia.markets.ReceiptAdded;
 import br.com.liberdadefamilia.planning.GoalArchived;
@@ -181,6 +182,17 @@ class AuditListeners {
                 "RECEIPT",
                 event.receiptId(),
                 Map.of("mode", event.mode(), "itemCount", String.valueOf(event.itemCount())));
+    }
+
+    @EventListener
+    void on(PriceRecorded event) {
+        record(
+                event.workspaceId(),
+                event.actorUserId(),
+                "price.recorded",
+                "MARKET",
+                event.marketId(),
+                Map.of("source", "QUICK"));
     }
 
     @EventListener

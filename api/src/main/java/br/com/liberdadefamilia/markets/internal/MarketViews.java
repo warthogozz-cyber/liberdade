@@ -325,6 +325,42 @@ final class MarketViews {
             ProductUnit unit,
             LocalDate observedOn,
             boolean old,
-            @Nullable @Schema(nullable = true, example = "40.0000") String normalizedUnitPrice,
+
+            @Nullable @Schema(nullable = true, example = "40.0000")
+            String normalizedUnitPrice,
+
             @Nullable @Schema(nullable = true) ProductUnit normalizedUnit) {}
+
+    /** A quick shelf or street-market price without an NFC-e receipt. */
+    record RecordQuickPriceRequest(
+            @NotNull String marketRef,
+            @Nullable @Schema(nullable = true) UUID productId,
+
+            @Nullable @Schema(nullable = true, minLength = 1, maxLength = 80)
+            String newProductName,
+
+            @NotNull ProductUnit unit,
+
+            @Nullable @Schema(nullable = true, example = "500", pattern = QUANTITY_PATTERN)
+            String quantity,
+
+            @NotNull @Schema(example = "4.99", pattern = QUANTITY_PATTERN)
+            String unitPrice,
+
+            @Nullable @Schema(nullable = true) LocalDate observedOn) {}
+
+    /** The quick price as recorded; {@code unitPrice} always has 4 decimal places and {@code source} is {@code QUICK}. */
+    record QuickPriceView(
+            UUID id,
+            String marketRef,
+            UUID productId,
+            String productName,
+            ProductUnit unit,
+
+            @Nullable @Schema(nullable = true, example = "500", pattern = QUANTITY_PATTERN)
+            String quantity,
+
+            @Schema(example = "4.9900") String unitPrice,
+            LocalDate observedOn,
+            String source) {}
 }
