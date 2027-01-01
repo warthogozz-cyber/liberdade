@@ -215,4 +215,74 @@ class VentureCalculatorTest {
         assertThat(mix.products().get(0).breakEvenUnits()).isEqualTo(1_999_999_999_980L);
         assertThat(mix.products().get(1).breakEvenUnits()).isEqualTo(1_999_999_999_980_000_000L);
     }
+
+    @Test
+    void withoutFeeAndLabourFiguresAreUnchanged() {
+        List<CostLine> initial = List.of(cost("800.00"));
+        List<CostLine> fixed = List.of(cost("270.00"));
+        List<ProductLine> products = List.of(product("1.80", "4.50", 300));
+
+        VentureFigures old = VentureCalculator.calculate(initial, fixed, products);
+        VentureFigures withNone = VentureCalculator.calculate(initial, fixed, products, Pricing.NONE);
+
+        assertThat(withNone).isEqualTo(old);
+        assertThat(s(withNone.cardFee())).isEqualTo("0.00");
+        assertThat(withNone.profitPayingLabour()).isNull();
+        assertThat(withNone.products().get(0).marginPayingLabour()).isNull();
+        assertThat(s(withNone.products().get(0).labourPerUnit())).isEqualTo("0.0000");
+
+        List<CostLine> mixFixed = List.of(cost("300.00"));
+        List<ProductLine> mixProducts = List.of(product("2.00", "5.00", 100), product("1.00", "2.00", 100));
+        assertThat(VentureCalculator.calculate(List.of(), mixFixed, mixProducts, Pricing.NONE))
+                .isEqualTo(VentureCalculator.calculate(List.of(), mixFixed, mixProducts));
+    }
+
+    @Test
+    void cardFeeIsASeparateCost() {
+        Pricing pricing = new Pricing(BigDecimal.ZERO, new BigDecimal("3.0"), new BigDecimal("50.0"));
+        VentureFigures f = VentureCalculator.calculate(
+                List.of(), List.of(cost("500.00")), List.of(product("10.00", "30.00", 100)), pricing);
+
+        assertThat(s(f.plannedRevenue())).isEqualTo("3000.00");
+        assertThat(s(f.cardFee())).isEqualTo("90.00");
+        assertThat(s(f.plannedCost())).isEqualTo("1590.00");
+        assertThat(s(f.monthlyProfit())).isEqualTo("1410.00");
+        assertThat(s(f.products().get(0).margin())).isEqualTo("19.10");
+        assertThat(f.products().get(0).breakEvenUnits()).isEqualTo(27L);
+    }
+
+    @Test
+    void labourDoesNotMoveBreakEvenButShowsTheSurplus() {
+        Pricing pricing = new Pricing(new BigDecimal("15"), new BigDecimal("3.0"), new BigDecimal("50.0"));
+        ProductLine line =
+                new ProductLine(new BigDecimal("10.00"), new BigDecimal("30.00"), 100, new BigDecimal("2.8125"));
+
+        VentureFigures f = VentureCalculator.calculate(List.of(), List.of(cost("500.00")), List.of(line), pricing);
+
+        assertThat(f.products().get(0).breakEvenUnits()).isEqualTo(27L);
+        assertThat(s(f.products().get(0).marginPayingLabour())).isEqualTo("16.2875");
+        assertThat(s(f.profitPayingLabour())).isEqualTo("1128.75");
+    }
+
+    @Test
+    void suggestionAndPriceMarginPerProduct() {
+        Pricing pricing = new Pricing(new BigDecimal("15"), new BigDecimal("3.0"), new BigDecimal("50.0"));
+        ProductLine line =
+                new ProductLine(new BigDecimal("11.46"), new BigDecimal("29.90"), 10, new BigDecimal("2.8125"));
+
+        VentureFigures f = VentureCalculator.calculate(List.of(), List.of(), List.of(line), pricing);
+        ProductFigures p = f.products().get(0);
+
+        assertThat(s(p.suggestedPrice())).isEqualTo("30.50");
+        assertThat(s(p.priceMarginPercent())).isEqualTo("49.3");
+    }
+
+    @Test
+    void noSuggestionWhenFeeAndMarginReachHundred() {
+        Pricing pricing = new Pricing(BigDecimal.ZERO, new BigDecimal("10.0"), new BigDecimal("90.0"));
+        VentureFigures f =
+                VentureCalculator.calculate(List.of(), List.of(), List.of(product("10.00", "30.00", 10)), pricing);
+
+        assertThat(f.products().get(0).suggestedPrice()).isNull();
+    }
 }

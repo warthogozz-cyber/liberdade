@@ -172,6 +172,40 @@ class FamilyPurgeJobIT {
         jdbc.sql("insert into market_home (workspace_id, lat, lon, label) values (:ws, -23.123, -46.456, 'Casa')")
                 .param("ws", ws)
                 .update();
+        UUID venture = jdbc.sql("""
+                        insert into ventures (workspace_id, name, type, status, currency, created_by)
+                        values (:ws, 'Doces', 'FOOD', 'PLANNING', 'BRL', :by) returning id""")
+                .param("ws", ws)
+                .param("by", membership)
+                .query(UUID.class)
+                .single();
+        UUID ventureProduct = jdbc.sql("""
+                        insert into venture_products
+                            (workspace_id, venture_id, name, unit_variable_cost, unit_price, planned_units_month,
+                             currency, position, cost_mode, recipe_yield, loss_percent, labour_minutes)
+                        values (:ws, :v, 'Chocotone', 11.4600, 29.90, 10, 'BRL', 0, 'RECIPE', 4, 5.0, 45)
+                        returning id""")
+                .param("ws", ws)
+                .param("v", venture)
+                .query(UUID.class)
+                .single();
+        UUID supply = jdbc.sql("""
+                        insert into venture_supplies
+                            (workspace_id, venture_id, name, kind, unit, package_quantity, package_price, position)
+                        values (:ws, :v, 'Manteiga', 'INGREDIENT', 'G', 500, 29.90, 0) returning id""")
+                .param("ws", ws)
+                .param("v", venture)
+                .query(UUID.class)
+                .single();
+        jdbc.sql("""
+                        insert into venture_recipe_lines
+                            (workspace_id, venture_id, product_id, supply_id, quantity, per, position)
+                        values (:ws, :v, :p, :s, 250, 'BATCH', 0)""")
+                .param("ws", ws)
+                .param("v", venture)
+                .param("p", ventureProduct)
+                .param("s", supply)
+                .update();
         RequestPostProcessor session = TestUsers.signedIn(ana, null);
         assertThat(mvc.post()
                         .uri("/v1/workspaces/" + ws + "/deletion")
@@ -201,7 +235,11 @@ class FamilyPurgeJobIT {
             "receipts",
             "price_records",
             "shopping_list_items",
-            "product_join_dismissals"
+            "product_join_dismissals",
+            "ventures",
+            "venture_products",
+            "venture_supplies",
+            "venture_recipe_lines"
         }) {
             assertThat(jdbc.sql("select count(*) from " + table + " where workspace_id = :ws")
                             .param("ws", ws)

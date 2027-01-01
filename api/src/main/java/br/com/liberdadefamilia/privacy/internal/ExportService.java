@@ -33,10 +33,12 @@ import br.com.liberdadefamilia.planning.ExportedReserveSettings;
 import br.com.liberdadefamilia.planning.PlanningExport;
 import br.com.liberdadefamilia.shared.Money;
 import br.com.liberdadefamilia.shared.PaymentMethod;
+import br.com.liberdadefamilia.ventures.ExportedRecipeLine;
 import br.com.liberdadefamilia.ventures.ExportedVenture;
 import br.com.liberdadefamilia.ventures.ExportedVentureItem;
 import br.com.liberdadefamilia.ventures.ExportedVentureProduct;
 import br.com.liberdadefamilia.ventures.ExportedVentureStep;
+import br.com.liberdadefamilia.ventures.ExportedVentureSupply;
 import br.com.liberdadefamilia.ventures.VenturesExport;
 import br.com.liberdadefamilia.workspace.MemberSummary;
 import br.com.liberdadefamilia.workspace.MembershipStatus;
@@ -85,7 +87,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Service
 class ExportService {
 
-    private static final int FORMAT_VERSION = 11;
+    private static final int FORMAT_VERSION = 12;
     private static final ZoneId FORTALEZA = ZoneId.of("America/Fortaleza");
     private static final List<String> TRANSACTION_HEADER = List.of(
             "data",
@@ -802,12 +804,26 @@ class ExportService {
             dismissalRows.add(List.of(d.productA().toString(), d.productB().toString()));
         }
         List<List<String>> ventureRows = new ArrayList<>();
+        List<List<String>> ventureSupplyRows = new ArrayList<>();
         List<List<String>> ventureItemRows = new ArrayList<>();
         List<List<String>> ventureProductRows = new ArrayList<>();
+        List<List<String>> ventureRecipeRows = new ArrayList<>();
         List<List<String>> ventureStepRows = new ArrayList<>();
         for (ExportedVenture v : data.ventures()) {
             LocalDate startedOn = v.startedOn();
             LocalDate closedOn = v.closedOn();
+            Map<UUID, String> supplyNames = new HashMap<>();
+            for (ExportedVentureSupply s : v.supplies()) {
+                supplyNames.put(s.id(), s.name());
+                ventureSupplyRows.add(List.of(
+                        v.name(),
+                        s.name(),
+                        Labels.ventureSupplyKind(s.kind()),
+                        Labels.unit(s.unit()),
+                        threeDecimals(s.packageQuantity()),
+                        CsvWriter.amount(s.packagePrice().amount()),
+                        s.packagePrice().currency().getCurrencyCode()));
+            }
             ventureRows.add(List.of(
                     v.name(),
                     Labels.ventureType(v.type()),
@@ -831,6 +847,14 @@ class ExportService {
                         CsvWriter.amount(p.unitPrice().amount()),
                         Integer.toString(p.plannedUnitsMonth()),
                         p.unitPrice().currency().getCurrencyCode()));
+                for (ExportedRecipeLine line : p.recipeLines()) {
+                    ventureRecipeRows.add(List.of(
+                            v.name(),
+                            p.name(),
+                            orEmpty(supplyNames.get(line.supplyId())),
+                            threeDecimals(line.quantity()),
+                            Labels.recipePer(line.per())));
+                }
             }
             for (ExportedVentureStep s : v.steps()) {
                 Instant doneAt = s.doneAt();
@@ -909,6 +933,12 @@ class ExportService {
                 "projetos.csv",
                 csv.toBytes(List.of("nome", "tipo", "situacao", "inicio", "encerramento", "moeda"), ventureRows));
         files.put(
+                "projetos_insumos.csv",
+                csv.toBytes(
+                        List.of("projeto", "nome", "tipo", "unidade", "pacote", "preco", "moeda"),
+                        ventureSupplyRows,
+                        Set.of(5)));
+        files.put(
                 "projetos_itens.csv",
                 csv.toBytes(List.of("projeto", "tipo", "nome", "valor", "moeda"), ventureItemRows, Set.of(3)));
         files.put(
@@ -917,6 +947,9 @@ class ExportService {
                         List.of("projeto", "nome", "custo_unitario", "preco", "venda_prevista_mes", "moeda"),
                         ventureProductRows,
                         Set.of(2, 3)));
+        files.put(
+                "projetos_fichas.csv",
+                csv.toBytes(List.of("projeto", "produto", "insumo", "quantidade", "por"), ventureRecipeRows));
         files.put(
                 "projetos_passos.csv",
                 csv.toBytes(List.of("projeto", "posicao", "passo", "feito_em"), ventureStepRows));
@@ -978,6 +1011,11 @@ class ExportService {
     /** {@code 4,9900}: four decimals and a comma, as the price is stored. */
     private static String fourDecimals(BigDecimal value) {
         return value.setScale(4, RoundingMode.HALF_EVEN).toPlainString().replace('.', ',');
+    }
+
+    /** {@code 250,000}: three decimals and a comma, as supply and recipe quantities are stored. */
+    private static String threeDecimals(BigDecimal value) {
+        return value.setScale(3, RoundingMode.HALF_EVEN).toPlainString().replace('.', ',');
     }
 
     private static List<String> transactionCells(
@@ -1104,6 +1142,19 @@ class ExportService {
 
         static String ventureItemKind(String kind) {
             return "INITIAL".equals(kind) ? "Inicial" : "Fixo mensal";
+        }
+
+        static String ventureSupplyKind(String kind) {
+            return switch (kind) {
+                case "INGREDIENT" -> "Ingrediente";
+                case "PACKAGING" -> "Embalagem";
+                case "OTHER" -> "Outro";
+                default -> kind;
+            };
+        }
+
+        static String recipePer(String per) {
+            return "BATCH".equals(per) ? "por ficha" : "por unidade";
         }
 
         static String marketKind(String kind) {

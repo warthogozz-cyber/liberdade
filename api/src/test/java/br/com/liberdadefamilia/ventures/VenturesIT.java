@@ -464,7 +464,384 @@ class VenturesIT {
         assertThat(output.getAll()).doesNotContain("Segredo Doce", "Item Secreto", "123.45");
     }
 
+    @Test
+    void recipeProductStoresTheComputedCost() {
+        UUID venture = id(create("{\"name\":\"Natal\",\"type\":\"FOOD\"}"));
+
+        var updated = update(venture, sketchUpdate(0));
+
+        assertThat(updated).hasStatus(200);
+        assertThat(updated).bodyJson().extractingPath("$.hourlyRate.amount").isEqualTo("15.00");
+        assertThat(updated).bodyJson().extractingPath("$.cardFeePercent").isEqualTo("3.0");
+        assertThat(updated).bodyJson().extractingPath("$.targetMarginPercent").isEqualTo("50.0");
+        assertThat(updated).bodyJson().extractingPath("$.supplies.length()").isEqualTo(4);
+        assertThat(updated).bodyJson().extractingPath("$.products[0].costMode").isEqualTo("RECIPE");
+        assertThat(updated)
+                .bodyJson()
+                .extractingPath("$.products[0].recipeYield")
+                .isEqualTo(4);
+        assertThat(updated)
+                .bodyJson()
+                .extractingPath("$.products[0].lossPercent")
+                .isEqualTo("5.0");
+        assertThat(updated)
+                .bodyJson()
+                .extractingPath("$.products[0].labourMinutes")
+                .isEqualTo(45);
+        assertThat(updated)
+                .bodyJson()
+                .extractingPath("$.products[0].recipeLines.length()")
+                .isEqualTo(4);
+        assertThat(updated)
+                .bodyJson()
+                .extractingPath("$.figures.products[0].unitCost.amount")
+                .isEqualTo("11.46");
+        assertThat(updated)
+                .bodyJson()
+                .extractingPath("$.figures.products[0].labourPerUnit.amount")
+                .isEqualTo("2.81");
+        assertThat(updated)
+                .bodyJson()
+                .extractingPath("$.figures.products[0].suggestedPrice.amount")
+                .isEqualTo("30.50");
+        assertThat(updated)
+                .bodyJson()
+                .extractingPath("$.figures.products[0].priceMarginPercent")
+                .isEqualTo("49.3");
+        assertThat(jdbc.sql("select unit_variable_cost from venture_products where venture_id = :v")
+                        .param("v", venture)
+                        .query(java.math.BigDecimal.class)
+                        .single())
+                .isEqualTo(new java.math.BigDecimal("11.4600"));
+    }
+
+    @Test
+    void saveKeepsTheIds() {
+        UUID venture = id(create("{\"name\":\"Natal\",\"type\":\"FOOD\"}"));
+        var first = update(venture, sketchUpdate(0));
+        assertThat(first).hasStatus(200);
+        String s0 = read(first, "$.supplies[0].id");
+        String s1 = read(first, "$.supplies[1].id");
+        String s2 = read(first, "$.supplies[2].id");
+        String s3 = read(first, "$.supplies[3].id");
+        String p0 = read(first, "$.products[0].id");
+        String l0 = read(first, "$.products[0].recipeLines[0].id");
+        String l1 = read(first, "$.products[0].recipeLines[1].id");
+        String l2 = read(first, "$.products[0].recipeLines[2].id");
+        String l3 = read(first, "$.products[0].recipeLines[3].id");
+
+        var second = update(venture, """
+                {"version":1,"name":"Natal","type":"FOOD","startedOn":null,
+                 "hourlyRate":"15.00","cardFeePercent":"3.0","targetMarginPercent":"50.0",
+                 "initialItems":[],"fixedItems":[],
+                 "supplies":[
+                   {"id":"%s","name":"Manteiga","kind":"INGREDIENT","unit":"G","packageQuantity":"500","packagePrice":"30.00"},
+                   {"id":"%s","name":"Farinha","kind":"INGREDIENT","unit":"G","packageQuantity":"1000","packagePrice":"6.00"},
+                   {"id":"%s","name":"Chocolate","kind":"INGREDIENT","unit":"G","packageQuantity":"1000","packagePrice":"44.10"},
+                   {"id":"%s","name":"Forma 250 g","kind":"PACKAGING","unit":"UN","packageQuantity":"25","packagePrice":"24.00"}
+                 ],
+                 "products":[
+                   {"id":"%s","name":"Chocotone 250 g","costMode":"RECIPE","unitPrice":"29.90",
+                    "plannedUnitsMonth":10,"recipeYield":4,"lossPercent":"5.0","labourMinutes":45,
+                    "recipeLines":[
+                      {"id":"%s","supplyIndex":0,"quantity":"250","per":"BATCH"},
+                      {"id":"%s","supplyIndex":1,"quantity":"500","per":"BATCH"},
+                      {"id":"%s","supplyIndex":2,"quantity":"500","per":"BATCH"},
+                      {"id":"%s","supplyIndex":3,"quantity":"1","per":"UNIT"}
+                    ]}
+                 ]}""".formatted(s0, s1, s2, s3, p0, l0, l1, l2, l3));
+
+        assertThat(second).hasStatus(200);
+        assertThat(read(second, "$.supplies[0].id")).isEqualTo(s0);
+        assertThat(read(second, "$.products[0].id")).isEqualTo(p0);
+        assertThat(read(second, "$.products[0].recipeLines[0].id")).isEqualTo(l0);
+        assertThat(read(second, "$.products[0].recipeLines[3].id")).isEqualTo(l3);
+    }
+
+    @Test
+    void missingRowsAreRemoved() {
+        UUID venture = id(create("{\"name\":\"Natal\",\"type\":\"FOOD\"}"));
+        var first = update(venture, sketchUpdate(0));
+        assertThat(first).hasStatus(200);
+        String s0 = read(first, "$.supplies[0].id");
+        String p0 = read(first, "$.products[0].id");
+        String l0 = read(first, "$.products[0].recipeLines[0].id");
+
+        var second = update(venture, """
+                {"version":1,"name":"Natal","type":"FOOD","startedOn":null,
+                 "initialItems":[],"fixedItems":[],
+                 "supplies":[
+                   {"id":"%s","name":"Manteiga","kind":"INGREDIENT","unit":"G","packageQuantity":"500","packagePrice":"29.90"}
+                 ],
+                 "products":[
+                   {"id":"%s","name":"Chocotone 250 g","costMode":"RECIPE","unitPrice":"29.90",
+                    "plannedUnitsMonth":10,"recipeYield":4,"lossPercent":"5.0","labourMinutes":45,
+                    "recipeLines":[
+                      {"id":"%s","supplyIndex":0,"quantity":"250","per":"BATCH"}
+                    ]}
+                 ]}""".formatted(s0, p0, l0));
+
+        assertThat(second).hasStatus(200);
+        assertThat(jdbc.sql("select count(*) from venture_supplies where venture_id = :v")
+                        .param("v", venture)
+                        .query(Integer.class)
+                        .single())
+                .isEqualTo(1);
+        assertThat(jdbc.sql("select count(*) from venture_recipe_lines where venture_id = :v")
+                        .param("v", venture)
+                        .query(Integer.class)
+                        .single())
+                .isEqualTo(1);
+
+        var third = update(venture, blankUpdate(2, "Natal"));
+        assertThat(third).hasStatus(200);
+        assertThat(jdbc.sql("select count(*) from venture_products where venture_id = :v")
+                        .param("v", venture)
+                        .query(Integer.class)
+                        .single())
+                .isZero();
+        assertThat(jdbc.sql("select count(*) from venture_supplies where venture_id = :v")
+                        .param("v", venture)
+                        .query(Integer.class)
+                        .single())
+                .isZero();
+        assertThat(jdbc.sql("select count(*) from venture_recipe_lines where venture_id = :v")
+                        .param("v", venture)
+                        .query(Integer.class)
+                        .single())
+                .isZero();
+    }
+
+    @Test
+    void oldProjectKeepsFiguresAndIds() {
+        var created = create("{\"templateKey\":\"food-sweets\",\"name\":\"Doces\"}");
+        UUID venture = id(created);
+        String productId = read(created, "$.products[0].id");
+        String profitBefore = read(created, "$.figures.monthlyProfit.amount");
+        String costBefore = read(created, "$.figures.plannedCost.amount");
+        String marginBefore = read(created, "$.figures.products[0].margin.amount");
+
+        var updated = update(venture, """
+                {"version":0,"name":"Doces","type":"FOOD","startedOn":null,
+                 "initialItems":[{"id":"%s","name":"Panelas e utensílios","amount":"350.00"},
+                                 {"id":"%s","name":"Batedeira","amount":"300.00"},
+                                 {"id":"%s","name":"Embalagens e forminhas iniciais","amount":"150.00"}],
+                 "fixedItems":[{"id":"%s","name":"Gás","amount":"80.00"},
+                               {"id":"%s","name":"Energia","amount":"60.00"},
+                               {"id":"%s","name":"Embalagens de venda","amount":"100.00"},
+                               {"id":"%s","name":"Celular/internet","amount":"30.00"}],
+                 "products":[{"id":"%s","name":"Brigadeiro gourmet","unitVariableCost":"1.80","unitPrice":"4.50",
+                              "plannedUnitsMonth":300}]}""".formatted(
+                        read(created, "$.initialItems[0].id"),
+                        read(created, "$.initialItems[1].id"),
+                        read(created, "$.initialItems[2].id"),
+                        read(created, "$.fixedItems[0].id"),
+                        read(created, "$.fixedItems[1].id"),
+                        read(created, "$.fixedItems[2].id"),
+                        read(created, "$.fixedItems[3].id"),
+                        productId));
+
+        assertThat(updated).hasStatus(200);
+        assertThat(read(updated, "$.products[0].id")).isEqualTo(productId);
+        assertThat(read(updated, "$.figures.monthlyProfit.amount")).isEqualTo(profitBefore);
+        assertThat(read(updated, "$.figures.plannedCost.amount")).isEqualTo(costBefore);
+        assertThat(read(updated, "$.figures.products[0].margin.amount")).isEqualTo(marginBefore);
+        assertThat(read(updated, "$.figures.cardFee.amount")).isEqualTo("0.00");
+        assertThat(updated)
+                .bodyJson()
+                .extractingPath("$.figures.profitPayingLabour")
+                .isNull();
+    }
+
+    @Test
+    void duplicateSupplyNameIgnoringCaseIsRefused() {
+        UUID venture = id(create("{\"name\":\"Natal\",\"type\":\"FOOD\"}"));
+
+        var result = update(venture, """
+                {"version":0,"name":"Natal","type":"FOOD","startedOn":null,
+                 "initialItems":[],"fixedItems":[],
+                 "supplies":[
+                   {"name":"Manteiga","kind":"INGREDIENT","unit":"G","packageQuantity":"500","packagePrice":"29.90"},
+                   {"name":"manteiga","kind":"INGREDIENT","unit":"G","packageQuantity":"200","packagePrice":"12.00"}
+                 ],
+                 "products":[]}""");
+
+        assertInvalid(result);
+        assertThat(result).bodyJson().extractingPath("$.detail").isEqualTo("Já existe um insumo com esse nome.");
+    }
+
+    @Test
+    void foreignProductIdIsRefused() {
+        doReturn(false).when(plans).legalSetEnabled();
+        UUID ventureA = id(create("{\"name\":\"A\",\"type\":\"FOOD\"}"));
+        var updatedA = update(ventureA, sketchUpdate(0));
+        assertThat(updatedA).hasStatus(200);
+        String productA = read(updatedA, "$.products[0].id");
+
+        UUID ventureB = id(create("{\"templateKey\":\"food-sweets\",\"name\":\"B\"}"));
+        var otherProject = update(ventureB, """
+                {"version":0,"name":"B alterado","type":"FOOD","startedOn":null,
+                 "initialItems":[],"fixedItems":[],
+                 "products":[{"id":"%s","name":"Outro","unitVariableCost":"1.00","unitPrice":"2.00","plannedUnitsMonth":1}]}""".formatted(productA));
+        assertInvalid(otherProject);
+        assertThat(otherProject)
+                .bodyJson()
+                .extractingPath("$.detail")
+                .isEqualTo("Este item não é deste projeto. Recarregue a página.");
+
+        UUID bia = users.create("Bia Teste", "bia@example.com");
+        UUID otherWs = workspaces.createFor(bia);
+        jdbc.sql("insert into workspace_modules (workspace_id, module_key, enabled) values (:ws, 'ventures', true)")
+                .param("ws", otherWs)
+                .update();
+        UUID foreignVenture = jdbc.sql("""
+                        insert into ventures (workspace_id, name, type, currency, created_by)
+                        values (:ws, 'Dela', 'FOOD', 'BRL', :m) returning id""")
+                .param("ws", otherWs)
+                .param("m", workspaces.membershipOf(otherWs, bia))
+                .query(UUID.class)
+                .single();
+        UUID foreignProduct = jdbc.sql("""
+                        insert into venture_products
+                            (workspace_id, venture_id, name, unit_variable_cost, unit_price, planned_units_month, currency, position)
+                        values (:ws, :v, 'Dela', 1, 2, 1, 'BRL', 0) returning id""")
+                .param("ws", otherWs)
+                .param("v", foreignVenture)
+                .query(UUID.class)
+                .single();
+
+        var otherFamily = update(ventureB, """
+                {"version":0,"name":"B alterado","type":"FOOD","startedOn":null,
+                 "initialItems":[],"fixedItems":[],
+                 "products":[{"id":"%s","name":"Outro","unitVariableCost":"1.00","unitPrice":"2.00","plannedUnitsMonth":1}]}""".formatted(foreignProduct));
+        assertInvalid(otherFamily);
+        assertThat(otherFamily)
+                .bodyJson()
+                .extractingPath("$.detail")
+                .isEqualTo("Este item não é deste projeto. Recarregue a página.");
+        assertThat(jdbc.sql("select name from ventures where id = :v")
+                        .param("v", ventureB)
+                        .query(String.class)
+                        .single())
+                .isEqualTo("B");
+        assertThat(jdbc.sql("select version from ventures where id = :v")
+                        .param("v", ventureB)
+                        .query(Long.class)
+                        .single())
+                .isZero();
+    }
+
+    @Test
+    void recipeWithoutLinesIsRefused() {
+        UUID venture = id(create("{\"name\":\"Natal\",\"type\":\"FOOD\"}"));
+
+        var result = update(venture, """
+                {"version":0,"name":"Natal","type":"FOOD","startedOn":null,
+                 "initialItems":[],"fixedItems":[],"supplies":[],
+                 "products":[{"name":"Chocotone","costMode":"RECIPE","unitPrice":"29.90",
+                              "plannedUnitsMonth":10,"recipeYield":4,"lossPercent":"5.0","labourMinutes":0,
+                              "recipeLines":[]}]}""");
+
+        assertInvalid(result);
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.detail")
+                .isEqualTo("A ficha técnica precisa de pelo menos um insumo.");
+    }
+
+    @Test
+    void supplyIndexOutOfRangeIsRefused() {
+        UUID venture = id(create("{\"name\":\"Natal\",\"type\":\"FOOD\"}"));
+
+        var result = update(venture, """
+                {"version":0,"name":"Natal","type":"FOOD","startedOn":null,
+                 "initialItems":[],"fixedItems":[],
+                 "supplies":[
+                   {"name":"A","kind":"INGREDIENT","unit":"G","packageQuantity":"100","packagePrice":"10.00"},
+                   {"name":"B","kind":"INGREDIENT","unit":"G","packageQuantity":"100","packagePrice":"10.00"}
+                 ],
+                 "products":[{"name":"Chocotone","costMode":"RECIPE","unitPrice":"29.90",
+                              "plannedUnitsMonth":10,"recipeYield":4,"lossPercent":"5.0","labourMinutes":0,
+                              "recipeLines":[{"supplyIndex":5,"quantity":"10","per":"BATCH"}]}]}""");
+
+        assertInvalid(result);
+        assertThat(result).bodyJson().extractingPath("$.detail").isEqualTo("Esse insumo não está na lista.");
+    }
+
+    @Test
+    void limitsAreEnforced() {
+        UUID venture = id(create("{\"name\":\"Natal\",\"type\":\"FOOD\"}"));
+
+        StringBuilder supplies61 = new StringBuilder();
+        for (int i = 0; i < 61; i++) {
+            if (i > 0) supplies61.append(',');
+            supplies61.append(
+                    "{\"name\":\"S%d\",\"kind\":\"INGREDIENT\",\"unit\":\"G\",\"packageQuantity\":\"100\",\"packagePrice\":\"1.00\"}"
+                            .formatted(i));
+        }
+        var tooManySupplies = update(venture, """
+                {"version":0,"name":"Natal","type":"FOOD","startedOn":null,
+                 "initialItems":[],"fixedItems":[],"supplies":[%s],"products":[]}""".formatted(supplies61));
+        assertInvalid(tooManySupplies);
+        assertThat(tooManySupplies).bodyJson().extractingPath("$.detail").isEqualTo("Até 60 insumos por projeto.");
+
+        StringBuilder lines31 = new StringBuilder();
+        for (int i = 0; i < 31; i++) {
+            if (i > 0) lines31.append(',');
+            lines31.append("{\"supplyIndex\":0,\"quantity\":\"1\",\"per\":\"BATCH\"}");
+        }
+        var tooManyLines = update(venture, """
+                {"version":0,"name":"Natal","type":"FOOD","startedOn":null,
+                 "initialItems":[],"fixedItems":[],
+                 "supplies":[{"name":"S0","kind":"INGREDIENT","unit":"G","packageQuantity":"100","packagePrice":"1.00"}],
+                 "products":[{"name":"P","costMode":"RECIPE","unitPrice":"29.90",
+                              "plannedUnitsMonth":1,"recipeYield":1,"lossPercent":"0","labourMinutes":0,
+                              "recipeLines":[%s]}]}""".formatted(lines31));
+        assertInvalid(tooManyLines);
+        assertThat(tooManyLines).bodyJson().extractingPath("$.detail").isEqualTo("Até 30 linhas por ficha técnica.");
+    }
+
+    @Test
+    void cardFeeShowsAsACost() {
+        UUID venture = id(create("{\"name\":\"Loja\",\"type\":\"RESALE\"}"));
+
+        var updated = update(venture, """
+                {"version":0,"name":"Loja","type":"RESALE","startedOn":null,
+                 "hourlyRate":"0","cardFeePercent":"3.0","targetMarginPercent":"50.0",
+                 "initialItems":[],"fixedItems":[{"name":"Aluguel","amount":"500.00"}],
+                 "products":[{"name":"Camisa","unitVariableCost":"10.00","unitPrice":"30.00","plannedUnitsMonth":100}]}""");
+
+        assertThat(updated).hasStatus(200);
+        assertThat(read(updated, "$.figures.plannedRevenue.amount")).isEqualTo("3000.00");
+        assertThat(read(updated, "$.figures.cardFee.amount")).isEqualTo("90.00");
+        assertThat(read(updated, "$.figures.plannedCost.amount")).isEqualTo("1590.00");
+        assertThat(read(updated, "$.figures.monthlyProfit.amount")).isEqualTo("1410.00");
+    }
+
     // --- helpers ---
+
+    private static String sketchUpdate(long version) {
+        return """
+                {"version":%d,"name":"Natal","type":"FOOD","startedOn":null,
+                 "hourlyRate":"15.00","cardFeePercent":"3.0","targetMarginPercent":"50.0",
+                 "initialItems":[],"fixedItems":[],
+                 "supplies":[
+                   {"name":"Manteiga","kind":"INGREDIENT","unit":"G","packageQuantity":"500","packagePrice":"29.90"},
+                   {"name":"Farinha","kind":"INGREDIENT","unit":"G","packageQuantity":"1000","packagePrice":"6.00"},
+                   {"name":"Chocolate","kind":"INGREDIENT","unit":"G","packageQuantity":"1000","packagePrice":"44.10"},
+                   {"name":"Forma 250 g","kind":"PACKAGING","unit":"UN","packageQuantity":"25","packagePrice":"24.00"}
+                 ],
+                 "products":[
+                   {"name":"Chocotone 250 g","costMode":"RECIPE","unitPrice":"29.90",
+                    "plannedUnitsMonth":10,"recipeYield":4,"lossPercent":"5.0","labourMinutes":45,
+                    "recipeLines":[
+                      {"supplyIndex":0,"quantity":"250","per":"BATCH"},
+                      {"supplyIndex":1,"quantity":"500","per":"BATCH"},
+                      {"supplyIndex":2,"quantity":"500","per":"BATCH"},
+                      {"supplyIndex":3,"quantity":"1","per":"UNIT"}
+                    ]}
+                 ]}""".formatted(version);
+    }
 
     private void modules(boolean on) {
         jdbc.sql("delete from workspace_modules where workspace_id = :ws and module_key = 'ventures'")

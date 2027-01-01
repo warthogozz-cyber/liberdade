@@ -1,5 +1,6 @@
 package br.com.liberdadefamilia.ventures.internal;
 
+import br.com.liberdadefamilia.ventures.domain.RecipePer;
 import br.com.liberdadefamilia.ventures.domain.VentureStatus;
 import br.com.liberdadefamilia.ventures.domain.VentureType;
 import java.math.BigDecimal;
@@ -12,30 +13,38 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
-/** The family's projects with their cost lines, products and steps. Every query filters by the family (ADR-0008). */
+/**
+ * The family's projects with their cost lines, supplies, products, recipe lines and steps. Every query filters by the
+ * family (ADR-0008).
+ */
 @Component
 class VentureRepository {
 
     static final String INITIAL = "INITIAL";
     static final String FIXED_MONTHLY = "FIXED_MONTHLY";
 
-    private static final String COLUMNS =
-            "id, name, type, template_key, status, started_on, closed_on, currency, version";
+    private static final String COLUMNS = "id, name, type, template_key, status, started_on, closed_on, currency, "
+            + "hourly_rate, card_fee_percent, target_margin_percent, version";
 
     private final JdbcClient jdbc;
 
     VentureRepository(JdbcClient jdbc) {
         this.jdbc = jdbc;
     }
+
+    /** Existing row ids of a venture, used to verify D2 ownership before updating by id. */
+    record VentureIds(Set<UUID> supplyIds, Set<UUID> productIds, Map<UUID, Set<UUID>> recipeLineIdsByProduct) {}
 
     /** Holds the family's project lock until the transaction ends, so two creations count one after the other (D7). */
     void lockFamily(UUID workspaceId) {
@@ -212,15 +221,252 @@ class VentureRepository {
                 > 0;
     }
 
-    /** Removes every cost line and product of the project, so the caller can write the new ones. */
-    void clearLines(UUID workspaceId, UUID ventureId) {
+    /** Removes every cost line of the project so the caller can rewrite them (D7). */
+    void clearItems(UUID workspaceId, UUID ventureId) {
         jdbc.sql("delete from venture_cost_items where workspace_id = :workspaceId and venture_id = :ventureId")
                 .param("workspaceId", workspaceId)
                 .param("ventureId", ventureId)
                 .update();
-        jdbc.sql("delete from venture_products where workspace_id = :workspaceId and venture_id = :ventureId")
+    }
+
+    /** Returns the ids of supplies, products and recipe lines currently owned by the venture. */
+    VentureIds idsOf(UUID workspaceId, UUID ventureId) {
+        Set<UUID> supplyIds = new HashSet<>(jdbc.sql("""
+                        select id from venture_supplies where workspace_id = :workspaceId and venture_id = :ventureId""")
                 .param("workspaceId", workspaceId)
                 .param("ventureId", ventureId)
+                .query(UUID.class)
+                .list());
+        Set<UUID> productIds = new HashSet<>(jdbc.sql("""
+                        select id from venture_products where workspace_id = :workspaceId and venture_id = :ventureId""")
+                .param("workspaceId", workspaceId)
+                .param("ventureId", ventureId)
+                .query(UUID.class)
+                .list());
+        Map<UUID, Set<UUID>> linesByProduct = new HashMap<>();
+        jdbc.sql("""
+                        select product_id, id from venture_recipe_lines
+                        where workspace_id = :workspaceId and venture_id = :ventureId""")
+                .param("workspaceId", workspaceId)
+                .param("ventureId", ventureId)
+                .query((ResultSet rs) -> {
+                    linesByProduct
+                            .computeIfAbsent(rs.getObject("product_id", UUID.class), ignored -> new HashSet<>())
+                            .add(rs.getObject("id", UUID.class));
+                });
+        return new VentureIds(supplyIds, productIds, linesByProduct);
+    }
+
+    /** Inserts or updates a supply owned by the project and returns its id. */
+    UUID upsertSupply(
+            UUID workspaceId,
+            UUID ventureId,
+            @Nullable UUID id,
+            String name,
+            SupplyKind kind,
+            SupplyUnit unit,
+            BigDecimal packageQuantity,
+            BigDecimal packagePrice,
+            int position) {
+        if (id == null) {
+            return jdbc.sql("""
+                            insert into venture_supplies
+                                (workspace_id, venture_id, name, kind, unit, package_quantity, package_price, position)
+                            values (:workspaceId, :ventureId, :name, :kind, :unit, :qty, :price, :position)
+                            returning id""")
+                    .param("workspaceId", workspaceId)
+                    .param("ventureId", ventureId)
+                    .param("name", name)
+                    .param("kind", kind.name())
+                    .param("unit", unit.name())
+                    .param("qty", packageQuantity)
+                    .param("price", packagePrice)
+                    .param("position", position)
+                    .query(UUID.class)
+                    .single();
+        }
+        int updated = jdbc.sql("""
+                        update venture_supplies
+                        set name = :name, kind = :kind, unit = :unit,
+                            package_quantity = :qty, package_price = :price, position = :position
+                        where workspace_id = :workspaceId and venture_id = :ventureId and id = :id""")
+                .param("workspaceId", workspaceId)
+                .param("ventureId", ventureId)
+                .param("id", id)
+                .param("name", name)
+                .param("kind", kind.name())
+                .param("unit", unit.name())
+                .param("qty", packageQuantity)
+                .param("price", packagePrice)
+                .param("position", position)
+                .update();
+        if (updated != 1) {
+            throw VentureValidation.foreignItem();
+        }
+        return id;
+    }
+
+    /** Inserts or updates a product owned by the project and returns its id. */
+    UUID upsertProduct(
+            UUID workspaceId,
+            UUID ventureId,
+            @Nullable UUID id,
+            String name,
+            BigDecimal unitVariableCost,
+            BigDecimal unitPrice,
+            int plannedUnitsMonth,
+            String currency,
+            boolean isExample,
+            int position,
+            CostMode costMode,
+            @Nullable Integer recipeYield,
+            BigDecimal lossPercent,
+            int labourMinutes) {
+        if (id == null) {
+            return jdbc.sql("""
+                            insert into venture_products
+                                (workspace_id, venture_id, name, unit_variable_cost, unit_price, planned_units_month,
+                                 currency, is_example, position, cost_mode, recipe_yield, loss_percent, labour_minutes)
+                            values (:workspaceId, :ventureId, :name, :cost, :price, :units, :currency, :isExample,
+                                    :position, :costMode, :recipeYield, :lossPercent, :labourMinutes)
+                            returning id""")
+                    .param("workspaceId", workspaceId)
+                    .param("ventureId", ventureId)
+                    .param("name", name)
+                    .param("cost", unitVariableCost)
+                    .param("price", unitPrice)
+                    .param("units", plannedUnitsMonth)
+                    .param("currency", currency)
+                    .param("isExample", isExample)
+                    .param("position", position)
+                    .param("costMode", costMode.name())
+                    .param("recipeYield", recipeYield, Types.INTEGER)
+                    .param("lossPercent", lossPercent)
+                    .param("labourMinutes", labourMinutes)
+                    .query(UUID.class)
+                    .single();
+        }
+        int updated = jdbc.sql("""
+                        update venture_products
+                        set name = :name, unit_variable_cost = :cost, unit_price = :price,
+                            planned_units_month = :units, is_example = :isExample, position = :position,
+                            cost_mode = :costMode, recipe_yield = :recipeYield,
+                            loss_percent = :lossPercent, labour_minutes = :labourMinutes
+                        where workspace_id = :workspaceId and venture_id = :ventureId and id = :id""")
+                .param("workspaceId", workspaceId)
+                .param("ventureId", ventureId)
+                .param("id", id)
+                .param("name", name)
+                .param("cost", unitVariableCost)
+                .param("price", unitPrice)
+                .param("units", plannedUnitsMonth)
+                .param("isExample", isExample)
+                .param("position", position)
+                .param("costMode", costMode.name())
+                .param("recipeYield", recipeYield, Types.INTEGER)
+                .param("lossPercent", lossPercent)
+                .param("labourMinutes", labourMinutes)
+                .update();
+        if (updated != 1) {
+            throw VentureValidation.foreignItem();
+        }
+        return id;
+    }
+
+    /** Inserts or updates a recipe line owned by the project and product and returns its id. */
+    UUID upsertRecipeLine(
+            UUID workspaceId,
+            UUID ventureId,
+            UUID productId,
+            @Nullable UUID id,
+            UUID supplyId,
+            BigDecimal quantity,
+            RecipePer per,
+            int position) {
+        if (id == null) {
+            return jdbc.sql("""
+                            insert into venture_recipe_lines
+                                (workspace_id, venture_id, product_id, supply_id, quantity, per, position)
+                            values (:workspaceId, :ventureId, :productId, :supplyId, :quantity, :per, :position)
+                            returning id""")
+                    .param("workspaceId", workspaceId)
+                    .param("ventureId", ventureId)
+                    .param("productId", productId)
+                    .param("supplyId", supplyId)
+                    .param("quantity", quantity)
+                    .param("per", per.name())
+                    .param("position", position)
+                    .query(UUID.class)
+                    .single();
+        }
+        int updated = jdbc.sql("""
+                        update venture_recipe_lines
+                        set supply_id = :supplyId, quantity = :quantity, per = :per, position = :position
+                        where workspace_id = :workspaceId and venture_id = :ventureId
+                          and product_id = :productId and id = :id""")
+                .param("workspaceId", workspaceId)
+                .param("ventureId", ventureId)
+                .param("productId", productId)
+                .param("id", id)
+                .param("supplyId", supplyId)
+                .param("quantity", quantity)
+                .param("per", per.name())
+                .param("position", position)
+                .update();
+        if (updated != 1) {
+            throw VentureValidation.foreignItem();
+        }
+        return id;
+    }
+
+    void deleteRecipeLinesNotIn(UUID workspaceId, UUID productId, Set<UUID> keepIds) {
+        if (keepIds.isEmpty()) {
+            jdbc.sql("delete from venture_recipe_lines where workspace_id = :workspaceId and product_id = :productId")
+                    .param("workspaceId", workspaceId)
+                    .param("productId", productId)
+                    .update();
+            return;
+        }
+        jdbc.sql("""
+                        delete from venture_recipe_lines
+                        where workspace_id = :workspaceId and product_id = :productId and id not in (:keepIds)""")
+                .param("workspaceId", workspaceId)
+                .param("productId", productId)
+                .param("keepIds", keepIds)
+                .update();
+    }
+
+    void deleteProductsNotIn(UUID workspaceId, UUID ventureId, Set<UUID> keepIds) {
+        if (keepIds.isEmpty()) {
+            jdbc.sql("delete from venture_products where workspace_id = :workspaceId and venture_id = :ventureId")
+                    .param("workspaceId", workspaceId)
+                    .param("ventureId", ventureId)
+                    .update();
+            return;
+        }
+        jdbc.sql("""
+                        delete from venture_products
+                        where workspace_id = :workspaceId and venture_id = :ventureId and id not in (:keepIds)""")
+                .param("workspaceId", workspaceId)
+                .param("ventureId", ventureId)
+                .param("keepIds", keepIds)
+                .update();
+    }
+
+    void deleteSuppliesNotIn(UUID workspaceId, UUID ventureId, Set<UUID> keepIds) {
+        if (keepIds.isEmpty()) {
+            jdbc.sql("delete from venture_supplies where workspace_id = :workspaceId and venture_id = :ventureId")
+                    .param("workspaceId", workspaceId)
+                    .param("ventureId", ventureId)
+                    .update();
+            return;
+        }
+        jdbc.sql("""
+                        delete from venture_supplies
+                        where workspace_id = :workspaceId and venture_id = :ventureId and id not in (:keepIds)""")
+                .param("workspaceId", workspaceId)
+                .param("ventureId", ventureId)
+                .param("keepIds", keepIds)
                 .update();
     }
 
@@ -259,11 +505,16 @@ class VentureRepository {
             String name,
             VentureType type,
             @Nullable LocalDate startedOn,
+            BigDecimal hourlyRate,
+            BigDecimal cardFeePercent,
+            BigDecimal targetMarginPercent,
             long version,
             Instant at) {
         return jdbc.sql("""
                         update ventures
                         set name = :name, type = :type, started_on = :startedOn,
+                            hourly_rate = :hourlyRate, card_fee_percent = :cardFeePercent,
+                            target_margin_percent = :targetMarginPercent,
                             updated_at = :at, version = version + 1
                         where workspace_id = :workspaceId and id = :id and version = :version""")
                         .param("workspaceId", workspaceId)
@@ -271,6 +522,9 @@ class VentureRepository {
                         .param("name", name)
                         .param("type", type.name())
                         .param("startedOn", startedOn)
+                        .param("hourlyRate", hourlyRate)
+                        .param("cardFeePercent", cardFeePercent)
+                        .param("targetMarginPercent", targetMarginPercent)
                         .param("version", version)
                         .param("at", OffsetDateTime.ofInstant(at, ZoneOffset.UTC))
                         .update()
@@ -332,32 +586,58 @@ class VentureRepository {
                     rs.getObject("started_on", LocalDate.class),
                     rs.getObject("closed_on", LocalDate.class),
                     rs.getString("currency"),
+                    rs.getBigDecimal("hourly_rate"),
+                    rs.getBigDecimal("card_fee_percent"),
+                    rs.getBigDecimal("target_margin_percent"),
                     rs.getLong("version"));
             headers.put(header.id(), header);
         });
         if (headers.isEmpty()) {
             return List.of();
         }
+        Map<UUID, List<StoredVenture.Supply>> supplies = new HashMap<>();
         Map<UUID, List<StoredVenture.Item>> initial = new HashMap<>();
         Map<UUID, List<StoredVenture.Item>> fixed = new HashMap<>();
+        Map<UUID, List<StoredVenture.RecipeLine>> linesByProduct = new HashMap<>();
         Map<UUID, List<StoredVenture.Product>> products = new HashMap<>();
         Map<UUID, List<StoredVenture.Step>> steps = new HashMap<>();
 
+        var supplyQuery = jdbc.sql("""
+                        select venture_id, id, name, kind, unit, package_quantity, package_price
+                        from venture_supplies
+                        where workspace_id = :workspaceId""" + only + " order by position, id").param("workspaceId", workspaceId);
         var itemQuery = jdbc.sql("""
                         select venture_id, id, kind, name, amount, is_example from venture_cost_items
                         where workspace_id = :workspaceId""" + only + " order by position, id").param("workspaceId", workspaceId);
+        var lineQuery = jdbc.sql("""
+                        select product_id, id, supply_id, quantity, per
+                        from venture_recipe_lines
+                        where workspace_id = :workspaceId""" + only + " order by position, id").param("workspaceId", workspaceId);
         var productQuery = jdbc.sql("""
-                        select venture_id, id, name, unit_variable_cost, unit_price, planned_units_month, is_example
+                        select venture_id, id, name, unit_variable_cost, unit_price, planned_units_month, is_example,
+                               cost_mode, recipe_yield, loss_percent, labour_minutes
                         from venture_products
                         where workspace_id = :workspaceId""" + only + " order by position, id").param("workspaceId", workspaceId);
         var stepQuery = jdbc.sql("""
                         select venture_id, id, title, position, done_at from venture_steps
                         where workspace_id = :workspaceId""" + only + " order by position, id").param("workspaceId", workspaceId);
         if (id != null) {
+            supplyQuery = supplyQuery.param("id", id);
             itemQuery = itemQuery.param("id", id);
+            lineQuery = lineQuery.param("id", id);
             productQuery = productQuery.param("id", id);
             stepQuery = stepQuery.param("id", id);
         }
+        supplyQuery.query((ResultSet rs) -> {
+            supplies.computeIfAbsent(rs.getObject("venture_id", UUID.class), key -> new ArrayList<>())
+                    .add(new StoredVenture.Supply(
+                            rs.getObject("id", UUID.class),
+                            rs.getString("name"),
+                            SupplyKind.valueOf(rs.getString("kind")),
+                            SupplyUnit.valueOf(rs.getString("unit")),
+                            rs.getBigDecimal("package_quantity"),
+                            rs.getBigDecimal("package_price")));
+        });
         itemQuery.query((ResultSet rs) -> {
             StoredVenture.Item item = new StoredVenture.Item(
                     rs.getObject("id", UUID.class),
@@ -368,15 +648,31 @@ class VentureRepository {
             target.computeIfAbsent(rs.getObject("venture_id", UUID.class), key -> new ArrayList<>())
                     .add(item);
         });
+        lineQuery.query((ResultSet rs) -> {
+            linesByProduct
+                    .computeIfAbsent(rs.getObject("product_id", UUID.class), key -> new ArrayList<>())
+                    .add(new StoredVenture.RecipeLine(
+                            rs.getObject("id", UUID.class),
+                            rs.getObject("supply_id", UUID.class),
+                            rs.getBigDecimal("quantity"),
+                            RecipePer.valueOf(rs.getString("per"))));
+        });
         productQuery.query((ResultSet rs) -> {
+            UUID productId = rs.getObject("id", UUID.class);
+            Integer yield = rs.getObject("recipe_yield", Integer.class);
             products.computeIfAbsent(rs.getObject("venture_id", UUID.class), key -> new ArrayList<>())
                     .add(new StoredVenture.Product(
-                            rs.getObject("id", UUID.class),
+                            productId,
                             rs.getString("name"),
                             rs.getBigDecimal("unit_variable_cost"),
                             rs.getBigDecimal("unit_price"),
                             rs.getInt("planned_units_month"),
-                            rs.getBoolean("is_example")));
+                            rs.getBoolean("is_example"),
+                            CostMode.valueOf(rs.getString("cost_mode")),
+                            yield,
+                            rs.getBigDecimal("loss_percent"),
+                            rs.getInt("labour_minutes"),
+                            linesByProduct.getOrDefault(productId, List.of())));
         });
         stepQuery.query((ResultSet rs) -> {
             steps.computeIfAbsent(rs.getObject("venture_id", UUID.class), key -> new ArrayList<>())
@@ -392,7 +688,11 @@ class VentureRepository {
                         h.startedOn(),
                         h.closedOn(),
                         h.currency(),
+                        h.hourlyRate(),
+                        h.cardFeePercent(),
+                        h.targetMarginPercent(),
                         h.version(),
+                        supplies.getOrDefault(h.id(), List.of()),
                         initial.getOrDefault(h.id(), List.of()),
                         fixed.getOrDefault(h.id(), List.of()),
                         products.getOrDefault(h.id(), List.of()),
@@ -418,5 +718,8 @@ class VentureRepository {
             @Nullable LocalDate startedOn,
             @Nullable LocalDate closedOn,
             String currency,
+            BigDecimal hourlyRate,
+            BigDecimal cardFeePercent,
+            BigDecimal targetMarginPercent,
             long version) {}
 }

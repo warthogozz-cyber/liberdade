@@ -24,7 +24,10 @@ class VenturesOpenApiConfig {
             new NullableRef("TotalsView", "plannedCost"),
             new NullableRef("TotalsView", "plannedResult"),
             new NullableRef("RealView", "investment"),
-            new NullableRef("RealView", "missing"));
+            new NullableRef("RealView", "missing"),
+            new NullableRef("FiguresView", "profitPayingLabour"),
+            new NullableRef("ProductFiguresView", "marginPayingLabour"),
+            new NullableRef("ProductFiguresView", "suggestedPrice"));
 
     /** A bare {@code $ref} cannot say the property may be null, so it is wrapped: {@code nullable} next to an allOf. */
     @Bean

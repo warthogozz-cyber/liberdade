@@ -5,10 +5,13 @@ import br.com.liberdadefamilia.ventures.domain.CostLine;
 import br.com.liberdadefamilia.ventures.domain.InvestmentOutcome;
 import br.com.liberdadefamilia.ventures.domain.InvestmentScenario;
 import br.com.liberdadefamilia.ventures.domain.InvestmentSimulator;
+import br.com.liberdadefamilia.ventures.domain.Pricing;
 import br.com.liberdadefamilia.ventures.domain.ProductLine;
 import br.com.liberdadefamilia.ventures.domain.VentureCalculator;
 import br.com.liberdadefamilia.ventures.domain.VentureFigures;
 import br.com.liberdadefamilia.workspace.WorkspaceMember;
+import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.Currency;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -23,16 +26,35 @@ class SimulationService {
      * @throws VentureRejectedException when a value or a list is out of its limits
      */
     FiguresView simulate(WorkspaceMember member, SimulationRequest request) {
+        BigDecimal hourlyRate = request.hourlyRate() == null ? BigDecimal.ZERO : request.hourlyRate();
+        BigDecimal cardFeePercent = request.cardFeePercent() == null ? BigDecimal.ZERO : request.cardFeePercent();
+        BigDecimal targetMarginPercent = request.targetMarginPercent() == null
+                ? VentureValidation.DEFAULT_TARGET_MARGIN_PERCENT
+                : request.targetMarginPercent();
+        List<SupplyInput> supplies = request.supplies() == null ? List.of() : request.supplies();
+
         VentureValidation.itemCount(request.initialItems());
         VentureValidation.itemCount(request.fixedItems());
         VentureValidation.productCount(request.products());
+        VentureValidation.pricing(hourlyRate, cardFeePercent, targetMarginPercent);
+        VentureValidation.supplies(supplies, false);
         request.initialItems().forEach(item -> VentureValidation.itemAmount(item.amount()));
         request.fixedItems().forEach(item -> VentureValidation.itemAmount(item.amount()));
-        request.products().forEach(product -> {
-            VentureValidation.unitCost(product.unitVariableCost());
-            VentureValidation.unitPrice(product.unitPrice());
-            VentureValidation.plannedUnits(product.plannedUnitsMonth());
-        });
+        List<ProductPlan> productPlans = new ArrayList<>(request.products().size());
+        for (SimulationRequest.SimulationProduct product : request.products()) {
+            productPlans.add(VentureValidation.productPlan(
+                    product.costMode(),
+                    product.unitVariableCost(),
+                    product.unitPrice(),
+                    product.plannedUnitsMonth(),
+                    product.recipeYield(),
+                    product.lossPercent(),
+                    product.labourMinutes(),
+                    product.recipeLines(),
+                    supplies.size()));
+        }
+        Pricing pricing = new Pricing(hourlyRate, cardFeePercent, targetMarginPercent);
+        List<ProductLine> resolved = ProductCosting.resolve(supplies, productPlans, pricing);
         VentureFigures figures = VentureCalculator.calculate(
                 request.initialItems().stream()
                         .map(item -> new CostLine(item.amount()))
@@ -40,10 +62,8 @@ class SimulationService {
                 request.fixedItems().stream()
                         .map(item -> new CostLine(item.amount()))
                         .toList(),
-                request.products().stream()
-                        .map(product -> new ProductLine(
-                                product.unitVariableCost(), product.unitPrice(), product.plannedUnitsMonth()))
-                        .toList());
+                resolved,
+                pricing);
         VentureValidation.figuresResult(figures);
         return FiguresView.of(figures, member.baseCurrency());
     }

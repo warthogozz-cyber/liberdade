@@ -76,7 +76,7 @@ class VentureExportIT {
         Map<String, byte[]> files = unzip(exportFamily(ana, ws));
         String json = text(files.get("dados.json"));
 
-        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(11);
+        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(12);
         assertThat(JsonPath.<List<String>>read(json, "$.ventures[*].id"))
                 .containsExactly(doces.toString(), loja.toString());
         assertThat(JsonPath.<String>read(json, "$.ventures[0].name")).isEqualTo("Doces");
@@ -114,7 +114,7 @@ class VentureExportIT {
 
         String json = text(unzip(exportMine(bia)).get("dados.json"));
 
-        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(11);
+        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(12);
         assertThat(JsonPath.<List<String>>read(json, "$.ventures[*].id")).containsExactly(biasVenture.toString());
         assertThat(JsonPath.<String>read(json, "$.ventures[0].familyName")).isNotEmpty();
         assertThat(JsonPath.<String>read(json, "$.ventures[0].items[0].name")).isEqualTo("Contas");
@@ -146,7 +146,7 @@ class VentureExportIT {
 
         Map<String, byte[]> familyFiles = unzip(exportFamily(ana, ws));
         String family = text(familyFiles.get("dados.json"));
-        assertThat(JsonPath.<Integer>read(family, "$.formatVersion")).isEqualTo(11);
+        assertThat(JsonPath.<Integer>read(family, "$.formatVersion")).isEqualTo(12);
         assertThat(JsonPath.<List<String>>read(family, "$.transactions[?(@.id=='" + marked + "')].ventureId"))
                 .containsExactly(doces.toString());
         assertThat(JsonPath.<List<Object>>read(family, "$.transactions[?(@.id=='" + plain + "')].ventureId"))
@@ -181,6 +181,83 @@ class VentureExportIT {
         assertThat(json).doesNotContain(doces.toString());
         assertThat(JsonPath.<List<Object>>read(json, "$.ventures")).isEmpty();
         assertThat(text(files.get("lancamentos.csv"))).doesNotContain("Doces");
+    }
+
+    @Test
+    void exportCarriesSuppliesAndRecipes() {
+        UUID doces = venture("Doces", "FOOD", "ACTIVE", "2026-10-01", null, "food-sweets", anaMember);
+        jdbc.sql("""
+                        update ventures set hourly_rate = 15.00, card_fee_percent = 3.0, target_margin_percent = 50.0
+                        where id = :v""").param("v", doces).update();
+        UUID butter = jdbc.sql("""
+                        insert into venture_supplies
+                            (workspace_id, venture_id, name, kind, unit, package_quantity, package_price, position)
+                        values (:ws, :v, 'Manteiga', 'INGREDIENT', 'G', 500, 29.90, 0) returning id""")
+                .param("ws", ws)
+                .param("v", doces)
+                .query(UUID.class)
+                .single();
+        UUID tin = jdbc.sql("""
+                        insert into venture_supplies
+                            (workspace_id, venture_id, name, kind, unit, package_quantity, package_price, position)
+                        values (:ws, :v, 'Forma', 'PACKAGING', 'UN', 25, 24.00, 1) returning id""")
+                .param("ws", ws)
+                .param("v", doces)
+                .query(UUID.class)
+                .single();
+        UUID chocotone = jdbc.sql("""
+                        insert into venture_products
+                            (workspace_id, venture_id, name, unit_variable_cost, unit_price, planned_units_month,
+                             currency, position, cost_mode, recipe_yield, loss_percent, labour_minutes)
+                        values (:ws, :v, 'Chocotone', 11.4600, 29.90, 10, 'BRL', 0, 'RECIPE', 4, 5.0, 45)
+                        returning id""")
+                .param("ws", ws)
+                .param("v", doces)
+                .query(UUID.class)
+                .single();
+        jdbc.sql("""
+                        insert into venture_recipe_lines
+                            (workspace_id, venture_id, product_id, supply_id, quantity, per, position)
+                        values (:ws, :v, :p, :s, 250, 'BATCH', 0),
+                               (:ws, :v, :p, :t, 1, 'UNIT', 1)""")
+                .param("ws", ws)
+                .param("v", doces)
+                .param("p", chocotone)
+                .param("s", butter)
+                .param("t", tin)
+                .update();
+
+        Map<String, byte[]> files = unzip(exportFamily(ana, ws));
+        String json = text(files.get("dados.json"));
+
+        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(12);
+        assertThat(JsonPath.<String>read(json, "$.ventures[0].hourlyRate.amount"))
+                .isEqualTo("15.00");
+        assertThat(JsonPath.<Number>read(json, "$.ventures[0].cardFeePercent").doubleValue())
+                .isEqualTo(3.0);
+        assertThat(JsonPath.<Number>read(json, "$.ventures[0].targetMarginPercent")
+                        .doubleValue())
+                .isEqualTo(50.0);
+        assertThat(JsonPath.<List<String>>read(json, "$.ventures[0].supplies[*].name"))
+                .containsExactly("Manteiga", "Forma");
+        assertThat(JsonPath.<String>read(json, "$.ventures[0].products[0].costMode"))
+                .isEqualTo("RECIPE");
+        assertThat(JsonPath.<Integer>read(json, "$.ventures[0].products[0].recipeYield"))
+                .isEqualTo(4);
+        assertThat(JsonPath.<Integer>read(json, "$.ventures[0].products[0].labourMinutes"))
+                .isEqualTo(45);
+        assertThat(JsonPath.<List<String>>read(json, "$.ventures[0].products[0].recipeLines[*].supplyId"))
+                .containsExactly(butter.toString(), tin.toString());
+
+        assertThat(firstLine(files.get("projetos_insumos.csv")))
+                .endsWith("projeto;nome;tipo;unidade;pacote;preco;moeda");
+        assertThat(text(files.get("projetos_insumos.csv")))
+                .contains("Doces;Manteiga;Ingrediente;Grama;500,000;29,90;BRL")
+                .contains("Doces;Forma;Embalagem;Unidade;25,000;24,00;BRL");
+        assertThat(firstLine(files.get("projetos_fichas.csv"))).endsWith("projeto;produto;insumo;quantidade;por");
+        assertThat(text(files.get("projetos_fichas.csv")))
+                .contains("Doces;Chocotone;Manteiga;250,000;por ficha")
+                .contains("Doces;Chocotone;Forma;1,000;por unidade");
     }
 
     // --- seed ---

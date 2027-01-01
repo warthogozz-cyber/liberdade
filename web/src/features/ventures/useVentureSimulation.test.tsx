@@ -18,6 +18,10 @@ function draft(units: string, overrides: Partial<VentureDraft> = {}): VentureDra
     name: 'Doces',
     type: 'FOOD',
     startedOn: null,
+    hourlyRate: '0,00',
+    cardFeePercent: '0',
+    targetMarginPercent: '50',
+    supplies: [],
     initialItems: [{ key: 'i1', id: null, name: 'Forma', amount: '600,00', isExample: false }],
     fixedItems: [{ key: 'f1', id: null, name: 'Gás', amount: '60,00', isExample: false }],
     products: [
@@ -29,6 +33,11 @@ function draft(units: string, overrides: Partial<VentureDraft> = {}): VentureDra
         unitVariableCost: '1,80',
         plannedUnits: units,
         isExample: false,
+        costMode: 'MANUAL',
+        recipeYield: '',
+        lossPercent: '5',
+        labourMinutes: '0',
+        recipeLines: [],
       },
     ],
     ...overrides,
@@ -53,6 +62,57 @@ async function advance(ms: number) {
 }
 
 describe('useVentureSimulation', () => {
+  it('buildsSupplyIndexFromTheDraftKeys', () => {
+    const base = draft('10', {
+      supplies: [
+        {
+          key: 's1',
+          id: null,
+          name: 'Manteiga',
+          kind: 'INGREDIENT',
+          unit: 'G',
+          packageQuantity: '500',
+          packagePrice: '29,90',
+        },
+        {
+          key: 's2',
+          id: null,
+          name: 'Forma',
+          kind: 'PACKAGING',
+          unit: 'UN',
+          packageQuantity: '25',
+          packagePrice: '24,00',
+        },
+      ],
+      products: [
+        {
+          key: 'p1',
+          id: null,
+          name: 'Chocotone',
+          unitPrice: '29,90',
+          unitVariableCost: '0,00',
+          plannedUnits: '10',
+          isExample: false,
+          costMode: 'RECIPE',
+          recipeYield: '4',
+          lossPercent: '5',
+          labourMinutes: '45',
+          recipeLines: [{ key: 'l1', id: null, supplyKey: 's2', quantity: '1', per: 'UNIT' }],
+        },
+      ],
+    })
+
+    expect(buildSimulationRequest(base).products[0]?.recipeLines?.[0]?.supplyIndex).toBe(1)
+
+    const withUnreadableFirst = {
+      ...base,
+      supplies: [{ ...base.supplies[0]!, packagePrice: 'abc' }, base.supplies[1]!],
+    }
+    expect(
+      buildSimulationRequest(withUnreadableFirst).products[0]?.recipeLines?.[0]?.supplyIndex,
+    ).toBe(0)
+  })
+
   it('leavesOutZeroAmountsAndZeroPrices', () => {
     const base = draft('300')
     const request = buildSimulationRequest({
@@ -109,7 +169,22 @@ describe('useVentureSimulation', () => {
     expect(bodies[0]).toEqual({
       initialItems: [{ amount: '600.00' }],
       fixedItems: [{ amount: '60.00' }],
-      products: [{ unitPrice: '4.50', unitVariableCost: '1.80', plannedUnitsMonth: 40 }],
+      hourlyRate: '0.00',
+      cardFeePercent: '0.0',
+      targetMarginPercent: '50.0',
+      supplies: [],
+      products: [
+        {
+          costMode: 'MANUAL',
+          unitPrice: '4.50',
+          unitVariableCost: '1.80',
+          plannedUnitsMonth: 40,
+          recipeYield: null,
+          lossPercent: null,
+          labourMinutes: null,
+          recipeLines: null,
+        },
+      ],
     })
   })
 

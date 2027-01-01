@@ -1,5 +1,7 @@
 package br.com.liberdadefamilia.ventures;
 
+import br.com.liberdadefamilia.shared.Money;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -18,6 +20,10 @@ public record ExportedVenture(
         @Nullable LocalDate closedOn,
         String currency,
         @Nullable String templateKey,
+        Money hourlyRate,
+        BigDecimal cardFeePercent,
+        BigDecimal targetMarginPercent,
+        List<ExportedVentureSupply> supplies,
         List<ExportedVentureItem> items,
         List<ExportedVentureProduct> products,
         List<ExportedVentureStep> steps) {}

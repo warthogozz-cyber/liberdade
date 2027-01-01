@@ -93,6 +93,21 @@ export function HowWeCalculate({ venture }: { venture: VentureView }) {
     lines.push(t('ventures.how.roiEdge', { text: roiText(figures) }))
   }
 
+  if (products.some((product) => product.costMode === 'RECIPE')) {
+    lines.push(intl.formatMessage({ id: 'ventures.how.recipeCost' }))
+  }
+  if (parseCents(venture.hourlyRate.amount) > 0n || figures.profitPayingLabour !== null) {
+    lines.push(intl.formatMessage({ id: 'ventures.how.labour' }))
+  }
+  if (parseCents(figures.cardFee.amount) > 0n) {
+    lines.push(
+      t('ventures.how.cardFee', {
+        percent: percentText(venture.cardFeePercent),
+        fee: money(figures.cardFee.amount),
+      }),
+    )
+  }
+
   return (
     <details className="rounded-card bg-surface p-4 text-sm">
       <summary className="min-h-12 cursor-pointer py-3 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">

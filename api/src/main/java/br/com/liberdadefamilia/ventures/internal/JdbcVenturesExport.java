@@ -1,11 +1,14 @@
 package br.com.liberdadefamilia.ventures.internal;
 
 import br.com.liberdadefamilia.shared.Money;
+import br.com.liberdadefamilia.ventures.ExportedRecipeLine;
 import br.com.liberdadefamilia.ventures.ExportedVenture;
 import br.com.liberdadefamilia.ventures.ExportedVentureItem;
 import br.com.liberdadefamilia.ventures.ExportedVentureProduct;
 import br.com.liberdadefamilia.ventures.ExportedVentureStep;
+import br.com.liberdadefamilia.ventures.ExportedVentureSupply;
 import br.com.liberdadefamilia.ventures.VenturesExport;
+import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -20,15 +23,22 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
-/** Reads the projects, with their items, products and steps, for the data export. */
+/** Reads the projects, with their supplies, items, products, recipe lines and steps, for the data export. */
 @Component
 class JdbcVenturesExport implements VenturesExport {
 
     private static final String VENTURES = """
-            select id, name, type, status, started_on, closed_on, currency, template_key
+            select id, name, type, status, started_on, closed_on, currency, template_key,
+                   hourly_rate, card_fee_percent, target_margin_percent
             from ventures
             where workspace_id = :workspaceId
             """;
+
+    private static final String SUPPLIES = """
+            select venture_id, id, name, kind, unit, package_quantity, package_price, position
+            from venture_supplies
+            where workspace_id = :workspaceId
+            order by position, id""";
 
     private static final String ITEMS = """
             select venture_id, id, kind, name, amount, currency, position
@@ -37,8 +47,15 @@ class JdbcVenturesExport implements VenturesExport {
             order by position, id""";
 
     private static final String PRODUCTS = """
-            select venture_id, id, name, unit_variable_cost, unit_price, planned_units_month, currency, position
+            select venture_id, id, name, unit_variable_cost, unit_price, planned_units_month, currency, position,
+                   cost_mode, recipe_yield, loss_percent, labour_minutes
             from venture_products
+            where workspace_id = :workspaceId
+            order by position, id""";
+
+    private static final String RECIPE_LINES = """
+            select product_id, supply_id, quantity, per, position
+            from venture_recipe_lines
             where workspace_id = :workspaceId
             order by position, id""";
 
@@ -95,6 +112,38 @@ class JdbcVenturesExport implements VenturesExport {
         if (heads.isEmpty()) {
             return List.of();
         }
+        Map<UUID, Currency> currencies = new HashMap<>();
+        heads.forEach(h -> currencies.put(h.id(), Currency.getInstance(h.currency())));
+
+        Map<UUID, List<ExportedVentureSupply>> supplies = new HashMap<>();
+        jdbc.sql(SUPPLIES).param("workspaceId", workspaceId).query(rs -> {
+            UUID ventureId = rs.getObject("venture_id", UUID.class);
+            Currency currency = currencies.get(ventureId);
+            if (currency == null) {
+                return;
+            }
+            supplies.computeIfAbsent(ventureId, id -> new ArrayList<>())
+                    .add(new ExportedVentureSupply(
+                            rs.getObject("id", UUID.class),
+                            rs.getString("name"),
+                            rs.getString("kind"),
+                            rs.getString("unit"),
+                            rs.getBigDecimal("package_quantity"),
+                            Money.of(rs.getBigDecimal("package_price"), currency),
+                            rs.getInt("position")));
+        });
+
+        Map<UUID, List<ExportedRecipeLine>> recipeLines = new HashMap<>();
+        jdbc.sql(RECIPE_LINES).param("workspaceId", workspaceId).query(rs -> {
+            recipeLines
+                    .computeIfAbsent(rs.getObject("product_id", UUID.class), id -> new ArrayList<>())
+                    .add(new ExportedRecipeLine(
+                            rs.getObject("supply_id", UUID.class),
+                            rs.getBigDecimal("quantity"),
+                            rs.getString("per"),
+                            rs.getInt("position")));
+        });
+
         Map<UUID, List<ExportedVentureItem>> items = children(
                 workspaceId,
                 ITEMS,
@@ -104,16 +153,21 @@ class JdbcVenturesExport implements VenturesExport {
                         rs.getString("name"),
                         money(rs, "amount"),
                         rs.getInt("position")));
-        Map<UUID, List<ExportedVentureProduct>> products = children(
-                workspaceId,
-                PRODUCTS,
-                (rs, row) -> new ExportedVentureProduct(
-                        rs.getObject("id", UUID.class),
-                        rs.getString("name"),
-                        money(rs, "unit_variable_cost"),
-                        money(rs, "unit_price"),
-                        rs.getInt("planned_units_month"),
-                        rs.getInt("position")));
+        Map<UUID, List<ExportedVentureProduct>> products = children(workspaceId, PRODUCTS, (rs, row) -> {
+            UUID productId = rs.getObject("id", UUID.class);
+            return new ExportedVentureProduct(
+                    productId,
+                    rs.getString("name"),
+                    money(rs, "unit_variable_cost"),
+                    money(rs, "unit_price"),
+                    rs.getInt("planned_units_month"),
+                    rs.getInt("position"),
+                    rs.getString("cost_mode"),
+                    rs.getObject("recipe_yield", Integer.class),
+                    rs.getBigDecimal("loss_percent"),
+                    rs.getInt("labour_minutes"),
+                    recipeLines.getOrDefault(productId, List.of()));
+        });
         Map<UUID, List<ExportedVentureStep>> steps = children(workspaceId, STEPS, (rs, row) -> {
             Timestamp doneAt = rs.getTimestamp("done_at");
             return new ExportedVentureStep(
@@ -132,6 +186,10 @@ class JdbcVenturesExport implements VenturesExport {
                         h.closedOn(),
                         h.currency(),
                         h.templateKey(),
+                        Money.of(h.hourlyRate(), currencies.get(h.id())),
+                        h.cardFeePercent(),
+                        h.targetMarginPercent(),
+                        supplies.getOrDefault(h.id(), List.of()),
                         items.getOrDefault(h.id(), List.of()),
                         products.getOrDefault(h.id(), List.of()),
                         steps.getOrDefault(h.id(), List.of())))
@@ -162,7 +220,10 @@ class JdbcVenturesExport implements VenturesExport {
             @Nullable LocalDate startedOn,
             @Nullable LocalDate closedOn,
             String currency,
-            @Nullable String templateKey) {}
+            @Nullable String templateKey,
+            BigDecimal hourlyRate,
+            BigDecimal cardFeePercent,
+            BigDecimal targetMarginPercent) {}
 
     private static Head head(ResultSet rs, int row) throws SQLException {
         return new Head(
@@ -173,7 +234,10 @@ class JdbcVenturesExport implements VenturesExport {
                 rs.getObject("started_on", LocalDate.class),
                 rs.getObject("closed_on", LocalDate.class),
                 rs.getString("currency"),
-                rs.getString("template_key"));
+                rs.getString("template_key"),
+                rs.getBigDecimal("hourly_rate"),
+                rs.getBigDecimal("card_fee_percent"),
+                rs.getBigDecimal("target_margin_percent"));
     }
 
     private static Money money(ResultSet rs, String column) throws SQLException {

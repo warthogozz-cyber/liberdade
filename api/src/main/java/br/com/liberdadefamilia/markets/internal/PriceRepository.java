@@ -5,7 +5,10 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
 import java.time.LocalDate;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -108,6 +111,29 @@ class PriceRepository {
                 .param("ws", workspaceId)
                 .query(PriceRepository::latest)
                 .list();
+    }
+
+    /** The newest price of each given product in any market of the family (D8). */
+    Map<UUID, LatestPrice> latestOverall(UUID workspaceId, Collection<UUID> productIds) {
+        if (productIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<UUID, LatestPrice> result = new HashMap<>();
+        jdbc.sql("""
+                        select distinct on (r.product_id)
+                               r.product_id, p.name, r.unit, r.unit_price, r.observed_on, r.market_id,
+                               %s as market_ref, %s as market_name
+                        from price_records r
+                        join products p on p.workspace_id = r.workspace_id and p.id = r.product_id
+                        %s
+                        where r.workspace_id = :ws and r.product_id in (:ids)
+                        order by r.product_id, r.observed_on desc, r.created_at desc, r.id desc""".formatted(MARKET_REF, MARKET_NAME, MARKET_JOIN))
+                .param("ws", workspaceId)
+                .param("ids", productIds)
+                .query(PriceRepository::latest)
+                .list()
+                .forEach(each -> result.put(each.productId(), each));
+        return result;
     }
 
     private static LatestPrice latest(ResultSet rs, int row) throws SQLException {

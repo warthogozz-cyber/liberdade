@@ -394,6 +394,21 @@ produtos e passos. A exportação da família traz todos os projetos no JSON e q
 pessoal não tem planilha de projetos. Quem sai da família leva só o que criou; os projetos ficam com a
 família.
 
+**V44: ficha técnica** (`V44__recipe_cost_sheet.sql`, Plano 12.1)
+
+| Tabela | Colunas principais |
+|---|---|
+| `ventures` (novas) | `hourly_rate` (`numeric(19,4)` ≥ 0, padrão 0), `card_fee_percent` (`numeric(4,1)` de 0 a 20, padrão 0), `target_margin_percent` (`numeric(4,1)` de 0 a 90, padrão 50) |
+| `venture_products` (novas) | `cost_mode` (`MANUAL` ou `RECIPE`, padrão `MANUAL`), `recipe_yield` (1 a 10.000, opcional), `loss_percent` (`numeric(4,1)` de 0 a 50, padrão 5), `labour_minutes` (0 a 10.000, padrão 0) |
+| `venture_supplies` | `workspace_id`, `venture_id`, `name` (1 a 40 letras, único no projeto sem diferenciar maiúsculas), `kind` (`INGREDIENT` `PACKAGING` `OTHER`), `unit` (`G` `ML` `UN`), `package_quantity` (`numeric(12,3)` > 0), `package_price` (`numeric(19,4)` > 0), `position` |
+| `venture_recipe_lines` | `workspace_id`, `venture_id`, `product_id`, `supply_id`, `quantity` (`numeric(12,3)` > 0), `per` (`BATCH` ou `UNIT`), `position` |
+
+Regras no banco: o insumo e o produto da linha pertencem à mesma família e ao mesmo projeto (chaves compostas
+`(workspace_id, venture_id, product_id)` e `(workspace_id, venture_id, supply_id)`). Apagar o produto apaga
+suas linhas; um insumo usado por alguma linha não pode ser apagado (`ON DELETE RESTRICT`), e apagar a família
+ou o projeto apaga insumos e linhas em cascata. A exportação passa à versão 12 com insumos, linhas da ficha,
+os novos campos do projeto e do produto, `projetos_insumos.csv` e `projetos_fichas.csv`.
+
 ### Feira (módulo `markets`, Plano 10.1, migração `V40__markets.sql`)
 
 | Tabela | Colunas principais |

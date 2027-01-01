@@ -29,6 +29,17 @@ export type ActualVsPlanned = Schemas['ActualVsPlannedView']
 export type StepView = Schemas['StepView']
 export type CreateStepRequest = Schemas['CreateStepRequest']
 export type UpdateStepRequest = Schemas['UpdateStepRequest']
+export type SupplyInput = Schemas['SupplyInput']
+export type SupplyView = Schemas['SupplyView']
+export type RecipeLineInput = Schemas['RecipeLineInput']
+export type RecipeLineView = Schemas['RecipeLineView']
+export type ProductInput = Schemas['ProductInput']
+export type ProductView = Schemas['ProductView']
+export type ProductFiguresView = Schemas['ProductFiguresView']
+export type CostMode = Schemas['ProductView']['costMode']
+export type SupplyKind = Schemas['SupplyView']['kind']
+export type SupplyUnit = Schemas['SupplyView']['unit']
+export type RecipePer = Schemas['RecipeLineView']['per']
 
 /** Everything the projects read sits under the family key, so one invalidation of `all` reaches only them. */
 export const venturesKeys = {

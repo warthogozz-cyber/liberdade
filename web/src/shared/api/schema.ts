@@ -2037,6 +2037,7 @@ export interface components {
             gtin: string | null;
             /** Format: uuid */
             id: string;
+            lastPrice: components["schemas"]["LastPriceView"] | null;
             name: string;
             unit: string;
         };
@@ -2045,6 +2046,7 @@ export interface components {
         };
         FiguresView: {
             breakEven: components["schemas"]["BreakEvenView"];
+            cardFee: components["schemas"]["Money"];
             fixedMonthly: components["schemas"]["Money"];
             initialInvestment: components["schemas"]["Money"];
             monthlyProfit: components["schemas"]["Money"];
@@ -2055,6 +2057,7 @@ export interface components {
             plannedCost: components["schemas"]["Money"];
             plannedRevenue: components["schemas"]["Money"];
             products: components["schemas"]["ProductFiguresView"][];
+            profitPayingLabour: components["schemas"]["Money"] | null;
             /** @example 710.0 */
             roi12mPercent: string | null;
             /** @enum {string} */
@@ -2193,6 +2196,15 @@ export interface components {
             role: "OWNER" | "ADULT" | "YOUTH" | "VIEWER";
             token: string | null;
         };
+        LastPriceView: {
+            marketName: string | null;
+            /** Format: date */
+            observedOn: string;
+            /** @enum {string} */
+            unit: "UN" | "KG" | "G" | "L" | "ML" | "CX" | "PCT" | "DZ";
+            /** @example 4.99 */
+            unitPrice: string;
+        } | null;
         LeftItem: {
             cnpj: string | null;
             ref: string;
@@ -2473,21 +2485,36 @@ export interface components {
         ProductFiguresView: {
             /** Format: int64 */
             breakEvenUnits: number | null;
+            labourPerUnit: components["schemas"]["Money"];
             margin: components["schemas"]["Money"];
+            marginPayingLabour: components["schemas"]["Money"] | null;
             /** @example 60.0 */
             marginPercent: string;
             priceCoversCost: boolean;
+            /** @example 49.3 */
+            priceMarginPercent: string;
+            suggestedPrice: components["schemas"]["Money"] | null;
+            unitCost: components["schemas"]["Money"];
         };
         ProductInput: {
+            /** @enum {string|null} */
+            costMode: "MANUAL" | "RECIPE" | null;
             /** Format: uuid */
             id: string | null;
+            /** Format: int32 */
+            labourMinutes: number | null;
+            /** @example 5.0 */
+            lossPercent: string | null;
             name: string;
             /** Format: int32 */
             plannedUnitsMonth: number;
+            recipeLines: components["schemas"]["RecipeLineInput"][] | null;
+            /** Format: int32 */
+            recipeYield: number | null;
             /** @example 4.5 */
             unitPrice: string;
             /** @example 1.8 */
-            unitVariableCost: string;
+            unitVariableCost: string | null;
         };
         ProductOverview: {
             gtin: string | null;
@@ -2509,12 +2536,21 @@ export interface components {
             unitPrice: string;
         };
         ProductView: {
+            /** @enum {string} */
+            costMode: "MANUAL" | "RECIPE";
             /** Format: uuid */
             id: string;
             isExample: boolean;
+            /** Format: int32 */
+            labourMinutes: number;
+            /** @example 5.0 */
+            lossPercent: string;
             name: string;
             /** Format: int32 */
             plannedUnitsMonth: number;
+            recipeLines: components["schemas"]["RecipeLineView"][];
+            /** Format: int32 */
+            recipeYield: number | null;
             unitPrice: components["schemas"]["Money"];
             unitVariableCost: components["schemas"]["Money"];
         };
@@ -2555,6 +2591,26 @@ export interface components {
             unit: "UN" | "KG" | "G" | "L" | "ML" | "CX" | "PCT" | "DZ";
             /** @example 4.99 */
             unitPrice: string;
+        };
+        RecipeLineInput: {
+            /** Format: uuid */
+            id: string | null;
+            /** @enum {string} */
+            per: "BATCH" | "UNIT";
+            /** @example 250 */
+            quantity: string;
+            /** Format: int32 */
+            supplyIndex: number;
+        } | null;
+        RecipeLineView: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            per: "BATCH" | "UNIT";
+            /** @example 250.0 */
+            quantity: string;
+            /** Format: uuid */
+            supplyId: string;
         };
         RecurringRuleView: {
             /** Format: uuid */
@@ -2673,17 +2729,33 @@ export interface components {
             amount: string;
         };
         SimulationProduct: {
+            /** @enum {string|null} */
+            costMode: "MANUAL" | "RECIPE" | null;
+            /** Format: int32 */
+            labourMinutes: number | null;
+            /** @example 5.0 */
+            lossPercent: string | null;
             /** Format: int32 */
             plannedUnitsMonth: number;
+            recipeLines: components["schemas"]["RecipeLineInput"][] | null;
+            /** Format: int32 */
+            recipeYield: number | null;
             /** @example 4.5 */
             unitPrice: string;
             /** @example 1.8 */
-            unitVariableCost: string;
+            unitVariableCost: string | null;
         };
         SimulationRequest: {
+            /** @example 3.0 */
+            cardFeePercent: string | null;
             fixedItems: components["schemas"]["SimulationCost"][];
+            /** @example 15.0 */
+            hourlyRate: string | null;
             initialItems: components["schemas"]["SimulationCost"][];
             products: components["schemas"]["SimulationProduct"][];
+            supplies: components["schemas"]["SupplyInput"][] | null;
+            /** @example 50.0 */
+            targetMarginPercent: string | null;
         };
         SkipTransactionRequest: {
             /** Format: int64 */
@@ -2735,6 +2807,31 @@ export interface components {
         };
         SuggestionsView: {
             pairs: components["schemas"]["SuggestedPair"][];
+        };
+        SupplyInput: {
+            /** Format: uuid */
+            id: string | null;
+            /** @enum {string} */
+            kind: "INGREDIENT" | "PACKAGING" | "OTHER";
+            name: string;
+            /** @example 29.9 */
+            packagePrice: string;
+            /** @example 500 */
+            packageQuantity: string;
+            /** @enum {string} */
+            unit: "G" | "ML" | "UN";
+        } | null;
+        SupplyView: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "INGREDIENT" | "PACKAGING" | "OTHER";
+            name: string;
+            packagePrice: components["schemas"]["Money"];
+            /** @example 500.0 */
+            packageQuantity: string;
+            /** @enum {string} */
+            unit: "G" | "ML" | "UN";
         };
         TagView: {
             /** Format: date-time */
@@ -2933,12 +3030,19 @@ export interface components {
             version: number;
         };
         UpdateVentureRequest: {
+            /** @example 3.0 */
+            cardFeePercent?: string | null;
             fixedItems: components["schemas"]["CostItemInput"][];
+            /** @example 15.0 */
+            hourlyRate?: string | null;
             initialItems: components["schemas"]["CostItemInput"][];
             name: string;
             products: components["schemas"]["ProductInput"][];
             /** Format: date */
             startedOn?: string | null;
+            supplies?: components["schemas"]["SupplyInput"][] | null;
+            /** @example 50.0 */
+            targetMarginPercent?: string | null;
             /** @enum {string} */
             type: "FOOD" | "DIGITAL_PRODUCT" | "CONTENT" | "RESALE" | "SERVICE" | "OTHER";
             /** Format: int64 */
@@ -2973,11 +3077,14 @@ export interface components {
             version: number;
         };
         VentureView: {
+            /** @example 0.0 */
+            cardFeePercent: string;
             /** Format: date */
             closedOn: string | null;
             currency: string;
             figures: components["schemas"]["FiguresView"];
             fixedItems: components["schemas"]["CostItemView"][];
+            hourlyRate: components["schemas"]["Money"];
             /** Format: uuid */
             id: string;
             initialItems: components["schemas"]["CostItemView"][];
@@ -2988,6 +3095,9 @@ export interface components {
             /** @enum {string} */
             status: "PLANNING" | "ACTIVE" | "PAUSED" | "CLOSED";
             steps: components["schemas"]["StepView"][];
+            supplies: components["schemas"]["SupplyView"][];
+            /** @example 50.0 */
+            targetMarginPercent: string;
             templateKey: string | null;
             /** @enum {string} */
             type: "FOOD" | "DIGITAL_PRODUCT" | "CONTENT" | "RESALE" | "SERVICE" | "OTHER";

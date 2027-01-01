@@ -175,6 +175,66 @@ class MarketPricesIT {
     }
 
     @Test
+    void productsCarryTheLatestPrice() {
+        UUID otherMarket = MarketsTestData.family(jdbc, ws, "Outro Mercado", null, null);
+        UUID butter = product(ws, "Manteiga Exemplo");
+        price(ws, market, butter, receipt, "2026-11-10", "52.00");
+        price(ws, otherMarket, butter, receipt(ws, otherMarket, "h2"), "2026-11-20", "59.80");
+
+        MvcTestResult result = products("?q=manteiga");
+
+        assertThat(result).hasStatus(200);
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.products[0].lastPrice.unitPrice")
+                .isEqualTo("59.8000");
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.products[0].lastPrice.unit")
+                .isEqualTo("UN");
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.products[0].lastPrice.observedOn")
+                .isEqualTo("2026-11-20");
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.products[0].lastPrice.marketName")
+                .isEqualTo("Outro Mercado");
+    }
+
+    @Test
+    void productWithoutPriceHasNoLastPrice() {
+        product(ws, "Canela Exemplo");
+
+        MvcTestResult result = products("?q=canela");
+
+        assertThat(result).hasStatus(200);
+        assertThat(result).bodyJson().extractingPath("$.products[0].lastPrice").isNull();
+    }
+
+    @Test
+    void latestPriceStaysInTheFamily() {
+        UUID other = workspaces.createFor(users.create("Bia Teste", "bia@example.com"));
+        UUID otherMarket = MarketsTestData.family(jdbc, other, "Mercado Alheio", null, null);
+        UUID myButter = product(ws, "Manteiga Exemplo");
+        UUID theirButter = product(other, "Manteiga Exemplo");
+        price(ws, market, myButter, receipt, "2026-11-10", "45.00");
+        price(other, otherMarket, theirButter, receipt(other, otherMarket, "h3"), "2026-11-25", "99.00");
+
+        MvcTestResult result = products("?q=manteiga");
+
+        assertThat(result).hasStatus(200);
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.products[0].lastPrice.unitPrice")
+                .isEqualTo("45.0000");
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.products[0].lastPrice.marketName")
+                .isEqualTo("Feira Exemplo");
+    }
+
+    @Test
     void noPricesFromOtherFamily() {
         UUID other = workspaces.createFor(users.create("Bia Teste", "bia@example.com"));
         UUID mine = MarketsTestData.familyRowForOsm(jdbc, ws, 1);

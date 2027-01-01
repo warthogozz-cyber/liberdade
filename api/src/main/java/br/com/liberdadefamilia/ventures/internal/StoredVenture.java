@@ -1,5 +1,6 @@
 package br.com.liberdadefamilia.ventures.internal;
 
+import br.com.liberdadefamilia.ventures.domain.RecipePer;
 import br.com.liberdadefamilia.ventures.domain.VentureStatus;
 import br.com.liberdadefamilia.ventures.domain.VentureType;
 import java.math.BigDecimal;
@@ -19,18 +20,33 @@ record StoredVenture(
         @Nullable LocalDate startedOn,
         @Nullable LocalDate closedOn,
         String currency,
+        BigDecimal hourlyRate,
+        BigDecimal cardFeePercent,
+        BigDecimal targetMarginPercent,
         long version,
+        List<Supply> supplies,
         List<Item> initialItems,
         List<Item> fixedItems,
         List<Product> products,
         List<Step> steps) {
 
     StoredVenture {
+        supplies = List.copyOf(supplies);
         initialItems = List.copyOf(initialItems);
         fixedItems = List.copyOf(fixedItems);
         products = List.copyOf(products);
         steps = List.copyOf(steps);
     }
+
+    record Supply(
+            UUID id,
+            String name,
+            SupplyKind kind,
+            SupplyUnit unit,
+            BigDecimal packageQuantity,
+            BigDecimal packagePrice) {}
+
+    record RecipeLine(UUID id, UUID supplyId, BigDecimal quantity, RecipePer per) {}
 
     record Item(UUID id, String name, BigDecimal amount, boolean isExample) {}
 
@@ -40,7 +56,17 @@ record StoredVenture(
             BigDecimal unitVariableCost,
             BigDecimal unitPrice,
             int plannedUnitsMonth,
-            boolean isExample) {}
+            boolean isExample,
+            CostMode costMode,
+            @Nullable Integer recipeYield,
+            BigDecimal lossPercent,
+            int labourMinutes,
+            List<RecipeLine> recipeLines) {
+
+        Product {
+            recipeLines = List.copyOf(recipeLines);
+        }
+    }
 
     record Step(
             UUID id, String title, int position, @Nullable Instant doneAt) {}

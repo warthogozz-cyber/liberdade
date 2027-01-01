@@ -122,6 +122,151 @@ class VenturesSchemaIT {
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
+    @Test
+    void existingProjectGetsTheDefaults() {
+        UUID venture = venture(workspaceId, "PLANNING", null, null);
+        UUID product = product(workspaceId, venture, "Bolo");
+
+        var project = jdbc.sql("""
+                        select hourly_rate, card_fee_percent, target_margin_percent
+                        from ventures where id = :v""")
+                .param("v", venture)
+                .query((rs, row) -> List.of(
+                        rs.getBigDecimal("hourly_rate"),
+                        rs.getBigDecimal("card_fee_percent"),
+                        rs.getBigDecimal("target_margin_percent")))
+                .single();
+        assertThat(project.get(0)).isEqualByComparingTo("0");
+        assertThat(project.get(1)).isEqualByComparingTo("0");
+        assertThat(project.get(2)).isEqualByComparingTo("50");
+
+        var prod = jdbc.sql("""
+                        select cost_mode, recipe_yield, loss_percent, labour_minutes
+                        from venture_products where id = :p""")
+                .param("p", product)
+                .query((rs, row) -> List.of(
+                        rs.getString("cost_mode"),
+                        rs.getObject("recipe_yield") == null ? "null" : rs.getString("recipe_yield"),
+                        rs.getBigDecimal("loss_percent"),
+                        rs.getInt("labour_minutes")))
+                .single();
+        assertThat(prod.get(0)).isEqualTo("MANUAL");
+        assertThat(prod.get(1)).isEqualTo("null");
+        assertThat((java.math.BigDecimal) prod.get(2)).isEqualByComparingTo("5");
+        assertThat(prod.get(3)).isEqualTo(0);
+    }
+
+    @Test
+    void supplyNameIsUniqueIgnoringCase() {
+        UUID ventureA = venture(workspaceId, "PLANNING", null, null);
+        UUID ventureB = venture(workspaceId, "PLANNING", null, null);
+        supply(workspaceId, ventureA, "Manteiga");
+
+        assertThatThrownBy(() -> supply(workspaceId, ventureA, "manteiga"))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatCode(() -> supply(workspaceId, ventureB, "manteiga")).doesNotThrowAnyException();
+    }
+
+    @Test
+    void lineWithSupplyOfAnotherProjectIsRefused() {
+        UUID ventureA = venture(workspaceId, "PLANNING", null, null);
+        UUID ventureB = venture(workspaceId, "PLANNING", null, null);
+        UUID productA = product(workspaceId, ventureA, "Chocotone");
+        UUID supplyB = supply(workspaceId, ventureB, "Manteiga");
+
+        assertThatThrownBy(() -> recipeLine(workspaceId, ventureA, productA, supplyB))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void supplyInUseCannotBeDeleted() {
+        UUID venture = venture(workspaceId, "PLANNING", null, null);
+        UUID product = product(workspaceId, venture, "Chocotone");
+        UUID supply = supply(workspaceId, venture, "Manteiga");
+        recipeLine(workspaceId, venture, product, supply);
+
+        assertThatThrownBy(() -> jdbc.sql("delete from venture_supplies where id = :s")
+                        .param("s", supply)
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void deletingTheProductDeletesItsLines() {
+        UUID venture = venture(workspaceId, "PLANNING", null, null);
+        UUID product = product(workspaceId, venture, "Chocotone");
+        UUID supply = supply(workspaceId, venture, "Manteiga");
+        recipeLine(workspaceId, venture, product, supply);
+
+        jdbc.sql("delete from venture_products where id = :p")
+                .param("p", product)
+                .update();
+
+        long count = jdbc.sql("select count(*) from venture_recipe_lines where product_id = :p")
+                .param("p", product)
+                .query(Long.class)
+                .single();
+        assertThat(count).isZero();
+    }
+
+    @Test
+    void deletingTheFamilyCascadesToSuppliesAndLines() {
+        UUID venture = venture(workspaceId, "PLANNING", null, null);
+        UUID product = product(workspaceId, venture, "Chocotone");
+        UUID supply = supply(workspaceId, venture, "Manteiga");
+        recipeLine(workspaceId, venture, product, supply);
+
+        jdbc.sql("delete from workspaces where id = :ws")
+                .param("ws", workspaceId)
+                .update();
+
+        for (String table : List.of(
+                "ventures",
+                "venture_cost_items",
+                "venture_products",
+                "venture_steps",
+                "venture_supplies",
+                "venture_recipe_lines")) {
+            assertThat(jdbc.sql("select count(*) from " + table + " where workspace_id = :ws")
+                            .param("ws", workspaceId)
+                            .query(Long.class)
+                            .single())
+                    .as(table)
+                    .isZero();
+        }
+    }
+
+    @Test
+    void checksHoldTheLimits() {
+        UUID venture = venture(workspaceId, "PLANNING", null, null);
+        UUID product = product(workspaceId, venture, "Chocotone");
+
+        assertThatThrownBy(() -> jdbc.sql("update ventures set card_fee_percent = 20.1 where id = :v")
+                        .param("v", venture)
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.sql("update ventures set target_margin_percent = 90.1 where id = :v")
+                        .param("v", venture)
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.sql("update venture_products set loss_percent = 50.1 where id = :p")
+                        .param("p", product)
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.sql("update venture_products set recipe_yield = 0 where id = :p")
+                        .param("p", product)
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.sql("""
+                        insert into venture_supplies
+                            (workspace_id, venture_id, name, kind, unit, package_quantity, package_price, position)
+                        values (:ws, :v, 'Farinha', 'INGREDIENT', 'G', 0, 6.00, 0)""")
+                        .param("ws", workspaceId)
+                        .param("v", venture)
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
     private UUID venture(UUID ws, String status, String startedOn, String closedOn) {
         return jdbc.sql("""
                         insert into ventures (workspace_id, name, type, status, started_on, closed_on, currency)
@@ -133,5 +278,43 @@ class VenturesSchemaIT {
                 .param("closed", closedOn)
                 .query(UUID.class)
                 .single();
+    }
+
+    private UUID product(UUID ws, UUID venture, String name) {
+        return jdbc.sql("""
+                        insert into venture_products
+                            (workspace_id, venture_id, name, unit_variable_cost, unit_price, planned_units_month, currency, position)
+                        values (:ws, :v, :name, 5, 20, 30, 'BRL', 0)
+                        returning id""")
+                .param("ws", ws)
+                .param("v", venture)
+                .param("name", name)
+                .query(UUID.class)
+                .single();
+    }
+
+    private UUID supply(UUID ws, UUID venture, String name) {
+        return jdbc.sql("""
+                        insert into venture_supplies
+                            (workspace_id, venture_id, name, kind, unit, package_quantity, package_price, position)
+                        values (:ws, :v, :name, 'INGREDIENT', 'G', 500, 29.90, 0)
+                        returning id""")
+                .param("ws", ws)
+                .param("v", venture)
+                .param("name", name)
+                .query(UUID.class)
+                .single();
+    }
+
+    private void recipeLine(UUID ws, UUID venture, UUID product, UUID supply) {
+        jdbc.sql("""
+                        insert into venture_recipe_lines
+                            (workspace_id, venture_id, product_id, supply_id, quantity, per, position)
+                        values (:ws, :v, :p, :s, 250, 'BATCH', 0)""")
+                .param("ws", ws)
+                .param("v", venture)
+                .param("p", product)
+                .param("s", supply)
+                .update();
     }
 }

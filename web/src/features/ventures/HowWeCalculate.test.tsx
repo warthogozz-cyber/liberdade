@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { prdExampleVenture } from '@/mocks/data'
+import { prdExampleVenture, recipeVenture } from '@/mocks/data'
 import { renderWithProviders } from '@/shared/testing'
 import { HowWeCalculate } from './HowWeCalculate'
 
@@ -75,5 +75,17 @@ describe('HowWeCalculate', () => {
     expect(screen.getByText('Margem de Brigadeiro: R$ 4,50 − R$ 1,80 = R$ 2,70')).toBeVisible()
     expect(screen.getByText('Margem de Trufa: R$ 4,50 − R$ 1,80 = R$ 2,70')).toBeVisible()
     expect(screen.getByText('Ponto de equilíbrio: R$ 270,00 ÷ 60,0% = R$ 450,00')).toBeVisible()
+  })
+
+  it('howWeCalculateExplainsTheRecipe', () => {
+    renderWithProviders(<HowWeCalculate venture={recipeVenture()} />)
+    open()
+
+    expect(
+      screen.getByText(/ficha técnica:.*perda vale só nos insumos por ficha.*rendimento/i),
+    ).toBeVisible()
+    expect(screen.getByText(/mão de obra/i)).toBeVisible()
+    expect(screen.getByText(/taxa do cartão.*custo à parte/i)).toBeVisible()
+    expect(screen.getByText(/despesa da maquininha marcada neste projeto/i)).toBeVisible()
   })
 })

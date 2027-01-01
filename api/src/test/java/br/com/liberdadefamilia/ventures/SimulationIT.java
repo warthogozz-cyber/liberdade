@@ -202,6 +202,87 @@ class SimulationIT {
                 simulate("{\"initialItems\":[],\"fixedItems\":[],\"products\":[" + product + "," + product + "]}"));
     }
 
+    @Test
+    void simulatesARecipeProduct() {
+        long before = rows();
+
+        var result = simulate("""
+                {"initialItems":[],"fixedItems":[],
+                 "hourlyRate":"15.00","cardFeePercent":"3.0","targetMarginPercent":"50.0",
+                 "supplies":[
+                   {"name":"Manteiga","kind":"INGREDIENT","unit":"G","packageQuantity":"500","packagePrice":"29.90"},
+                   {"name":"Farinha","kind":"INGREDIENT","unit":"G","packageQuantity":"1000","packagePrice":"6.00"},
+                   {"name":"Chocolate","kind":"INGREDIENT","unit":"G","packageQuantity":"1000","packagePrice":"44.10"},
+                   {"name":"Forma","kind":"PACKAGING","unit":"UN","packageQuantity":"25","packagePrice":"24.00"}
+                 ],
+                 "products":[{
+                   "costMode":"RECIPE","unitPrice":"29.90","plannedUnitsMonth":10,
+                   "recipeYield":4,"lossPercent":"5.0","labourMinutes":45,
+                   "recipeLines":[
+                     {"supplyIndex":0,"quantity":"250","per":"BATCH"},
+                     {"supplyIndex":1,"quantity":"500","per":"BATCH"},
+                     {"supplyIndex":2,"quantity":"500","per":"BATCH"},
+                     {"supplyIndex":3,"quantity":"1","per":"UNIT"}
+                   ]}]}""");
+
+        assertThat(result).hasStatus(200);
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.products[0].unitCost.amount")
+                .isEqualTo("11.46");
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.products[0].labourPerUnit.amount")
+                .isEqualTo("2.81");
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.products[0].suggestedPrice.amount")
+                .isEqualTo("30.50");
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.products[0].priceMarginPercent")
+                .isEqualTo("49.3");
+        assertThat(rows()).isEqualTo(before);
+    }
+
+    @Test
+    void simulationValidatesLikeTheSave() {
+        assertInvalid(simulate("""
+                {"initialItems":[],"fixedItems":[],"supplies":[],
+                 "products":[{"costMode":"RECIPE","unitPrice":"20.00","plannedUnitsMonth":10,
+                              "recipeYield":4,"lossPercent":"5.0","labourMinutes":0,"recipeLines":[]}]}"""));
+        assertInvalid(simulate("""
+                {"initialItems":[],"fixedItems":[],"supplies":[],
+                 "products":[{"costMode":"RECIPE","unitPrice":"20.00","plannedUnitsMonth":10,
+                              "recipeYield":4,"recipeLines":[{"supplyIndex":0,"quantity":"1","per":"UNIT"}]}]}"""));
+        assertInvalid(simulate("""
+                {"initialItems":[],"fixedItems":[],"cardFeePercent":"20.1","products":[]}"""));
+    }
+
+    @Test
+    void oldRequestStillWorks() {
+        var result = simulate("""
+                {"initialItems":[{"amount":"800.00"}],"fixedItems":[{"amount":"270.00"}],
+                 "products":[{"unitVariableCost":"1.80","unitPrice":"4.50","plannedUnitsMonth":300}]}""");
+
+        assertThat(result).hasStatus(200);
+        assertThat(result).bodyJson().extractingPath("$.cardFee.amount").isEqualTo("0.00");
+        assertThat(result).bodyJson().extractingPath("$.profitPayingLabour").isNull();
+        assertThat(result).bodyJson().extractingPath("$.monthlyProfit.amount").isEqualTo("540.00");
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.products[0].unitCost.amount")
+                .isEqualTo("1.80");
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.products[0].labourPerUnit.amount")
+                .isEqualTo("0.00");
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.products[0].marginPayingLabour")
+                .isNull();
+    }
+
     private static String body(String initial, String monthly, int years, String name, String percent) {
         return ("{\"initialAmount\":\"%s\",\"monthlyContribution\":\"%s\",\"years\":%d,"
                         + "\"scenarios\":[{\"name\":\"%s\",\"annualPercent\":\"%s\"}]}")
@@ -210,7 +291,14 @@ class SimulationIT {
 
     private long rows() {
         long total = 0;
-        for (String table : new String[] {"ventures", "venture_cost_items", "venture_products", "venture_steps"}) {
+        for (String table : new String[] {
+            "ventures",
+            "venture_cost_items",
+            "venture_products",
+            "venture_steps",
+            "venture_supplies",
+            "venture_recipe_lines"
+        }) {
             total += jdbc.sql("select count(*) from " + table).query(Long.class).single();
         }
         return total;
