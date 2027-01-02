@@ -30,4 +30,9 @@ describe('activityPhrase', () => {
   it('keepsTheGenericLineForAnUnknownAction', () => {
     expect(phrase('something.new')).toBe('Alteração na conta')
   })
+
+  it('builderBoardDeleted', () => {
+    expect(phrase('builder.board_deleted', true)).toBe('Você excluiu um quadro do Construtor')
+    expect(phrase('builder.board_deleted', false)).toBe('Ana Teste excluiu um quadro do Construtor')
+  })
 })

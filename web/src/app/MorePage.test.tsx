@@ -248,3 +248,39 @@ describe('MorePage learn entry', () => {
     expect(screen.queryByRole('link', { name: 'Aprender' })).not.toBeInTheDocument()
   })
 })
+
+describe('MorePage builder entry', () => {
+  it.each(['OWNER', 'ADULT', 'VIEWER'] as const)(
+    'showsBuilderWhenOnFor%s',
+    async (role) => {
+      const workspace = seedMockFamily()
+      workspace.role = role
+      mockState.modules[workspace.id] = { builder: true }
+      renderWithProviders(<MorePage />, { path: '/mais' })
+
+      expect(await screen.findByRole('link', { name: 'Construtor' })).toHaveAttribute(
+        'href',
+        '/mais/construtor',
+      )
+    },
+  )
+
+  it('hidesBuilderFromYouthEvenWhenOn', async () => {
+    const workspace = seedMockFamily()
+    workspace.role = 'YOUTH'
+    mockState.modules[workspace.id] = { builder: true }
+    renderWithProviders(<MorePage />, { path: '/mais' })
+
+    expect(await screen.findByText(workspace.name)).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Construtor' })).not.toBeInTheDocument()
+  })
+
+  it('showsNoBuilderEntryWhenOff', async () => {
+    const workspace = seedMockFamily()
+    mockState.modules[workspace.id] = { builder: false }
+    renderWithProviders(<MorePage />, { path: '/mais' })
+
+    expect(await screen.findByText(workspace.name)).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Construtor' })).not.toBeInTheDocument()
+  })
+})

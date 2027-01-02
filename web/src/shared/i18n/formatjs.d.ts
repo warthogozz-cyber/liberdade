@@ -4,6 +4,8 @@ import type { accountsMessages } from '@/features/accounts/messages.pt-BR'
 // eslint-disable-next-line no-restricted-imports
 import type { billingMessages } from '@/features/billing/messages.pt-BR'
 // eslint-disable-next-line no-restricted-imports
+import type { builderMessages } from '@/features/builder/messages.pt-BR'
+// eslint-disable-next-line no-restricted-imports
 import type { categoriesMessages } from '@/features/categories/messages.pt-BR'
 // eslint-disable-next-line no-restricted-imports
 import type { gamificationMessages } from '@/features/gamification/messages.pt-BR'
@@ -59,6 +61,7 @@ declare global {
         | keyof typeof messages
         | keyof typeof accountsMessages
         | keyof typeof billingMessages
+        | keyof typeof builderMessages
         | keyof typeof categoriesMessages
         | keyof typeof dashboardMessages
         | keyof typeof gamificationMessages

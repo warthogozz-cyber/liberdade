@@ -1,5 +1,6 @@
 import { FormattedMessage, useIntl } from 'react-intl'
 import { Link } from 'react-router'
+import { builderMessages } from '@/features/builder/messages.pt-BR'
 import { gamificationMessages } from '@/features/gamification/messages.pt-BR'
 import { indicatorsMessages } from '@/features/indicators/messages.pt-BR'
 import { learnMessages } from '@/features/learn/messages.pt-BR'
@@ -18,6 +19,7 @@ import { useDocumentTitle } from '@/shared/ui'
 registerMessages(indicatorsMessages)
 registerMessages(gamificationMessages)
 registerMessages(learnMessages)
+registerMessages(builderMessages)
 registerMessages(venturesMessages)
 registerMessages(marketsMessages)
 
@@ -33,6 +35,7 @@ export function MorePage() {
   const venturesOn = useModuleEnabled('ventures')
   const marketsOn = useModuleEnabled('markets')
   const learnOn = useModuleEnabled('learn')
+  const builderOn = useModuleEnabled('builder')
   return (
     <main className="mx-auto flex max-w-lg flex-col gap-6 p-6">
       <h1 className="text-2xl font-semibold">
@@ -114,6 +117,14 @@ export function MorePage() {
           className="flex min-h-12 items-center rounded-field border border-primary px-4 font-medium text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <FormattedMessage id="learn.nav" />
+        </Link>
+      )}
+      {builderOn && !youth && (
+        <Link
+          to="/mais/construtor"
+          className="flex min-h-12 items-center rounded-field border border-primary px-4 font-medium text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          <FormattedMessage id="builder.nav" />
         </Link>
       )}
       <Link

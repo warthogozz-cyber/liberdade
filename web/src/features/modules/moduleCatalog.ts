@@ -9,6 +9,7 @@ export const OPTIONAL_MODULES: readonly ModuleKey[] = [
   'ventures',
   'markets',
   'learn',
+  'builder',
 ]
 
 /**
