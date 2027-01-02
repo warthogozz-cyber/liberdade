@@ -70,5 +70,36 @@ class FormulaLexerTest {
                 .isInstanceOf(LexException.class)
                 .extracting(e -> ((LexException) e).error().code())
                 .isEqualTo(ErrorCode.SYNTAX_ERROR);
+        assertThatThrownBy(() -> FormulaLexer.tokenize(null)).isInstanceOf(LexException.class);
+        assertThatThrownBy(() -> FormulaLexer.tokenize("12.")).isInstanceOf(LexException.class);
+        assertThatThrownBy(() -> FormulaLexer.tokenize("12abc")).isInstanceOf(LexException.class);
+        assertThatThrownBy(() -> FormulaLexer.tokenize("\"abc\\")).isInstanceOf(LexException.class);
+        assertThatThrownBy(() -> FormulaLexer.tokenize("\"\\n\"")).isInstanceOf(LexException.class);
+        assertThatThrownBy(() -> FormulaLexer.tokenize("\"" + "a".repeat(121) + "\""))
+                .isInstanceOf(LexException.class)
+                .extracting(e -> ((LexException) e).error().code())
+                .isEqualTo(ErrorCode.LIMIT_EXCEEDED);
+        assertThatThrownBy(() -> FormulaLexer.tokenize("a.")).isInstanceOf(LexException.class);
+        assertThatThrownBy(() -> FormulaLexer.tokenize("!1")).isInstanceOf(LexException.class);
+        assertThatThrownBy(() -> FormulaLexer.tokenize("@")).isInstanceOf(LexException.class);
+    }
+
+    @Test
+    void tokenizesAllComparisonAndArithmeticOperators() throws Exception {
+        List<Token> tokens = FormulaLexer.tokenize("1 + 2 - 3 * 4 / 5 ^ 6 < 7 <= 8 > 9 >= 10 = 11 != 12");
+        assertThat(tokens)
+                .extracting(Token::kind)
+                .contains(
+                        TokenKind.PLUS,
+                        TokenKind.MINUS,
+                        TokenKind.STAR,
+                        TokenKind.SLASH,
+                        TokenKind.CARET,
+                        TokenKind.LT,
+                        TokenKind.LTE,
+                        TokenKind.GT,
+                        TokenKind.GTE,
+                        TokenKind.EQ,
+                        TokenKind.NEQ);
     }
 }

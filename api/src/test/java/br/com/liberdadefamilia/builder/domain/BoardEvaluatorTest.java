@@ -183,4 +183,72 @@ class BoardEvaluatorTest {
         assertThat(res.hasErrors()).isTrue();
         assertThat(res.summaries().get("s").error().code()).isEqualTo(ErrorCode.LIMIT_EXCEEDED);
     }
+
+    @Test
+    void coversTypeErrorsArityChecksColumnCyclesAndLogicalEdgeCases() {
+        BoardDefinition def = new BoardDefinition(
+                1,
+                List.of(
+                        new VariableDef("txt", "Txt", ValueType.TEXT, VariableMode.MANUAL, "ola", null, null),
+                        new VariableDef("bad_num", "Bad", ValueType.NUMBER, VariableMode.MANUAL, "xyz", null, null)),
+                List.of(new TableDef(
+                        "t",
+                        "T",
+                        List.of(
+                                new ColumnDef("a", "A", ValueType.FORMULA, "b + 1", ValueType.NUMBER),
+                                new ColumnDef("b", "B", ValueType.FORMULA, "a + 1", ValueType.NUMBER),
+                                new ColumnDef("c", "C", ValueType.NUMBER, null, null)),
+                        List.of(new RowDef("r1", Map.of("c", "1"))))),
+                List.of(
+                        new SummaryDef("u_plus", "U+", "+txt", ValueType.NUMBER),
+                        new SummaryDef("u_minus", "U-", "-txt", ValueType.NUMBER),
+                        new SummaryDef("u_not", "UN", "NAO 1", ValueType.TEXT),
+                        new SummaryDef("bad_and", "And", "1 E VERDADEIRO", ValueType.TEXT),
+                        new SummaryDef("bad_or", "Or", "1 OU FALSO", ValueType.TEXT),
+                        new SummaryDef("bad_eq", "Eq", "1 = \"1\"", ValueType.TEXT),
+                        new SummaryDef("bool_eq", "BEq", "VERDADEIRO = FALSO", ValueType.TEXT),
+                        new SummaryDef("bad_ord", "Ord", "\"a\" < \"b\"", ValueType.TEXT),
+                        new SummaryDef("bad_if", "If", "SE(1; 2; 3)", ValueType.NUMBER),
+                        new SummaryDef("bad_if_arity", "IfA", "SE(VERDADEIRO; 1)", ValueType.NUMBER),
+                        new SummaryDef("bad_round", "Rnd", "ARRED(\"a\"; 2)", ValueType.NUMBER),
+                        new SummaryDef("bad_round_arity", "RndA", "ARRED(1)", ValueType.NUMBER),
+                        new SummaryDef("bad_abs", "Abs", "ABS(\"a\")", ValueType.NUMBER),
+                        new SummaryDef("bad_abs_arity", "AbsA", "ABS(1; 2)", ValueType.NUMBER),
+                        new SummaryDef("bad_seerro", "SeE", "SEERRO(1)", ValueType.NUMBER),
+                        new SummaryDef("bad_e_arity", "EA", "E(VERDADEIRO)", ValueType.TEXT),
+                        new SummaryDef("bad_ou_arity", "OA", "OU(FALSO)", ValueType.TEXT),
+                        new SummaryDef("bad_nao_arity", "NA", "NAO(VERDADEIRO; FALSO)", ValueType.TEXT),
+                        new SummaryDef("unknown_fn", "Unk", "FOO(1)", ValueType.NUMBER),
+                        new SummaryDef("bare_col", "Col", "t.c + 1", ValueType.NUMBER),
+                        new SummaryDef("missing_col", "MCol", "SOMA(nao_existe.x)", ValueType.NUMBER),
+                        new SummaryDef("agg_text", "ATxt", "SOMA(\"abc\")", ValueType.NUMBER)),
+                null);
+
+        EvaluationResult res = BoardEvaluator.evaluate(def);
+        assertThat(res.hasErrors()).isTrue();
+        assertThat(res.variables().get("bad_num").error().code()).isEqualTo(ErrorCode.TYPE_ERROR);
+        assertThat(res.tables().get("t").rows().get("r1").get("a").error().code()).isEqualTo(ErrorCode.CYCLE);
+        assertThat(res.summaries().get("u_plus").error().code()).isEqualTo(ErrorCode.TYPE_ERROR);
+        assertThat(res.summaries().get("u_minus").error().code()).isEqualTo(ErrorCode.TYPE_ERROR);
+        assertThat(res.summaries().get("u_not").error().code()).isEqualTo(ErrorCode.TYPE_ERROR);
+        assertThat(res.summaries().get("bad_and").error().code()).isEqualTo(ErrorCode.TYPE_ERROR);
+        assertThat(res.summaries().get("bad_or").error().code()).isEqualTo(ErrorCode.TYPE_ERROR);
+        assertThat(res.summaries().get("bad_eq").error().code()).isEqualTo(ErrorCode.TYPE_ERROR);
+        assertThat(res.summaries().get("bool_eq").formatted()).isEqualTo("false");
+        assertThat(res.summaries().get("bad_ord").error().code()).isEqualTo(ErrorCode.TYPE_ERROR);
+        assertThat(res.summaries().get("bad_if").error().code()).isEqualTo(ErrorCode.TYPE_ERROR);
+        assertThat(res.summaries().get("bad_if_arity").error().code()).isEqualTo(ErrorCode.SYNTAX_ERROR);
+        assertThat(res.summaries().get("bad_round").error().code()).isEqualTo(ErrorCode.TYPE_ERROR);
+        assertThat(res.summaries().get("bad_round_arity").error().code()).isEqualTo(ErrorCode.SYNTAX_ERROR);
+        assertThat(res.summaries().get("bad_abs").error().code()).isEqualTo(ErrorCode.TYPE_ERROR);
+        assertThat(res.summaries().get("bad_abs_arity").error().code()).isEqualTo(ErrorCode.SYNTAX_ERROR);
+        assertThat(res.summaries().get("bad_seerro").error().code()).isEqualTo(ErrorCode.SYNTAX_ERROR);
+        assertThat(res.summaries().get("bad_e_arity").error().code()).isEqualTo(ErrorCode.SYNTAX_ERROR);
+        assertThat(res.summaries().get("bad_ou_arity").error().code()).isEqualTo(ErrorCode.SYNTAX_ERROR);
+        assertThat(res.summaries().get("bad_nao_arity").error().code()).isEqualTo(ErrorCode.SYNTAX_ERROR);
+        assertThat(res.summaries().get("unknown_fn").error().code()).isEqualTo(ErrorCode.SYNTAX_ERROR);
+        assertThat(res.summaries().get("bare_col").error().code()).isEqualTo(ErrorCode.TYPE_ERROR);
+        assertThat(res.summaries().get("missing_col").error().code()).isEqualTo(ErrorCode.UNKNOWN_REF);
+        assertThat(res.summaries().get("agg_text").error().code()).isEqualTo(ErrorCode.TYPE_ERROR);
+    }
 }

@@ -66,5 +66,19 @@ class FormulaParserTest {
                 .isInstanceOf(ParseException.class)
                 .extracting(e -> ((ParseException) e).error().code())
                 .isEqualTo(ErrorCode.SYNTAX_ERROR);
+        assertThatThrownBy(() -> FormulaParser.parse("")).isInstanceOf(ParseException.class);
+        assertThatThrownBy(() -> FormulaParser.parse("1 2")).isInstanceOf(ParseException.class);
+        assertThatThrownBy(() -> FormulaParser.parse("(1 + 2")).isInstanceOf(ParseException.class);
+        assertThatThrownBy(() -> FormulaParser.parse("SOMA(1; 2")).isInstanceOf(ParseException.class);
+        assertThatThrownBy(() -> FormulaParser.parse("E + 1")).isInstanceOf(ParseException.class);
+        assertThatThrownBy(() -> FormulaParser.parse(")")).isInstanceOf(ParseException.class);
+    }
+
+    @Test
+    void parsesUnaryPlusAndEmptyCallArgs() throws Exception {
+        ParsedFormula unaryPlus = FormulaParser.parse("+5");
+        assertThat(unaryPlus.root()).isInstanceOf(UnaryNode.class);
+        assertThat(((UnaryNode) unaryPlus.root()).op()).isEqualTo(UnaryOp.PLUS);
+        assertThat(FormulaParser.parse("SOMA()").root()).isNotNull();
     }
 }
