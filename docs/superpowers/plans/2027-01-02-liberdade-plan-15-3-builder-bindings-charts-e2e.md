@@ -97,8 +97,8 @@ Executar com os Planos **15.1** e **15.2** na `main`. Confirmar que `web/src/sha
 - Consumes: `IndicatorRates`, `InflationReference`, `LedgerFigures`, `ReserveSnapshotProvider`, `Modules`, `Plans`, `Clock`.
 - Produces:
   - `GET /v1/workspaces/{ws}/builder/bindings/sources` (`@RequiresModule(ModuleKey.BUILDER)`, `@WorkspaceScoped(allow = {OWNER, ADULT, VIEWER})`) → `BindingSourcesView(boolean planAllowed, List<BindingSourceItem> sources)` onde cada item traz `source`, `type`, `status` (`AVAILABLE | MODULE_OFF | PLAN_REQUIRED | NO_DATA`), `value`, `referenceDate`, `sourceName`, `sourceUrl`, `updatedAt`, `stale`.
-  - `POST /v1/workspaces/{ws}/builder/boards/{id}/refresh-bindings` (`@RequiresModule(ModuleKey.BUILDER)`, `@WorkspaceScoped(allow = {OWNER, ADULT})`) → `200 BoardDetailView` (checa gate `FAMILY` / cobrança OFF → `403 plan.required`, atualiza `binding.snapshot` de todas as variáveis `CONNECTED`, incrementa `version`, publica `BuilderBoardChanged`).
-  - `POST /boards` e `PUT /boards/{id}`: removem a rejeição temporária `422 builder.binding-not-supported` da `15.1`, passam a resolver snapshots iniciais para variáveis `CONNECTED` quando plano permitido, bloqueiam criação/troca de bindings no `FREE` com cobrança ligada (`403 plan.required`) e preservam bindings existentes intocados durante downgrade (`FAMILY` → `FREE`) (D2, D4).
+  - `POST /v1/workspaces/{ws}/builder/boards/{id}/refresh-bindings` (`@RequiresModule(ModuleKey.BUILDER)`, `@WorkspaceScoped(allow = {OWNER, ADULT})`) → `200 BoardDetailView` (checa gate `FAMILY` / cobrança OFF lançando `br.com.liberdadefamilia.billing.PlanRequiredException` — `403 plan.required` —, atualiza `binding.snapshot` de todas as variáveis `CONNECTED`, incrementa `version`, publica `BuilderBoardChanged`).
+  - `POST /boards` e `PUT /boards/{id}`: removem a rejeição temporária `422 builder.binding-not-supported` da `15.1`, passam a resolver snapshots iniciais para variáveis `CONNECTED` quando plano permitido, bloqueiam criação/troca de bindings no `FREE` com cobrança ligada reutilizando `PlanRequiredException` (`403 plan.required`) e preservam bindings existentes intocados durante downgrade (`FAMILY` → `FREE`) (D2, D4).
 
 - [ ] **Step 1: Escrever os testes de integração** em `BuilderBindingsIT`:
 
@@ -122,6 +122,7 @@ Executar com os Planos **15.1** e **15.2** na `main`. Confirmar que `web/src/sha
 - Modify: `api/openapi.json` _(regerado)_
 - Modify: `web/src/shared/api/schema.ts` _(regerado)_
 - Modify: `web/src/shared/api/builder.ts` _(adicionar `useBuilderBindingSources` e `useRefreshBoardBindings`)_
+- Modify: `web/src/shared/live/invalidation.ts`, `web/src/shared/live/invalidation.test.ts` _(adicionar `builderBindingSources = ['builder', 'binding-sources']` em `transaction`, `account` e `reserve`, espelhando `learnPrefill`)_
 - Modify: `web/src/mocks/data.ts`, `web/src/mocks/handlers.ts`
 
 **Interfaces:**
@@ -129,6 +130,7 @@ Executar com os Planos **15.1** e **15.2** na `main`. Confirmar que `web/src/sha
 - Produces:
   - `builderKeys.bindingSources: (ws: string) => [...builderKeys.all(ws), 'binding-sources'] as const`.
   - `useBuilderBindingSources(ws: string)` e `useRefreshBoardBindings(ws: string, id: string)` em `web/src/shared/api/builder.ts`.
+  - `invalidation.ts`: `transaction`, `account` e `reserve` invalidam `['builder', 'binding-sources']` para manter o catálogo de agregados de `ledger`/`planning` atualizado ao vivo (e `modules` já invalida `['builder']`).
   - Handlers MSW para `GET /builder/bindings/sources` e `POST /builder/boards/:id/refresh-bindings`.
 
 - [ ] **Step 1: Regerar OpenAPI e tipos.** Run: `UPDATE_OPENAPI=true ./gradlew test --rerun --tests '*OpenApiDriftIT'` (em `api/`), depois `corepack pnpm --dir web gen:api`.
@@ -207,7 +209,8 @@ Executar com os Planos **15.1** e **15.2** na `main`. Confirmar que `web/src/sha
 
 **Interfaces:**
 
-- Consumes: helpers existentes em `web/e2e/support.ts` (`signInWithGoogle`, `createFamily`, `setModules`, `joinAsViewer`, `joinAsYouth`, etc.) e `expectNoViolations` em `web/e2e/a11y.spec.ts`.
+- Consumes: helpers existentes em `web/e2e/support.ts` (`signInWithGoogle`, `completeGoogleSignIn`, `createFamily`, `setModules`, `createInvitation`, `openInvitation`, `joinAsYouth`, `withContext`, `signInBudget`, `invitationBudget`) e `expectNoViolations` em `web/e2e/a11y.spec.ts`.
+  - **Nota sobre convite de `VIEWER` e WebKit (`mobile-safari`):** `support.ts` não possui `joinAsViewer`; o cenário do `VIEWER` usa `createInvitation(page, 'Vini', 'Leitor')` + `openInvitation` + `Entrar com Google` (`completeGoogleSignIn`, padrão de `web/e2e/legal.spec.ts`), rodando nos 3 projetos (`chromium`, `mobile-chrome`, `mobile-safari`). O cenário de `YOUTH` usa `joinAsYouth`, que depende de `addVirtualAuthenticator` e roda em `chromium` e `mobile-chrome` (pulado automaticamente no WebKit/`mobile-safari`, igual a `web/e2e/learn.spec.ts`).
 
 - [ ] **Step 1: Escrever `web/e2e/builder.spec.ts`** cobrindo (rodando nos projetos `chromium`, `mobile-chrome` e `mobile-safari` no CI):
   1. `enablesBuilderCompletesTourCreatesTemplateEditsAndSaves`: liga `builder` em `/mais/modulos`, abre `/mais/construtor`, conclui o tour de 3 passos, abre `/mais/construtor/modelos`, cria um quadro a partir de `Rateio de despesas da casa`, altera `pessoas` de `2` para `4` (conferindo recálculo imediato no navegador), adiciona linha na tabela, salva e recarrega a página confirmando persistência e exatidão com o backend Java.

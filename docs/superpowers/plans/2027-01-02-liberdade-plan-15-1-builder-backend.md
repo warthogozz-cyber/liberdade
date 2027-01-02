@@ -138,17 +138,17 @@ Antes da Task 1, conferir contra a `main` (atualmente em `1b7912f`):
   - `BoardLimits`: constantes públicas (`MAX_DEFINITION_BYTES = 262_144`, `MAX_FORMULA_LENGTH = 500`, `MAX_AST_DEPTH = 20`, `MAX_AST_NODES = 128`, `MAX_VARIABLES = 50`, `MAX_TABLES = 5`, `MAX_COLUMNS_PER_TABLE = 12`, `MAX_ROWS_PER_TABLE = 100`, `MAX_SUMMARIES = 12`, `MAX_EVAL_OPS = 50_000`, `MAX_EVAL_MS = 200`, `MAX_BOARDS_PER_WORKSPACE = 50`, `FREE_ACTIVE_BOARDS = 2`, `MAX_MAGNITUDE = 1E24`, `MAX_INT_EXPONENT = 600`, `MAX_FRAC_EXPONENT = 100`).
   - `DecimalMath`: `MC = MathContext.DECIMAL128`, `add`, `subtract`, `multiply`, `divide`, `pow`, `round(BigDecimal, int)`, `abs`, `format(BigDecimal, ValueFormat)` (checando `MAX_MAGNITUDE`, `DIV_ZERO`, `DOMAIN_ERROR`, `OVERFLOW`).
   - `FormulaError(ErrorCode code, String detail)` com `enum ErrorCode { SYNTAX_ERROR, UNKNOWN_REF, CYCLE, DIV_ZERO, TYPE_ERROR, DOMAIN_ERROR, OVERFLOW, LIMIT_EXCEEDED, DISCONNECTED_BINDING }`.
-  - `FormulaValue`: sealed interface (`NumberValue(BigDecimal)`, `TextValue(String)`, `BoolValue(boolean)`, `ErrorValue(FormulaError)`).
+  - `FormulaValue`: sealed interface (`NumberValue(BigDecimal)`, `TextValue(String)`, `BoolValue(boolean)`, `EmptyValue()`, `ErrorValue(FormulaError)` — `EmptyValue` é ignorado em `SOMA`/`MEDIA`/`MIN`/`MAX`/`CONTAR` e equivale a `0` em operadores aritméticos/comparação e `ARRED`/`ABS`).
   - `FormulaLexer.tokenize(String source)`: aceita literais decimais com `.` ou `,`, strings `"..."`, `;` como separador, operadores `+ - * / ^ = != <> < <= > >=`, palavras-chave case-insensitive (`E`, `OU`, `NAO`, `AND`, `OR`, `NOT`, `VERDADEIRO`, `FALSO`, `TRUE`, `FALSE`), identificadores `slug` e `tabela.coluna`.
-  - `FormulaParser.parse(String source)`: recursive descent respeitando precedência de §5.3.2 e coletando referências (`Set<String> refs`), aplicando `MAX_FORMULA_LENGTH`, `MAX_AST_DEPTH` e `MAX_AST_NODES` (D1–D3).
+  - `FormulaParser.parse(String source)`: recursive descent respeitando precedência de §5.3.2 (`OU` < `E` < `NAO` < comparação < `+ -` < `* /` < unário aritmético `+ -` < `^` com RHS `unary`, garantindo `NAO x > 0`, `-2 ^ 2 = -4` e `2 ^ -3 = 0.125`) e coletando referências (`Set<String> refs`), aplicando `MAX_FORMULA_LENGTH`, `MAX_AST_DEPTH` e `MAX_AST_NODES` (D1–D3).
 
 - [ ] **Step 1: Escrever os testes unitários:**
 
-| Classe              | Testes obrigatórios                                                                                                                                                                                                                                                                                        |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DecimalMathTest`   | `halfEvenTieBreaking` (`2.5 → 2`, `3.5 → 4`, `1.005 → 1.00`, `1.015 → 1.02`); `integerPositiveAndNegativePow` (`(1 + 0.015)^(-24)`); `fractionalPowMatchesMonthlyRoot` (`(1 + 0.12)^(1/12) - 1` a 12 casas); `zeroPowZeroAndNegativeBaseFracPowFailDomain`; `rejectsLargeExponentsAndMagnitudeOverflow` (` | exp | > 600`, `> 10^24`) |
-| `FormulaLexerTest`  | `normalizesPtBrCommaDecimalsAndSemicolonArgs`; `parsesTableColumnReferenceAndStringsWithEscapes`; `rejectsOverMaxLengthAndUnterminatedString`                                                                                                                                                              |
-| `FormulaParserTest` | `respectsOperatorPrecedenceAndRightAssociativePow`; `supportsLogicalOperatorsAsInfixAndFunctionCalls`; `rejectsDeepAstLargeExponentsAndExcessiveAstNodes` (profundidade 21 e > 128 nós retornam `LIMIT_EXCEEDED`)                                                                                          |
+| Classe              | Testes obrigatórios                                                                                                                                                                                                                                                                                                                   |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DecimalMathTest`   | `halfEvenTieBreaking` (`2.5 → 2`, `3.5 → 4`, `1.005 → 1.00`, `1.015 → 1.02`); `integerPositiveAndNegativePow` (`(1 + 0.015)^(-24)`); `fractionalPowMatchesMonthlyRoot` (`(1 + 0.12)^(1/12) - 1` a 12 casas); `zeroPowZeroAndNegativeBaseFracPowFailDomain`; `rejectsLargeExponentsAndMagnitudeOverflow` (`abs(exp) > 600`, `> 10^24`) |
+| `FormulaLexerTest`  | `normalizesPtBrCommaDecimalsAndSemicolonArgs`; `parsesTableColumnReferenceAndStringsWithEscapes`; `rejectsOverMaxLengthAndUnterminatedString`                                                                                                                                                                                         |
+| `FormulaParserTest` | `respectsOperatorPrecedenceAndRightAssociativePow` (`-2 ^ 2 = -(2^2)`, `2 ^ -3 = 2 ^ (-3)`, `NAO x > 0 = NAO (x > 0)`); `supportsLogicalOperatorsAsInfixAndFunctionCalls`; `rejectsDeepAstLargeExponentsAndExcessiveAstNodes` (profundidade 21 e > 128 nós retornam `LIMIT_EXCEEDED`)                                                 |
 
 - [ ] **Step 2: Rodar e ver falhar.** Run: `./gradlew test --tests '*builder.domain*'`. Expected: FAIL.
 - [ ] **Step 3: Implementar** `BoardLimits`, `DecimalMath`, `FormulaError`, `FormulaValue`, `FormulaLexer`, `FormulaNode` e `FormulaParser`.
@@ -178,14 +178,14 @@ Antes da Task 1, conferir contra a `main` (atualmente em `1b7912f`):
 
 - [ ] **Step 1: Escrever os testes unitários:**
 
-| Teste                                                                            | Afirma                                                                                                                                                                 |
-| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `BoardValidatorTest.rejectsDuplicateSlugsReservedWordsAndOverLimits`             | colisão variável/resumo, slug `e`/`se`, > 50 variáveis, > 5 tabelas, > 12 colunas, > 100 linhas, `chart` apontando coluna inexistente falham com código claro          |
-| `BoardEvaluatorTest.directAndIndirectCyclesReturnCycleErrorWithoutStackOverflow` | `a = b + 1`, `b = a + 1` e ciclo de 3 nós marcam todos com `CYCLE`, preenchem `cycleNodes`, e ainda avaliam uma variável independente `c = 10` normalmente             |
-| `BoardEvaluatorTest.ifErrorCatchesDivZeroButPropagatesCycleAndLimit`             | `SEERRO(10 / 0; 99)` retorna `99`; `SEERRO(ciclo; 0)` continua `CYCLE`; `SEERRO` sobre estouro de `MAX_EVAL_OPS` continua `LIMIT_EXCEEDED` (D4)                        |
-| `BoardEvaluatorTest.shortCircuitsIfAndOr`                                        | `SE(0 > 0; 1 / 0; 42)` retorna `42`; `FALSO E (1 / 0 = 1)` retorna `FALSO`; `VERDADEIRO OU (1 / 0 = 1)` retorna `VERDADEIRO`                                           |
-| `BoardEvaluatorTest.evaluatesTableRowFormulasAndAggregates`                      | coluna-fórmula usa outra coluna da mesma linha + variável do quadro; `SOMA`/`MEDIA`/`MIN`/`MAX`/`CONTAR` sobre `tabela.coluna` ignoram células vazias e propagam erros |
-| `BoardEvaluatorTest.rejectsExcessiveEvalOps`                                     | avaliador com orçamento reduzido aborta com `LIMIT_EXCEEDED` sem travar                                                                                                |
+| Teste                                                                            | Afirma                                                                                                                                                                                                                                                  |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BoardValidatorTest.rejectsDuplicateSlugsReservedWordsAndOverLimits`             | colisão variável/resumo, slug `e`/`se`, > 50 variáveis, > 5 tabelas, > 12 colunas, > 100 linhas, `chart` apontando coluna inexistente falham com código claro                                                                                           |
+| `BoardEvaluatorTest.directAndIndirectCyclesReturnCycleErrorWithoutStackOverflow` | `a = b + 1`, `b = a + 1` e ciclo de 3 nós marcam todos com `CYCLE`, preenchem `cycleNodes`, e ainda avaliam uma variável independente `c = 10` normalmente                                                                                              |
+| `BoardEvaluatorTest.ifErrorCatchesDivZeroButPropagatesCycleAndLimit`             | `SEERRO(10 / 0; 99)` retorna `99`; `SEERRO(ciclo; 0)` continua `CYCLE`; `SEERRO` sobre estouro de `MAX_EVAL_OPS` continua `LIMIT_EXCEEDED` (D4)                                                                                                         |
+| `BoardEvaluatorTest.shortCircuitsIfAndOr`                                        | `SE(0 > 0; 1 / 0; 42)` retorna `42`; `FALSO E (1 / 0 = 1)` retorna `FALSO`; `VERDADEIRO OU (1 / 0 = 1)` retorna `VERDADEIRO`                                                                                                                            |
+| `BoardEvaluatorTest.evaluatesTableRowFormulasAndAggregates`                      | coluna-fórmula usa outra coluna da mesma linha + variável do quadro; célula numérica vazia (`EmptyValue`) funciona como `0` em `material + mao_de_obra` mas é ignorada em `SOMA`/`MEDIA`/`MIN`/`MAX`/`CONTAR`; erros em célula se propagam para resumos |
+| `BoardEvaluatorTest.rejectsExcessiveEvalOps`                                     | avaliador com orçamento reduzido aborta com `LIMIT_EXCEEDED` sem travar                                                                                                                                                                                 |
 
 - [ ] **Step 2: Rodar e ver falhar.** Run: `./gradlew test --tests '*builder.domain*'`. Expected: FAIL.
 - [ ] **Step 3: Implementar** `BoardDefinition`, `BoardValidator`, `DependencyGraph`, `FormulaEngine`, `BoardEvaluator` e `EvaluationResult`.
@@ -268,7 +268,7 @@ Antes da Task 1, conferir contra a `main` (atualmente em `1b7912f`):
 | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `BuilderBoardsIT.createsFromTemplateUpdatesDuplicatesArchivesAndDeletes`                 | ciclo completo CRUD; `PUT` incrementa `version`; conflito de `version` devolve `409 builder.version-conflict`; `evaluate` não cria linhas                                                       |
 | `BuilderBoardsIT.freePlanCapsAtTwoActiveBoardsWhenBillingOnAndAllowsUnrestrictedWhenOff` | com cobrança ligada + `FREE`: 1º e 2º quadros → `201`, 3º → `403 builder.limit-reached`; arquivar um libera vaga; desarquivar o 3º → `403`; no `FAMILY` (ou cobrança desligada) cria 3+ quadros |
-| `BuilderBoardsIT.moduleOffBlocksEndpointsAndKeepsBoards`                                 | com `builder` desligado, endpoints retornam `403`/`404`; religar devolve os quadros intactos                                                                                                    |
+| `BuilderBoardsIT.moduleOffBlocksEndpointsAndKeepsBoards`                                 | com `builder` desligado, endpoints retornam `403` (`module.disabled`); religar devolve os quadros intactos                                                                                      |
 | `BuilderBoardsIT.rejectsOversizedDefinitionAndConnectedBindingIn151`                     | payload > 256 KB → `422`; `mode = CONNECTED` → `422 builder.binding-not-supported` na `15.1` (D6)                                                                                               |
 | `BuilderAuthzIT.youthGets403OnAllBuilderEndpoints`                                       | `YOUTH` recebe `403` em `GET /boards`, `GET /templates`, `GET /boards/{id}`, `POST /evaluate`, `POST /boards`, `PUT`, `DELETE`                                                                  |
 | `BuilderAuthzIT.viewerReadsAndEvaluatesButCannotMutate`                                  | `VIEWER` recebe `200` em `GET` e `POST /evaluate`, e `403` em `POST /boards`, `PUT`, `duplicate`, `archive`, `unarchive`, `DELETE`                                                              |
@@ -318,10 +318,10 @@ Antes da Task 1, conferir contra a `main` (atualmente em `1b7912f`):
 - Modify: `api/src/main/java/br/com/liberdadefamilia/privacy/internal/ExportService.java`
 - Modify: `api/src/main/java/br/com/liberdadefamilia/privacy/internal/LegalDocuments.java`
 - Create: `api/src/test/java/br/com/liberdadefamilia/privacy/BuilderExportIT.java`
-- Modify: testes existentes em `api/src/test/java/br/com/liberdadefamilia/privacy/` que verificam `FORMAT_VERSION` (`16 → 17`) e versão legal (`.7 → .8`)
+- Modify: testes existentes em `api/src/test/java/br/com/liberdadefamilia/privacy/` que verificam `FORMAT_VERSION` (`16 → 17`: `ExportIT`, `ExportMarketsIT`, `ExportReceiptsIT`, `ExportShoppingListIT`, `ExportTemplatesIT`, `LearnExportIT`, `VentureExportIT`) e versão legal (`.7 → .8`: `DocumentsBillingIT`, `LegalCurrentIT`, `LegalDocumentsIT`)
 - Create: `web/src/features/legal/texts/privacy-2026-11.8.ts`
 - Create: `web/src/features/legal/texts/privacy-2026-12.8.ts`
-- Modify: `web/src/features/legal/legalConfig.ts`, `web/src/features/legal/messages.pt-BR.ts`, `web/src/features/legal/legalTexts.test.ts`
+- Modify: `web/src/features/legal/legalConfig.ts`, `web/src/features/legal/messages.pt-BR.ts`, `web/src/features/legal/legalTexts.test.ts` _(atualizar `latest.privacy` para `.8` tanto no teste `latestIsEmbedded` quanto no bloco `.7` → `.8`)_, `web/src/features/legal/PrivacyPolicyPage.test.tsx`, `web/src/features/legal/DocumentsGate.test.tsx`, `web/src/features/members/AcceptInvitationPage.test.tsx`, `web/src/mocks/data.ts` _(`PRIVACY` e `KEEPS_ACCEPTANCE`)_, `web/e2e/legal.spec.ts` _(`privacy-2026-12.8`)_
 
 **Interfaces:**
 
@@ -331,7 +331,7 @@ Antes da Task 1, conferir contra a `main` (atualmente em `1b7912f`):
   - `ExportService`:
     - `FORMAT_VERSION = 17` (de `16`).
     - `writeFamily`: `dados.json` ganha `builderBoards`; novo arquivo `construtor-quadros.csv` com cabeçalho `id;titulo;modelo;variaveis;tabelas;resumos;arquivado_em;criado_em;atualizado_em` via `CsvWriter` (BOM + `;` + `\r\n` + neutralização de fórmula).
-    - `writeMine`: `dados.json` ganha `builderBoards` (via `boardsCreatedBy`, omitindo `YOUTH`).
+    - `writeMine`: `dados.json` ganha `builderBoards` com `PersonalBoard(workspaceId, familyName, @JsonUnwrapped ExportedBoard)` (via `boardsCreatedBy`, filtrado por `if (!youth)` em `loadMine` para que mesmo um membro rebaixado para `YOUTH` não receba quadros do Construtor).
   - `LegalDocuments`:
     - `WITHOUT_BILLING` `PRIVACY` → `"privacy-2026-11.8"`; `WITH_BILLING` `PRIVACY` → `"privacy-2026-12.8"`.
     - `KEEPS_ACCEPTANCE`: `"privacy-2026-11.8" -> "privacy-2026-11.7"` e `"privacy-2026-12.8" -> "privacy-2026-12.7"` (D10).
@@ -348,7 +348,7 @@ Antes da Task 1, conferir contra a `main` (atualmente em `1b7912f`):
 
 - [ ] **Step 2: Rodar e ver falhar.** Run: `./gradlew test --tests '*BuilderExportIT' --tests '*LegalCurrentIT' --tests '*DocumentsBillingIT'` (em `api/`). Expected: FAIL.
 - [ ] **Step 3: Implementar** `BuilderExport`, `BuilderJdbcExport`, `ExportService`, `LegalDocuments` e os textos em `web/src/features/legal/`.
-- [ ] **Step 4: Rodar e ver passar.** Run: `./gradlew test --tests '*privacy*'` e `corepack pnpm --dir web test -- src/features/legal`. Expected: PASS.
+- [ ] **Step 4: Rodar e ver passar.** Run: `./gradlew test --tests '*privacy*'` e `corepack pnpm --dir web test -- src/features/legal src/features/members/AcceptInvitationPage.test.tsx`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(privacy): export builder boards v17 and update privacy policy to .8`.
 
 ### Task 9: `BuilderOpenApiConfig`, `openapi.json`, `schema.ts` e verificação final

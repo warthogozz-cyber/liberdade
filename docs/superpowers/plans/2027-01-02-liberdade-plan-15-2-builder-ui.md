@@ -72,12 +72,12 @@ Executar com o Plano **15.1** na `main` (`api/openapi.json`, `web/src/shared/api
 **Interfaces:**
 
 - Produces:
-  - `Decimal` (classe/tipo imutável sobre `{ coeff: bigint; scale: number }`, precisão 34 dígitos, `HALF_EVEN`): `Decimal.parse(text)`, `add`, `sub`, `mul`, `div`, `pow`, `round(places)`, `abs`, `cmp`, `toPlainString()`, `format(kind)`.
-  - `tokenize(source: string)` e `parseFormula(source: string)`: mesma gramática, precedência, normalização de vírgula decimal PT-BR, separador `;` e limites (`MAX_FORMULA_LENGTH = 500`, `MAX_AST_DEPTH = 20`, `MAX_AST_NODES = 128`) do parser Java.
+  - `Decimal` (classe/tipo imutável sobre `{ coeff: bigint; scale: number }`, precisão 34 dígitos, `HALF_EVEN`): `Decimal.parse(text)`, `add`, `sub`, `mul`, `div`, `pow` (mesmo algoritmo determinístico de `DecimalMath.java` com constante `LN2` de 40 dígitos e redução `m ∈ [0.75, 1.5]` em 38 dígitos arredondados para 34), `round(places)`, `abs`, `cmp`, `toPlainString()`, `format(kind)`.
+  - `tokenize(source: string)` e `parseFormula(source: string)`: mesma gramática, precedência (`OU` < `E` < `NAO` < comparação < `+ -` < `* /` < unário aritmético `+ -` < `^` com RHS `unary`), `EmptyValue`, normalização de vírgula decimal PT-BR, separador `;` e limites (`MAX_FORMULA_LENGTH = 500`, `MAX_AST_DEPTH = 20`, `MAX_AST_NODES = 128`) do parser Java.
 
 - [ ] **Step 1: Escrever os testes unitários:**
   - `decimal.test.ts`: `decimalArithmeticAvoidsFloatDriftAndHandlesHalfEven` (`0.1 + 0.2 = 0.3`, `2.5 → 2`, `3.5 → 4`, `1.005 → 1.00`, `1.015 → 1.02`, potência negativa `(1 + 0.015)^(-24)`, potência fracionária `(1 + 0.12)^(1/12) - 1`, `0^0` → `DOMAIN_ERROR`, overflow `> 10^24`).
-  - `parser.test.ts`: precedência, `^` associativo à direita, operadores lógicos infixos e funcionais, `;` com decimais `,` PT-BR, rejeição de profundidade > 20 e nós > 128 com `LIMIT_EXCEEDED`.
+  - `parser.test.ts`: precedência (`NAO x > 0`, `-2 ^ 2 = -(2^2)`, `2 ^ -3 = 2 ^ (-3)`), `^` associativo à direita, operadores lógicos infixos e funcionais, `;` com decimais `,` PT-BR, rejeição de profundidade > 20 e nós > 128 com `LIMIT_EXCEEDED`.
 - [ ] **Step 2: Rodar e ver falhar.** Run: `corepack pnpm --dir web test -- src/features/builder/engine/`. Expected: FAIL.
 - [ ] **Step 3: Implementar** `limits.ts`, `decimal.ts`, `types.ts`, `lexer.ts` e `parser.ts` (D1).
 - [ ] **Step 4: Rodar e ver passar.** Mesmo comando. Expected: PASS.
@@ -133,7 +133,7 @@ Executar com o Plano **15.1** na `main` (`api/openapi.json`, `web/src/shared/api
     - `templates: (ws: string) => [...builderKeys.all(ws), 'templates'] as const`
   - Hooks em `web/src/shared/api/builder.ts`: `useBuilderBoards`, `useBuilderBoard`, `useBuilderTemplates`, `useCreateBuilderBoard`, `useUpdateBuilderBoard`, `useDuplicateBuilderBoard`, `useArchiveBuilderBoard`, `useUnarchiveBuilderBoard`, `useDeleteBuilderBoard`.
   - `invalidation.ts`: `'builder': [['builder']]` e `'modules'` inclui `['builder']`.
-  - MSW: estado e handlers para `/builder/boards`, `/builder/templates`, `/builder/boards/:id`, `duplicate`, `archive`, `unarchive`, `DELETE`, `evaluate`.
+  - MSW: acrescentar `'builder'` em `MODULE_KEYS` em `web/src/mocks/handlers.ts` + estado e handlers para `/builder/boards`, `/builder/templates`, `/builder/boards/:id`, `duplicate`, `archive`, `unarchive`, `DELETE`, `evaluate`.
 
 - [ ] **Step 1: Escrever os testes:**
   - `boundaries.test.js`: `blocksBuilderFromImportingOtherFeatures` (`features/builder/a.ts` importando `@/features/ventures/b`, `@/features/learn/b` ou `@/features/dashboard/b` → erro; `@/shared/api/builder` → permitido).
@@ -150,8 +150,11 @@ Executar com o Plano **15.1** na `main` (`api/openapi.json`, `web/src/shared/api
 - Create: `web/src/features/builder/register.ts`
 - Create: `web/src/features/builder/messages.pt-BR.ts`
 - Create: `web/src/features/builder/BuilderRoutes.tsx`
+- Modify: `web/src/shared/i18n/formatjs.d.ts` _(registrar `builderMessages` em `FormatjsIntl.Message['ids']` por tipo para manter `typecheck` verde)_
 - Modify: `web/src/features/modules/moduleCatalog.ts`
 - Modify: `web/src/features/modules/messages.pt-BR.ts`
+- Modify: `web/src/features/modules/ModulesPage.test.tsx` _(atualizar contagem de módulos de `6`/`5` para `7`/`6`, incluir `'Construtor'` e cobrir `ModuleNotice` ocultando link para `YOUTH`)_
+- Modify: `web/src/features/privacy/messages.pt-BR.ts` e `web/src/features/privacy/activityPhrase.test.ts` _(adicionar `'activity.module.builder': 'Construtor'` e `'activity.builder.board_deleted.me'`/`'other'` para legibilidade em `/mais/privacidade/atividade`)_
 - Modify: `web/src/app/routes.tsx`
 - Modify: `web/src/app/MorePage.tsx`
 - Modify: `web/src/app/MorePage.test.tsx`
@@ -168,8 +171,8 @@ Executar com o Plano **15.1** na `main` (`api/openapi.json`, `web/src/shared/api
 
 - [ ] **Step 1: Escrever os testes** em `MorePage.test.tsx`:
   - `hidesBuilderFromYouthInMoreAndHelp`: com `builder` ligado, `OWNER`, `ADULT` e `VIEWER` veem `"Construtor"` (`/mais/construtor`); `YOUTH` **não** vê o link; com `builder` desligado, ninguém vê.
-- [ ] **Step 2: Rodar e ver falhar.** Run: `corepack pnpm --dir web test -- src/app/MorePage.test.tsx`. Expected: FAIL.
-- [ ] **Step 3: Implementar** `register.ts`, `messages.pt-BR.ts`, `BuilderRoutes.tsx`, `moduleCatalog.ts`, `modulesMessages`, `routes.tsx` e `MorePage.tsx`.
+- [ ] **Step 2: Rodar e ver falhar.** Run: `corepack pnpm --dir web test -- src/app/MorePage.test.tsx src/features/modules/ModulesPage.test.tsx src/features/privacy/activityPhrase.test.ts`. Expected: FAIL.
+- [ ] **Step 3: Implementar** `register.ts`, `messages.pt-BR.ts`, `formatjs.d.ts`, `BuilderRoutes.tsx`, `moduleCatalog.ts`, `modulesMessages`, `privacy/messages.pt-BR.ts`, `routes.tsx` e `MorePage.tsx`.
 - [ ] **Step 4: Rodar e ver passar.** Mesmo comando. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(builder): wire builder module into catalog, routes with youth guard and more page`.
 
@@ -178,8 +181,10 @@ Executar com o Plano **15.1** na `main` (`api/openapi.json`, `web/src/shared/api
 **Files:**
 
 - Modify: `web/src/shared/help/catalog.ts`
+- Modify: `web/src/shared/help/catalog.test.ts` _(atualizar `expect(Object.keys(screenTips)).toHaveLength(28)` → `30`)_
 - Modify: `web/src/shared/help/messages.pt-BR.ts`
 - Modify: `web/src/features/help/messages.pt-BR.ts`
+- Modify: `web/src/features/help/messages.test.ts` _(adicionar `'builder'` à lista esperada de `moduleHelp`)_
 - Modify: `web/src/app/helpCoverage.test.ts`
 - Modify: `web/src/features/help/HowItWorksPage.test.tsx`
 

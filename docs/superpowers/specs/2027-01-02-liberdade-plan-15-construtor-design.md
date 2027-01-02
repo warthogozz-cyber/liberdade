@@ -172,7 +172,7 @@ de tabela HTML equivalente.
 
 - **Chave:** `ModuleKey.BUILDER` em [`ModuleKey.java`](../../../api/src/main/java/br/com/liberdadefamilia/workspace/ModuleKey.java), wire `"builder"`. Atualizar `@Schema(allowableValues = ...)` em [`ModuleController.java`](../../../api/src/main/java/br/com/liberdadefamilia/workspace/internal/ModuleController.java) para incluir `"builder"`.
 - **Padrão:** desligado em famílias novas (ausência de linha em `workspace_modules`).
-- **Ativação:** `OWNER` e `ADULT` ligam/desligam em `/mais/modulos`. Desligar oculta o menu, bloqueia `/mais/construtor/*` via `<ModuleRoute module="builder">` e faz endpoints responderem `403`/`404` via `@RequiresModule(ModuleKey.BUILDER)`, preservando `builder_boards`.
+- **Ativação:** `OWNER` e `ADULT` ligam/desligam em `/mais/modulos`. Desligar oculta o menu, bloqueia `/mais/construtor/*` via `<ModuleRoute module="builder">` e faz endpoints responderem `403` (`module.disabled`) via `@RequiresModule(ModuleKey.BUILDER)`, preservando `builder_boards`.
 - **Planos (ADR-0015):**
   - Verificação no serviço via `Plans` (`plans.legalSetEnabled() && plans.current(workspaceId).key() == PlanKey.FREE`), igual a [`GoalService.java`](../../../api/src/main/java/br/com/liberdadefamilia/planning/internal/GoalService.java):
     - **Plano `FREE` (cobrança ligada):** até **2 quadros ativos** (`archived_at IS NULL`; arquivados não contam). Criar, duplicar ou desarquivar o 3º quadro ativo retorna `403` `builder.limit-reached`. Variáveis conectadas (`binding != null`) não podem ser adicionadas nem atualizadas (`403` `plan.required`).
@@ -326,7 +326,7 @@ Todo quadro salvo possui estrutura tipada e versionada (`schemaVersion = 1`):
 }
 ```
 
-- **Slugs de identificadores (`slug`):** `^[a-z][a-z0-9_]{0,49}$` (minúsculas, números e `_`, começando por letra, até 50 caracteres). Proíbe palavras reservadas da gramática (`e`, `ou`, `nao`, `and`, `or`, `not`, `verdadeiro`, `falso`, `true`, `false`).
+- **Slugs de identificadores (`slug`):** `^[a-z][a-z0-9_]{0,49}$` (minúsculas, números e `_`, começando por letra, até 50 caracteres). Proíbe palavras reservadas da gramática (`e`, `ou`, `nao`, `and`, `or`, `not`, `verdadeiro`, `falso`, `true`, `false`) e nomes das funções nativas PT-BR/EN (`soma`, `sum`, `media`, `average`, `avg`, `min`, `max`, `contar`, `count`, `se`, `if`, `arred`, `round`, `abs`, `seerro`, `iferror`) para evitar sombreamento ambíguo.
 - **Unicidade:**
   - `variables.slug` e `summaries.slug` compartilham o namespace global do quadro (não podem colidir entre si nem com `tables.slug`).
   - `columns.slug` são únicos dentro de cada tabela.
@@ -363,12 +363,17 @@ Todo quadro salvo possui estrutura tipada e versionada (`schemaVersion = 1`):
 - **Precedência de operadores (da menor para a maior):**
   1. `OU` / `OR` (associativo à esquerda, short-circuit)
   2. `E` / `AND` (associativo à esquerda, short-circuit)
-  3. Comparação: `=`, `!=`, `<>`, `<`, `<=`, `>`, `>=` (não associativo ou esquerda; números comparam por valor decimal `compareTo`, textos por igualdade exata em `=`/`!=`, booleanos em `=`/`!=`; tipos incompatíveis retornam `TYPE_ERROR`)
-  4. Aditivos: `+`, `-` (esquerda)
-  5. Multiplicativos: `*`, `/` (esquerda; divisão por zero retorna `DIV_ZERO`)
-  6. Unários: `+`, `-`, `NAO` / `NOT` (direita)
-  7. Potência: `^` (associativo à direita)
-  8. Primários: literal, referência, chamada `FUNC(arg1; arg2; ...)`, agrupamento `(expr)`
+  3. Negação lógica unária: `NAO` / `NOT` (associativo à direita — abaixo de comparação para que `NAO pessoas > 0` seja `NAO (pessoas > 0)` e `NAO a E b` seja `(NAO a) E b`)
+  4. Comparação: `=`, `!=`, `<>`, `<`, `<=`, `>`, `>=` (não associativo; números comparam por valor decimal `compareTo`, textos por igualdade exata em `=`/`!=`, booleanos em `=`/`!=`; tipos incompatíveis retornam `TYPE_ERROR`)
+  5. Aditivos: `+`, `-` (esquerda)
+  6. Multiplicativos: `*`, `/` (esquerda; divisão por zero retorna `DIV_ZERO`)
+  7. Unários aritméticos: `+`, `-` (associativo à direita — abaixo de `^`, logo `-2 ^ 2 = -(2 ^ 2) = -4`)
+  8. Potência: `^` (associativo à direita; o lado direito aceita `unary` — `power := primary ('^' unary)?` — para que tanto `-2 ^ 2 = -4` quanto `2 ^ -3 = 0.125` e `(1 + 0.015) ^ -24` funcionem com e sem parênteses no expoente)
+  9. Primários: literal, referência, chamada `FUNC(arg1; arg2; ...)`, agrupamento `(expr)`
+- **Células vazias / ausentes (`EmptyValue`):**
+  - Célula vazia ou omitida em coluna `MONEY`, `PERCENT` ou `NUMBER` produz `EmptyValue` (exibida como vazia na tabela e **ignorada** por `SOMA`, `MEDIA`, `MIN`, `MAX` e `CONTAR`).
+  - Quando referenciada diretamente em operadores aritméticos/comparação (`+`, `-`, `*`, `/`, `^`, `<`, `<=`, `>`, `>=`, `=`, `!=`) ou funções escalares numéricas (`ARRED`, `ABS`), `EmptyValue` equivale a `0` — garantindo que fórmulas como `material + mao_de_obra` no modelo `reforma-ou-obra` funcionem mesmo quando uma das colunas da linha ficar em branco.
+  - Célula vazia ou omitida em coluna `TEXT` equivale a `""`.
 - **Catálogo de funções (case-insensitive):**
 
 | PT-BR    | Alias EN         | Aridade | Comportamento exato                                                                                                                                                                                                                           |
@@ -395,14 +400,14 @@ Todo quadro salvo possui estrutura tipada e versionada (`schemaVersion = 1`):
     - Se `base < 0` ou (`base == 0` e `exp <= 0`) → `DOMAIN_ERROR`.
     - Se `base == 0` e `exp > 0` → `0`.
     - Se `|exp| > 100` → `OVERFLOW`.
-    - Calcula `exp(exp * ln(base))` usando redução de argumento + série de `atanh` (para `ln`) e redução por potências de 2 + série de Taylor (para `exp`), com precisão de 38 dígitos internos arredondados ao final para `DECIMAL128` (34 dígitos, `HALF_EVEN`), implementado de forma idêntica em Java (`DecimalMath.java`) e TypeScript (`decimal.ts`).
+    - Calcula `exp(exp * ln(base))` usando algoritmo determinístico fixo em 38 dígitos (`HALF_EVEN`) idêntico em Java (`DecimalMath.java`) e TypeScript (`decimal.ts`): constante fixa `LN2` com 40 dígitos, redução exata `x = m * 2^k` com `m ∈ [0.75, 1.5]` via multiplicação/divisão por `2`, série `atanh` (`2 * sum(t^(2i+1)/(2i+1))` até `|termo| < 10^-38`), redução `y = k * LN2 + r` com `|r| <= LN2 / 2` e série de Taylor `sum(r^i / i!)` até `|termo| < 10^-38`, arredondando ao final para `DECIMAL128` (34 dígitos, `HALF_EVEN`).
   - Se o resultado exceder magnitude `10^24` em qualquer operação (`+`, `-`, `*`, `/`, `^`) → `OVERFLOW` (proteção contra strings gigantes e DoS de memória).
 
 #### 5.3.3 Grafo DAG, detecção de ciclos e limites anti-DoS
 
 - **Nós do DAG:**
-  - `var:<slug>` — cada variável do quadro (depende de variáveis/resumos/colunas referenciados se `mode = FORMULA`).
-  - `col:<tableSlug>.<colSlug>` — cada coluna-fórmula de tabela (depende de colunas da mesma tabela e variáveis/resumos referenciados).
+  - `var:<slug>` — cada variável do quadro (depende de variáveis/resumos/colunas `tabela.coluna` referenciados se `mode = FORMULA`).
+  - `col:<tableSlug>.<colSlug>` — cada coluna-fórmula de tabela (depende de colunas da mesma tabela, variáveis/resumos referenciados e quaisquer `tabela.coluna` usados em funções agregadoras, inclusive na mesma tabela desde que em outra coluna; autorreferência gera `CYCLE`).
   - `sum:<slug>` — cada bloco de resumo (depende de variáveis, outros resumos e colunas `tabela.coluna` referenciados).
 - **Ordenação topológica (Kahn):**
   - Constrói o grafo de dependências a partir da AST já parseada.
@@ -427,11 +432,11 @@ Todo quadro salvo possui estrutura tipada e versionada (`schemaVersion = 1`):
 - **Suíte compartilhada de paridade Java ↔ TS:**
   - Arquivo canônico em `docs/fixtures/builder-parity.json` (versionado no repositório, lido tanto pelo teste JUnit `BuilderParityTest.java` quanto pelo teste Vitest `parity.test.ts`).
   - Contém `>= 40` casos cobrindo: todas as 9 funções + operadores lógicos/relacionais + aliases EN, `HALF_EVEN` (2,5 → 2 e 3,5 → 4), divisão de centavos, potência inteira positiva/negativa (`(1 + 0.015)^(-24)`), potência fracionária (`(1 + 0.12)^(1/12) - 1`), short-circuit de `SE`/`E`/`OU`, `SEERRO` capturando `DIV_ZERO` e **não** capturando `CYCLE`, ciclos diretos e indiretos (`A → B → A`), agregação `tabela.coluna` com células vazias, erro em célula propagado para resumo, todos os códigos de erro (`SYNTAX_ERROR`, `UNKNOWN_REF`, `CYCLE`, `DIV_ZERO`, `TYPE_ERROR`, `DOMAIN_ERROR`, `OVERFLOW`, `LIMIT_EXCEEDED`) e os 5 modelos prontos avaliados integralmente.
-  - Critério de paridade: para todo caso da fixture, `value` (texto decimal plain formatado) e `error.code` devem ser **exatamente iguais** entre Java e TypeScript.
+  - Critério de paridade: para todo caso da fixture, `raw` (texto decimal plain de precisão `DECIMAL128`, sem notação científica), `formatted` (arredondado para a escala do tipo: `MONEY`/`PERCENT` com 2 casas `HALF_EVEN`, `NUMBER` até 4 casas sem zeros supérfluos, `TEXT` bruto, `BOOL` `"true"`/`"false"`), `error.code` e `cycleNodes` devem ser **exatamente iguais** entre Java e TypeScript.
 
 ### 5.4 Os 5 modelos prontos Brasil-first
 
-Catálogo estático em `BoardTemplates.java` (fonte da verdade entregue via `GET /v1/workspaces/{ws}/builder/templates` e espelhado para preview/uso offline em `web/src/features/builder/templates.ts`, com teste de paridade). Todos os valores iniciais são claramente marcados como exemplos editáveis.
+Catálogo estático em `BoardTemplates.java` (fonte única da verdade entregue via `GET /v1/workspaces/{ws}/builder/templates` e mantida em cache pelo React Query persistido para prévia offline, sem duplicação de definições no frontend — mesmo padrão de `ventures/templates`). Todos os valores iniciais são claramente marcados como exemplos editáveis.
 
 | #   | `slug`                             | Nome PT-BR                                | Variáveis                                                                   | Tabela(s) e colunas-fórmula                                                                                                                                                                                      | Blocos de resumo                                                                                                  | Gráfico padrão                                 |
 | --- | ---------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
@@ -508,6 +513,8 @@ Todos os endpoints exigem `@RequiresModule(ModuleKey.BUILDER)` e bloqueiam `YOUT
 | `POST /v1/workspaces/{ws}/builder/boards/{id}/refresh-bindings` (`15.3`) | `OWNER`, `ADULT`           | Família (ou cobrança OFF)                        | Reconsulta `indicators`/`ledger`/`planning` pelas interfaces Modulith, atualiza `binding.snapshot` no quadro (incrementando `version`), reavalia o DAG e devolve `BoardDetailView` atualizado                                                                 |
 
 - **Formato de `evaluated` (idêntico no backend Java e no motor TS):**
+  - `raw`: texto decimal plano com precisão `DECIMAL128` (`stripTrailingZeros().toPlainString()`, sem notação científica; `null` em caso de erro ou `EmptyValue`).
+  - `formatted`: texto decimal plano na escala do tipo (`MONEY` e `PERCENT`: 2 casas `HALF_EVEN`; `NUMBER`: até 4 casas sem zeros supérfluos; `TEXT`: texto bruto; `BOOL`: `"true"`/`"false"`; `null` em caso de erro ou `EmptyValue`). A formatação localizada (`R$ 1.100,00`, `15,00%`, sinal `U+2212`) é feita na camada de exibição por `formatDisplayValue`.
   ```json
   {
     "variables": {
@@ -618,7 +625,7 @@ Todas as rotas ficam sob `/mais/construtor/*` (`BuilderRoutes.tsx`, exportando `
     - `dados.json`: nova chave `builderBoards` contendo todos os quadros (ativos e arquivados), com `id`, `title`, `description`, `templateSlug`, `schemaVersion`, `definition`, `archivedAt`, `createdAt`, `updatedAt`. O mapa `modules` já inclui `"builder"` automaticamente.
     - Novo CSV `construtor-quadros.csv` via `CsvWriter` (UTF-8 com BOM, `;`, `\r\n`, neutralização de fórmulas CSV em campos de texto): cabeçalho `id;titulo;modelo;variaveis;tabelas;resumos;arquivado_em;criado_em;atualizado_em`.
   - **Exportação pessoal (`writeMine`):**
-    - `dados.json`: nova chave `builderBoards` com os quadros criados pela participação (`boardsCreatedBy`, omitindo `YOUTH`, igual a `venturesCreatedBy`).
+    - `dados.json`: nova chave `builderBoards` com os quadros criados pela participação envolvidos em `PersonalBoard(workspaceId, familyName, @JsonUnwrapped ExportedBoard)` (igual a `PersonalVenture`), filtrando `if (!youth)` em `loadMine` para que mesmo um membro rebaixado para `YOUTH` nunca receba quadros do Construtor.
 - **Exclusão e retenção:**
   - Saída/remoção do membro: `ON DELETE SET NULL (created_by)` preserva os quadros coletivos da família sem manter vínculo pessoal.
   - Exclusão da família (`FamilyPurgeJob`): `ON DELETE CASCADE` em `builder_boards.workspace_id` remove todos os quadros da família após a carência de 30 dias.
