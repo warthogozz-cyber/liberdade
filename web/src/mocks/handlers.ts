@@ -4659,6 +4659,32 @@ export const handlers = [
         : null
     return HttpResponse.json({ rates, reserve, personalInflation: null })
   }),
+
+  http.post<{ ws: string; kind: string }>(
+    url('/v1/workspaces/:ws/learn/simulations/:kind'),
+    async ({ request, params }) => {
+      if (withoutToken(request)) return csrfInvalid()
+      const workspace = guard(params.ws)
+      if (workspace instanceof Response) return workspace
+      if (mockState.modules[workspace.id]?.learn !== true) {
+        return problem(403, 'module.disabled', 'O módulo Aprender está desligado.')
+      }
+      const body = (await request.json()) as Record<string, unknown>
+      if (params.kind === 'compound') {
+        return HttpResponse.json(mockCompoundSimulation(body))
+      }
+      if (params.kind === 'cash-vs-installments') {
+        return HttpResponse.json(mockCashVsInstallmentsSimulation(body))
+      }
+      if (params.kind === 'debt-vs-save') {
+        return HttpResponse.json(mockDebtVsSaveSimulation(body))
+      }
+      if (params.kind === 'reserve-planner') {
+        return HttpResponse.json(mockReservePlannerSimulation(body))
+      }
+      return problem(404, 'learn.simulation-not-found', 'Simulador não encontrado.')
+    },
+  ),
 ]
 
 const LEARN_MOCK_CATALOG: readonly (readonly [string, readonly string[]])[] = [
@@ -4733,4 +4759,317 @@ function sumQuantities(a: string, b: string): string {
 /** The API refuses a quantity of 10^15 or more (numeric(19,4)). */
 function fitsColumn(quantity: string): boolean {
   return quantity.split('.')[0]!.length <= 15
+}
+
+function fixed2(value: number): string {
+  const rounded = Math.abs(value) < 0.005 ? 0 : value
+  return rounded.toFixed(2)
+}
+
+function monthlyRateFromAnnualPercent(annualPercent: number): number {
+  if (annualPercent === 0) return 0
+  return (1 + annualPercent / 100) ** (1 / 12) - 1
+}
+
+function mockCompoundSimulation(body: Record<string, unknown>) {
+  const initialAmount = Number(body.initialAmount ?? 0)
+  const monthlyContribution = Number(body.monthlyContribution ?? 0)
+  const annualRatePercent = Number(body.annualRatePercent ?? 0)
+  const years = Number(body.years ?? 1)
+  const inflationRaw = body.annualInflationPercent
+  const annualInflationPercent =
+    inflationRaw === null || inflationRaw === undefined ? null : Number(inflationRaw)
+
+  const growth = 1 + monthlyRateFromAnnualPercent(annualRatePercent)
+  const inflationFactor = annualInflationPercent === null ? null : 1 + annualInflationPercent / 100
+  const annualRealRatePercent =
+    inflationFactor === null
+      ? null
+      : fixed2(((1 + annualRatePercent / 100) / inflationFactor - 1) * 100)
+
+  let balance = initialAmount
+  let contributed = initialAmount
+  let cumulativeInflation = 1
+  let lastRealBalance: string | null = null
+  const yearlyRows = []
+
+  for (let month = 1; month <= years * 12; month++) {
+    balance = balance * growth + monthlyContribution
+    contributed += monthlyContribution
+    if (month % 12 === 0) {
+      const year = month / 12
+      let realBalance: string | null = null
+      if (inflationFactor !== null) {
+        cumulativeInflation *= inflationFactor
+        realBalance = fixed2(balance / cumulativeInflation)
+        lastRealBalance = realBalance
+      }
+      yearlyRows.push({
+        year,
+        grossBalance: fixed2(balance),
+        totalContributed: fixed2(contributed),
+        interestEarned: fixed2(balance - contributed),
+        realBalance,
+      })
+    }
+  }
+
+  return {
+    grossTotal: fixed2(balance),
+    totalContributed: fixed2(contributed),
+    interestEarned: fixed2(balance - contributed),
+    realTotal: lastRealBalance,
+    annualRealRatePercent,
+    yearlyRows,
+  }
+}
+
+function mockCashVsInstallmentsSimulation(body: Record<string, unknown>) {
+  const fullPrice = Number(body.fullPrice ?? 0)
+  const cashDiscountPercent = Number(body.cashDiscountPercent ?? 0)
+  const installments = Number(body.installments ?? 2)
+  const annualYieldPercent = Number(body.annualYieldPercent ?? 0)
+  const firstInstallmentToday = Boolean(body.firstInstallmentToday)
+
+  const cashPriceRaw = fullPrice * (1 - cashDiscountPercent / 100)
+  const installmentRaw = fullPrice / installments
+  const monthlyYield = monthlyRateFromAnnualPercent(annualYieldPercent)
+  const growth = 1 + monthlyYield
+
+  let pvRaw: number
+  if (monthlyYield === 0) {
+    pvRaw = fullPrice
+  } else {
+    const pvEnd = (installmentRaw * (1 - growth ** -installments)) / monthlyYield
+    pvRaw = firstInstallmentToday ? pvEnd * growth : pvEnd
+  }
+
+  const cashPrice = Number(fixed2(cashPriceRaw))
+  const installmentsPv = Number(fixed2(pvRaw))
+  const pvDifference = Number(fixed2(installmentsPv - cashPrice))
+  const comparison =
+    pvDifference > 0 ? 'CASH_LOWER_PV' : pvDifference < 0 ? 'INSTALLMENTS_LOWER_PV' : 'TIE'
+  const breakEvenDiscountPercent = fixed2((1 - pvRaw / fullPrice) * 100)
+
+  let balance = cashPriceRaw
+  const schedule = []
+  for (let i = 0; i < installments; i++) {
+    const month = firstInstallmentToday ? i : i + 1
+    const interest = firstInstallmentToday && i === 0 ? 0 : balance * monthlyYield
+    const before = balance
+    balance = balance + interest - installmentRaw
+    schedule.push({
+      month,
+      balanceBefore: fixed2(before),
+      interestEarned: fixed2(interest),
+      payment: fixed2(installmentRaw),
+      balanceAfter: fixed2(balance),
+    })
+  }
+
+  return {
+    cashPrice: fixed2(cashPrice),
+    installmentAmount: fixed2(installmentRaw),
+    installmentsPresentValue: fixed2(installmentsPv),
+    pvDifference: fixed2(pvDifference),
+    endingBalance: fixed2(balance),
+    breakEvenDiscountPercent,
+    comparison,
+    schedule,
+  }
+}
+
+function mockDebtVsSaveSimulation(body: Record<string, unknown>) {
+  const MAX_MONTHS = 600
+  const FALLBACK_HORIZON = 60
+  const debtBalance = Number(body.debtBalance ?? 0)
+  const monthlyDebtRate = Number(body.monthlyDebtInterestPercent ?? 0) / 100
+  const base = Number(body.monthlyBudgetAvailable ?? 0)
+  const extra = Number(body.optionalExtraPayment ?? 0)
+  const savingsRate = monthlyRateFromAnnualPercent(Number(body.referenceAnnualYieldPercent ?? 0))
+  const totalOutlay = base + extra
+  const hasExtra = extra > 0
+  const equivalentAnnualDebtPercent = fixed2(((1 + monthlyDebtRate) ** 12 - 1) * 100)
+
+  function simulatePath(payment: number, deposit: number) {
+    let debt = debtBalance
+    let savings = 0
+    let totalInterest = 0
+    const debtGrowsWarning = monthlyDebtRate > 0 && payment <= debt * monthlyDebtRate
+    let payoffMonths: number | null = null
+    const netArr = [fixed2(savings - debt)]
+    const debtArr = [fixed2(debt)]
+    const savArr = [fixed2(savings)]
+    const intArr = [fixed2(0)]
+
+    for (let month = 1; month <= MAX_MONTHS; month++) {
+      savings *= 1 + savingsRate
+      if (debt > 0) {
+        const interest = debt * monthlyDebtRate
+        totalInterest += interest
+        const afterInterest = debt + interest
+        if (afterInterest <= payment) {
+          savings += deposit + (payment - afterInterest)
+          debt = 0
+          if (payoffMonths === null) payoffMonths = month
+        } else {
+          debt = afterInterest - payment
+          savings += deposit
+        }
+      } else {
+        savings += payment + deposit
+      }
+      netArr.push(fixed2(savings - debt))
+      debtArr.push(fixed2(debt))
+      savArr.push(fixed2(savings))
+      intArr.push(fixed2(totalInterest))
+    }
+    return { payoffMonths, debtGrowsWarning, netArr, debtArr, savArr, intArr }
+  }
+
+  const a = simulatePath(totalOutlay, 0)
+  const b = hasExtra ? simulatePath(base, extra) : a
+
+  let horizonMonths: number
+  if (a.payoffMonths !== null && b.payoffMonths !== null) {
+    horizonMonths = Math.max(a.payoffMonths, b.payoffMonths)
+  } else if (a.payoffMonths !== null) {
+    horizonMonths = a.payoffMonths
+  } else {
+    horizonMonths = FALLBACK_HORIZON
+  }
+
+  const summary = (trace: typeof a) => ({
+    payoffMonths: trace.payoffMonths,
+    payoffExceedsLimit: trace.payoffMonths === null,
+    debtGrowsWarning: trace.debtGrowsWarning,
+    totalInterestPaid: trace.intArr[horizonMonths]!,
+    endingSavings: trace.savArr[horizonMonths]!,
+    endingDebt: trace.debtArr[horizonMonths]!,
+    netPosition: trace.netArr[horizonMonths]!,
+  })
+
+  const payoffFirst = summary(a)
+  const payBaseAndSave = summary(b)
+  const diffNum = Number(payoffFirst.netPosition) - Number(payBaseAndSave.netPosition)
+  const comparison = !hasExtra
+    ? 'NO_EXTRA_PAYMENT'
+    : diffNum > 0
+      ? 'PAYOFF_HIGHER_NET'
+      : diffNum < 0
+        ? 'SAVE_HIGHER_NET'
+        : 'TIE'
+
+  const step = horizonMonths > 36 ? 12 : 1
+  const series = []
+  for (let m = 0; m <= horizonMonths; m++) {
+    if (m === 0 || m === horizonMonths || m % step === 0) {
+      series.push({
+        month: m,
+        payoffFirstNet: a.netArr[m]!,
+        payBaseAndSaveNet: b.netArr[m]!,
+      })
+    }
+  }
+
+  return {
+    equivalentAnnualDebtPercent,
+    horizonMonths,
+    payoffFirst,
+    payBaseAndSave,
+    netDifference: fixed2(diffNum),
+    comparison,
+    series,
+  }
+}
+
+function mockReservePlannerSimulation(body: Record<string, unknown>) {
+  const MAX_MONTHS = 600
+  const FALLBACK_HORIZON = 60
+  const monthlyEssentialCost = Number(body.monthlyEssentialCost ?? 0)
+  const targetMonths = Number(body.targetMonths ?? 1)
+  const currentReserve = Number(body.currentReserve ?? 0)
+  const monthlyDeposit = Number(body.monthlyDeposit ?? 0)
+  const realRaw = body.annualRealReturnPercent
+  const annualRealReturnPercent = realRaw === null || realRaw === undefined ? null : Number(realRaw)
+
+  const targetAmount = monthlyEssentialCost * targetMonths
+  const remainingGap = Math.max(0, targetAmount - currentReserve)
+  const alreadyReached = currentReserve >= targetAmount
+  const currentMonthsCovered = (
+    Math.floor((currentReserve / monthlyEssentialCost) * 10) / 10
+  ).toFixed(1)
+
+  let noDeposit = false
+  let exceedsHorizon = false
+  let monthsWithoutReturn: number | null
+  if (alreadyReached) {
+    monthsWithoutReturn = 0
+  } else if (monthlyDeposit === 0) {
+    noDeposit = true
+    monthsWithoutReturn = null
+  } else {
+    const rawMonths = Math.ceil(remainingGap / monthlyDeposit)
+    if (rawMonths > MAX_MONTHS) {
+      exceedsHorizon = true
+      monthsWithoutReturn = null
+    } else {
+      monthsWithoutReturn = rawMonths
+    }
+  }
+
+  let monthsWithRealReturn: number | null = null
+  let realReturnExceedsHorizon = false
+  const realBalances: number[] | null = annualRealReturnPercent === null ? null : [currentReserve]
+  if (realBalances !== null) {
+    const realGrowth = 1 + monthlyRateFromAnnualPercent(annualRealReturnPercent!)
+    if (alreadyReached) monthsWithRealReturn = 0
+    let balance = currentReserve
+    for (let m = 1; m <= MAX_MONTHS; m++) {
+      balance = balance * realGrowth + monthlyDeposit
+      realBalances.push(balance)
+      if (monthsWithRealReturn === null && balance >= targetAmount) {
+        monthsWithRealReturn = m
+      }
+    }
+    if (monthsWithRealReturn === null) realReturnExceedsHorizon = true
+  }
+
+  const series = []
+  if (alreadyReached) {
+    series.push({
+      month: 0,
+      balanceWithoutReturn: fixed2(currentReserve),
+      balanceWithRealReturn: realBalances === null ? null : fixed2(currentReserve),
+    })
+  } else {
+    let horizon = Math.max(monthsWithoutReturn ?? 0, monthsWithRealReturn ?? 0)
+    if (horizon === 0 || exceedsHorizon || realReturnExceedsHorizon) {
+      horizon = Math.max(horizon, FALLBACK_HORIZON)
+    }
+    horizon = Math.min(horizon, MAX_MONTHS)
+    const step = horizon > 36 ? 12 : 1
+    for (let m = 0; m <= horizon; m++) {
+      if (m === 0 || m === horizon || m % step === 0) {
+        series.push({
+          month: m,
+          balanceWithoutReturn: fixed2(currentReserve + monthlyDeposit * m),
+          balanceWithRealReturn: realBalances === null ? null : fixed2(realBalances[m]!),
+        })
+      }
+    }
+  }
+
+  return {
+    targetAmount: fixed2(targetAmount),
+    remainingGap: fixed2(remainingGap),
+    alreadyReached,
+    currentMonthsCovered,
+    monthsWithoutReturn,
+    noDeposit,
+    exceedsHorizon,
+    monthsWithRealReturn,
+    realReturnExceedsHorizon,
+    series,
+  }
 }

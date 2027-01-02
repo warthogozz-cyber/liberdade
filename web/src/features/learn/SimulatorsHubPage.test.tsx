@@ -1,7 +1,16 @@
 import { cleanup, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '@/shared/testing'
-import { SimulatorPlaceholderPage } from './SimulatorPlaceholderPage'
+
+vi.mock('echarts/core', () => ({
+  init: vi.fn(() => ({ setOption: vi.fn(), resize: vi.fn(), dispose: vi.fn(), on: vi.fn() })),
+  use: vi.fn(),
+}))
+vi.mock('echarts/charts', () => ({ BarChart: {}, LineChart: {}, PieChart: {} }))
+vi.mock('echarts/components', () => ({ DatasetComponent: {}, GridComponent: {} }))
+vi.mock('echarts/renderers', () => ({ SVGRenderer: {} }))
+
+import { SimulatorPage } from './simulators/SimulatorPage'
 import { SimulatorsHubPage } from './SimulatorsHubPage'
 
 afterEach(cleanup)
@@ -32,17 +41,20 @@ describe('SimulatorsHubPage', () => {
     )
   })
 
-  it('placeholderRendersDisclaimerAndBcbLink', () => {
-    renderWithProviders(<SimulatorPlaceholderPage />, {
+  it('unknownSimulatorKindShowsFriendlyFallbackWithDisclaimer', () => {
+    renderWithProviders(<SimulatorPage />, {
       path: '/mais/aprender/simuladores/:kind',
-      route: '/mais/aprender/simuladores/compound',
+      route: '/mais/aprender/simuladores/desconhecido',
     })
 
     expect(screen.getByRole('note')).toHaveTextContent(
       'Conteúdo educativo. Não é recomendação de investimento.',
     )
     expect(
-      screen.getByRole('link', { name: 'Abrir Calculadora do Cidadão (BCB)' }),
-    ).toHaveAttribute('href', 'https://www3.bcb.gov.br/CALCIDADAO/')
+      screen.getByRole('heading', { level: 1, name: 'Simulador não encontrado' }),
+    ).toBeVisible()
+    expect(
+      screen.getAllByRole('link', { name: 'Voltar para simuladores' }).length,
+    ).toBeGreaterThanOrEqual(1)
   })
 })
