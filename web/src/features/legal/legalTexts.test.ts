@@ -26,6 +26,7 @@ describe('legal texts', () => {
       'privacy-2026-11.5',
       'privacy-2026-11.6',
       'privacy-2026-11.7',
+      'privacy-2026-11.8',
       'privacy-2026-12',
       'privacy-2026-12.1',
       'privacy-2026-12.2',
@@ -34,6 +35,7 @@ describe('legal texts', () => {
       'privacy-2026-12.5',
       'privacy-2026-12.6',
       'privacy-2026-12.7',
+      'privacy-2026-12.8',
       'terms-2026-11',
       'terms-2026-12',
     ])
@@ -51,7 +53,7 @@ describe('legal texts', () => {
   })
 
   it('latestIsEmbedded', () => {
-    expect(legalConfig.latest).toEqual({ terms: 'terms-2026-12', privacy: 'privacy-2026-12.7' })
+    expect(legalConfig.latest).toEqual({ terms: 'terms-2026-12', privacy: 'privacy-2026-12.8' })
     expect(legalConfig.texts).toHaveProperty([legalConfig.latest.terms])
     expect(legalConfig.texts).toHaveProperty([legalConfig.latest.privacy])
   })
@@ -144,7 +146,6 @@ describe('legal texts', () => {
   })
 
   it('privacy 11.7 and 12.7 explain the optional Aprender module', () => {
-    expect(legalConfig.latest.privacy).toBe('privacy-2026-12.7')
     for (const version of ['privacy-2026-11.7', 'privacy-2026-12.7']) {
       const text = legalConfig.texts[version]
       expect(text.updatedAt).toBe('1 de janeiro de 2027')
@@ -153,6 +154,24 @@ describe('legal texts', () => {
         .join(' ')
       expect(shown).toContain('Módulo opcional Aprender')
       expect(shown).toContain('Os simuladores não guardam os valores digitados.')
+    }
+  })
+
+  it('privacy 11.8 and 12.8 explain the optional Construtor module', () => {
+    expect(legalConfig.latest.privacy).toBe('privacy-2026-12.8')
+    for (const version of ['privacy-2026-11.8', 'privacy-2026-12.8']) {
+      const text = legalConfig.texts[version]
+      expect(text.updatedAt).toBe('2 de janeiro de 2027')
+      const shown = idsOf(text)
+        .map((id) => legalMessages[id as keyof typeof legalMessages])
+        .join(' ')
+      expect(shown).toContain('Módulo opcional Construtor')
+      expect(shown).toContain(
+        'Simulações "e se?" feitas pelo Leitor ficam só na memória do aparelho',
+      )
+      expect(shown).toContain(
+        'variáveis conectadas apenas leem indicadores públicos ou totais da família',
+      )
     }
   })
 

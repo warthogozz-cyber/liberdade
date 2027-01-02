@@ -146,7 +146,7 @@ describe('PrivacyPolicyPage', () => {
 
     await waitFor(() => expect(asked).toBe(true))
     expect(
-      await screen.findByText(/Versão privacy-2026-12\.7 · atualizada em 1 de janeiro de 2027/),
+      await screen.findByText(/Versão privacy-2026-12\.8 · atualizada em 2 de janeiro de 2027/),
     ).toBeVisible()
   })
 })

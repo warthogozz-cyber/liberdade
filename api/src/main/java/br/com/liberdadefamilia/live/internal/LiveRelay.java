@@ -1,5 +1,7 @@
 package br.com.liberdadefamilia.live.internal;
 
+import br.com.liberdadefamilia.builder.BuilderBoardChanged;
+import br.com.liberdadefamilia.builder.BuilderBoardDeleted;
 import br.com.liberdadefamilia.gamification.AchievementsEarned;
 import br.com.liberdadefamilia.learn.LearnProgressChanged;
 import br.com.liberdadefamilia.ledger.AccountChanged;
@@ -158,6 +160,16 @@ class LiveRelay {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     void on(VentureDeleted event) {
         send(event.workspaceId(), "venture", event.ventureId(), new NoYouth(), ModuleKey.VENTURES);
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    void on(BuilderBoardChanged event) {
+        send(event.workspaceId(), "builder", event.boardId(), new NoYouth(), ModuleKey.BUILDER);
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    void on(BuilderBoardDeleted event) {
+        send(event.workspaceId(), "builder", event.boardId(), new NoYouth(), ModuleKey.BUILDER);
     }
 
     /** The list, the comparison and the products screens all refetch on this one notice; it names no item (D10). */

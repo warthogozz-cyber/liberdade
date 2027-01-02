@@ -6,6 +6,7 @@ import br.com.liberdadefamilia.billing.CheckoutStarted;
 import br.com.liberdadefamilia.billing.PlanActivated;
 import br.com.liberdadefamilia.billing.PlanEnded;
 import br.com.liberdadefamilia.billing.RefundRequested;
+import br.com.liberdadefamilia.builder.BuilderBoardDeleted;
 import br.com.liberdadefamilia.identity.PasskeyRemoved;
 import br.com.liberdadefamilia.identity.SignedIn;
 import br.com.liberdadefamilia.ledger.StatementImported;
@@ -155,6 +156,11 @@ class AuditListeners {
     @EventListener
     void on(VentureDeleted event) {
         record(event.workspaceId(), event.actorUserId(), "venture.deleted", "VENTURE", event.ventureId(), Map.of());
+    }
+
+    @EventListener
+    void on(BuilderBoardDeleted event) {
+        record(event.workspaceId(), event.actorUserId(), "builder.board_deleted", "BOARD", event.boardId(), Map.of());
     }
 
     @EventListener

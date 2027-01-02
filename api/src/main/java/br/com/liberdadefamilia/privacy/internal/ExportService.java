@@ -6,6 +6,8 @@ import br.com.liberdadefamilia.audit.AuditTrail;
 import br.com.liberdadefamilia.billing.BillingExport;
 import br.com.liberdadefamilia.billing.ExportedOrder;
 import br.com.liberdadefamilia.billing.ExportedPlan;
+import br.com.liberdadefamilia.builder.BuilderExport;
+import br.com.liberdadefamilia.builder.ExportedBoard;
 import br.com.liberdadefamilia.gamification.AchievementExport;
 import br.com.liberdadefamilia.gamification.ExportedAchievement;
 import br.com.liberdadefamilia.identity.UserDirectory;
@@ -91,7 +93,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Service
 class ExportService {
 
-    private static final int FORMAT_VERSION = 16;
+    private static final int FORMAT_VERSION = 17;
     private static final ZoneId FORTALEZA = ZoneId.of("America/Fortaleza");
     private static final List<String> TRANSACTION_HEADER = List.of(
             "data",
@@ -199,6 +201,12 @@ class ExportService {
             String familyName,
             @JsonUnwrapped ExportedVenture venture) {}
 
+    /** A Construtor board the person created, with the family it belongs to. */
+    private record PersonalBoard(
+            UUID workspaceId,
+            String familyName,
+            @JsonUnwrapped ExportedBoard board) {}
+
     /** An achievement the person earned, with the family it belongs to. */
     private record PersonalAchievement(UUID workspaceId, String key, Instant earnedAt) {}
 
@@ -220,6 +228,7 @@ class ExportService {
             List<PersonalRule> recurringRules,
             List<PersonalContribution> goalContributions,
             List<PersonalVenture> ventures,
+            List<PersonalBoard> builderBoards,
             List<PersonalAchievement> achievements,
             List<PersonalLearningProgress> learningProgress,
             Map<UUID, Map<UUID, String>> names) {}
@@ -259,6 +268,7 @@ class ExportService {
             List<ExportedContribution> goalContributions,
             ExportedReserveSettings reserve,
             List<ExportedVenture> ventures,
+            List<ExportedBoard> builderBoards,
             List<ExportedMarket> markets,
             @Nullable ExportedMarketHome marketHome,
             List<ExportedProduct> products,
@@ -282,6 +292,7 @@ class ExportService {
     private final MarketsExport markets;
     private final AchievementExport achievements;
     private final LearnExport learn;
+    private final BuilderExport builder;
     private final BillingExport billing;
     private final AuditTrail audit;
     private final ConsentService consents;
@@ -300,6 +311,7 @@ class ExportService {
             MarketsExport markets,
             AchievementExport achievements,
             LearnExport learn,
+            BuilderExport builder,
             BillingExport billing,
             AuditTrail audit,
             ConsentService consents,
@@ -315,6 +327,7 @@ class ExportService {
         this.markets = markets;
         this.achievements = achievements;
         this.learn = learn;
+        this.builder = builder;
         this.billing = billing;
         this.audit = audit;
         this.consents = consents;
@@ -371,6 +384,7 @@ class ExportService {
         List<PersonalRule> rules = new ArrayList<>();
         List<PersonalContribution> contributions = new ArrayList<>();
         List<PersonalVenture> personalVentures = new ArrayList<>();
+        List<PersonalBoard> personalBoards = new ArrayList<>();
         List<PersonalAchievement> earned = new ArrayList<>();
         List<PersonalLearningProgress> learningProgress = new ArrayList<>();
         Map<UUID, Map<UUID, String>> names = new HashMap<>();
@@ -424,6 +438,11 @@ class ExportService {
             for (ExportedVenture v : ventures.venturesCreatedBy(m.workspaceId(), m.membershipId())) {
                 personalVentures.add(new PersonalVenture(m.workspaceId(), family, v));
             }
+            if (!youth) {
+                for (ExportedBoard b : builder.boardsCreatedBy(m.workspaceId(), m.membershipId())) {
+                    personalBoards.add(new PersonalBoard(m.workspaceId(), family, b));
+                }
+            }
             for (ExportedAchievement a : achievements.of(m.workspaceId(), m.membershipId())) {
                 earned.add(new PersonalAchievement(m.workspaceId(), a.key(), a.earnedAt()));
             }
@@ -470,6 +489,7 @@ class ExportService {
                 rules,
                 contributions,
                 personalVentures,
+                personalBoards,
                 earned,
                 learningProgress,
                 names);
@@ -499,6 +519,7 @@ class ExportService {
                 planning.contributions(workspaceId),
                 planning.reserveSettings(workspaceId),
                 ventures.ventures(workspaceId),
+                builder.boards(workspaceId),
                 markets.familyMarkets(workspaceId),
                 markets.home(workspaceId).orElse(null),
                 markets.products(workspaceId),
@@ -576,6 +597,7 @@ class ExportService {
         root.put("recurringRules", data.recurringRules());
         root.put("goalContributions", data.goalContributions());
         root.put("ventures", data.ventures());
+        root.put("builderBoards", data.builderBoards());
         root.put("achievements", data.achievements());
         root.put("learningProgress", data.learningProgress());
 
@@ -665,6 +687,7 @@ class ExportService {
         root.put("reserveTargetMonths", data.reserve().targetMonths());
         root.put("manualMonthlyCost", data.reserve().manualMonthlyCost());
         root.put("ventures", data.ventures());
+        root.put("builderBoards", data.builderBoards());
         root.put("markets", data.markets());
         root.put("marketHome", data.marketHome());
         root.put("products", data.products());
@@ -1118,6 +1141,34 @@ class ExportService {
                         templateRows,
                         Set.of(5)));
         files.put("feira-nao-juntar.csv", csv.toBytes(List.of("produto_a", "produto_b"), dismissalRows));
+        List<List<String>> builderRows = new ArrayList<>();
+        for (ExportedBoard b : data.builderBoards()) {
+            Instant archivedAt = b.archivedAt();
+            builderRows.add(List.of(
+                    b.id().toString(),
+                    b.title(),
+                    orEmpty(b.templateSlug()),
+                    Integer.toString(b.variableCount()),
+                    Integer.toString(b.tableCount()),
+                    Integer.toString(b.summaryCount()),
+                    archivedAt == null ? "" : archivedAt.toString(),
+                    b.createdAt().toString(),
+                    b.updatedAt().toString()));
+        }
+        files.put(
+                "construtor-quadros.csv",
+                csv.toBytes(
+                        List.of(
+                                "id",
+                                "titulo",
+                                "modelo",
+                                "variaveis",
+                                "tabelas",
+                                "resumos",
+                                "arquivado_em",
+                                "criado_em",
+                                "atualizado_em"),
+                        builderRows));
         zip(out, files);
     }
 
