@@ -49,9 +49,9 @@ final class BuilderViews {
             Instant createdAt,
             Instant updatedAt) {}
 
-    record TemplatesListView(List<TemplateView> templates) {}
+    record BuilderTemplatesListView(List<BuilderTemplateView> templates) {}
 
-    record TemplateView(
+    record BuilderTemplateView(
             String slug,
             String title,
             String description,

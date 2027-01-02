@@ -1129,6 +1129,397 @@
         ]
       }
     },
+    "/v1/workspaces/{ws}/builder/boards": {
+      "get": {
+        "operationId": "listBoards",
+        "parameters": [
+          {
+            "description": "Workspace (family) id",
+            "in": "path",
+            "name": "ws",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardsListView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "builder-controller"
+        ]
+      },
+      "post": {
+        "operationId": "createBoard",
+        "parameters": [
+          {
+            "description": "Workspace (family) id",
+            "in": "path",
+            "name": "ws",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBoardRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardDetailView"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "tags": [
+          "builder-controller"
+        ]
+      }
+    },
+    "/v1/workspaces/{ws}/builder/boards/{id}": {
+      "delete": {
+        "operationId": "deleteBoard",
+        "parameters": [
+          {
+            "description": "Workspace (family) id",
+            "in": "path",
+            "name": "ws",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "builder-controller"
+        ]
+      },
+      "get": {
+        "operationId": "getBoard",
+        "parameters": [
+          {
+            "description": "Workspace (family) id",
+            "in": "path",
+            "name": "ws",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardDetailView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "builder-controller"
+        ]
+      },
+      "put": {
+        "operationId": "updateBoard",
+        "parameters": [
+          {
+            "description": "Workspace (family) id",
+            "in": "path",
+            "name": "ws",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateBoardRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardDetailView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "builder-controller"
+        ]
+      }
+    },
+    "/v1/workspaces/{ws}/builder/boards/{id}/archive": {
+      "post": {
+        "operationId": "archiveBoard",
+        "parameters": [
+          {
+            "description": "Workspace (family) id",
+            "in": "path",
+            "name": "ws",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardDetailView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "builder-controller"
+        ]
+      }
+    },
+    "/v1/workspaces/{ws}/builder/boards/{id}/duplicate": {
+      "post": {
+        "operationId": "duplicateBoard",
+        "parameters": [
+          {
+            "description": "Workspace (family) id",
+            "in": "path",
+            "name": "ws",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardDetailView"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "tags": [
+          "builder-controller"
+        ]
+      }
+    },
+    "/v1/workspaces/{ws}/builder/boards/{id}/unarchive": {
+      "post": {
+        "operationId": "unarchiveBoard",
+        "parameters": [
+          {
+            "description": "Workspace (family) id",
+            "in": "path",
+            "name": "ws",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardDetailView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "builder-controller"
+        ]
+      }
+    },
+    "/v1/workspaces/{ws}/builder/evaluate": {
+      "post": {
+        "operationId": "evaluateBoard",
+        "parameters": [
+          {
+            "description": "Workspace (family) id",
+            "in": "path",
+            "name": "ws",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvaluateBoardRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluationResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "builder-controller"
+        ]
+      }
+    },
+    "/v1/workspaces/{ws}/builder/templates": {
+      "get": {
+        "operationId": "listBuilderTemplates",
+        "parameters": [
+          {
+            "description": "Workspace (family) id",
+            "in": "path",
+            "name": "ws",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuilderTemplatesListView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "builder-controller"
+        ]
+      }
+    },
     "/v1/workspaces/{ws}/categories": {
       "get": {
         "operationId": "listCategories",
@@ -3984,7 +4375,8 @@
                 "gamification",
                 "ventures",
                 "markets",
-                "learn"
+                "learn",
+                "builder"
               ]
             }
           }
@@ -5770,6 +6162,198 @@
           }
         }
       },
+      "BindingSnapshot": {
+        "type": "object",
+        "properties": {
+          "referenceDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "sourceName": {
+            "type": "string",
+            "nullable": true
+          },
+          "sourceUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "stale": {
+            "type": "boolean"
+          },
+          "unavailable": {
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "value": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "BoardDefinition": {
+        "type": "object",
+        "properties": {
+          "chart": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChartDef"
+              }
+            ],
+            "nullable": true
+          },
+          "schemaVersion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "summaries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SummaryDef"
+            }
+          },
+          "tables": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TableDef"
+            }
+          },
+          "variables": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VariableDef"
+            }
+          }
+        }
+      },
+      "BoardDetailView": {
+        "type": "object",
+        "properties": {
+          "archivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/BoardDefinition"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "evaluated": {
+            "$ref": "#/components/schemas/EvaluationResult"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "schemaVersion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "templateSlug": {
+            "type": "string",
+            "nullable": true
+          },
+          "title": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "BoardSummaryView": {
+        "type": "object",
+        "properties": {
+          "archivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "hasErrors": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "summaryCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "tableCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "templateSlug": {
+            "type": "string",
+            "nullable": true
+          },
+          "title": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "variableCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "BoardsListView": {
+        "type": "object",
+        "properties": {
+          "activeCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "boards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BoardSummaryView"
+            }
+          },
+          "connectedVariablesAvailable": {
+            "type": "boolean"
+          },
+          "freeLimit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "limitReached": {
+            "type": "boolean"
+          }
+        }
+      },
       "BreakEvenView": {
         "type": "object",
         "properties": {
@@ -5850,6 +6434,43 @@
             "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
             "type": "string",
             "example": "2026-11"
+          }
+        }
+      },
+      "BuilderTemplateView": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/BoardDefinition"
+          },
+          "description": {
+            "type": "string"
+          },
+          "educationalNotice": {
+            "type": "boolean"
+          },
+          "evaluated": {
+            "$ref": "#/components/schemas/EvaluationResult"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      },
+      "BuilderTemplatesListView": {
+        "type": "object",
+        "properties": {
+          "templates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BuilderTemplateView"
+            }
           }
         }
       },
@@ -6049,6 +6670,30 @@
           }
         }
       },
+      "ChartDef": {
+        "type": "object",
+        "properties": {
+          "labelColumnSlug": {
+            "type": "string"
+          },
+          "tableSlug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "BAR",
+              "LINE"
+            ]
+          },
+          "valueColumnSlug": {
+            "type": "string"
+          }
+        }
+      },
       "CheckoutView": {
         "type": "object",
         "properties": {
@@ -6068,6 +6713,42 @@
           "removed": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "ColumnDef": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "MONEY",
+              "PERCENT",
+              "NUMBER",
+              "TEXT",
+              "FORMULA"
+            ]
+          },
+          "formula": {
+            "type": "string",
+            "nullable": true
+          },
+          "label": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "MONEY",
+              "PERCENT",
+              "NUMBER",
+              "TEXT",
+              "FORMULA"
+            ]
           }
         }
       },
@@ -6467,6 +7148,35 @@
               "WALLET",
               "INVESTMENT"
             ]
+          }
+        }
+      },
+      "CreateBoardRequest": {
+        "type": "object",
+        "properties": {
+          "definition": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BoardDefinition"
+              }
+            ],
+            "nullable": true
+          },
+          "description": {
+            "maxLength": 240,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "templateSlug": {
+            "type": "string",
+            "nullable": true
+          },
+          "title": {
+            "maxLength": 80,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
           }
         }
       },
@@ -7116,6 +7826,97 @@
           }
         }
       },
+      "EvaluateBoardRequest": {
+        "required": [
+          "definition"
+        ],
+        "type": "object",
+        "properties": {
+          "definition": {
+            "$ref": "#/components/schemas/BoardDefinition"
+          }
+        }
+      },
+      "EvaluatedCell": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FormulaError"
+              }
+            ],
+            "nullable": true
+          },
+          "formatted": {
+            "type": "string",
+            "nullable": true
+          },
+          "raw": {
+            "type": "string",
+            "nullable": true
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "MONEY",
+              "PERCENT",
+              "NUMBER",
+              "TEXT",
+              "FORMULA"
+            ]
+          }
+        }
+      },
+      "EvaluatedTable": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/components/schemas/EvaluatedCell"
+              }
+            }
+          }
+        }
+      },
+      "EvaluationResult": {
+        "type": "object",
+        "properties": {
+          "cycleNodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "hasErrors": {
+            "type": "boolean"
+          },
+          "hasOfficialIndicators": {
+            "type": "boolean"
+          },
+          "summaries": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/EvaluatedCell"
+            }
+          },
+          "tables": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/EvaluatedTable"
+            }
+          },
+          "variables": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/EvaluatedCell"
+            }
+          }
+        }
+      },
       "FamilyItem": {
         "type": "object",
         "properties": {
@@ -7291,6 +8092,28 @@
           }
         },
         "nullable": true
+      },
+      "FormulaError": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "SYNTAX_ERROR",
+              "UNKNOWN_REF",
+              "CYCLE",
+              "DIV_ZERO",
+              "TYPE_ERROR",
+              "DOMAIN_ERROR",
+              "OVERFLOW",
+              "LIMIT_EXCEEDED",
+              "DISCONNECTED_BINDING"
+            ]
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
       },
       "GeocodeRequest": {
         "required": [
@@ -8580,7 +9403,8 @@
               "gamification",
               "ventures",
               "markets",
-              "learn"
+              "learn",
+              "builder"
             ]
           }
         }
@@ -9952,6 +10776,20 @@
           }
         }
       },
+      "RowDef": {
+        "type": "object",
+        "properties": {
+          "cells": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "id": {
+            "type": "string"
+          }
+        }
+      },
       "SaveReceiptRequest": {
         "required": [
           "chave"
@@ -10484,6 +11322,30 @@
           }
         }
       },
+      "SummaryDef": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": [
+              "MONEY",
+              "PERCENT",
+              "NUMBER",
+              "TEXT",
+              "FORMULA"
+            ]
+          },
+          "formula": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          }
+        }
+      },
       "SupplyInput": {
         "type": "object",
         "properties": {
@@ -10556,6 +11418,29 @@
               "ML",
               "UN"
             ]
+          }
+        }
+      },
+      "TableDef": {
+        "type": "object",
+        "properties": {
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ColumnDef"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RowDef"
+            }
+          },
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
           }
         }
       },
@@ -10992,6 +11877,34 @@
               "WALLET",
               "INVESTMENT"
             ]
+          }
+        }
+      },
+      "UpdateBoardRequest": {
+        "required": [
+          "definition",
+          "title",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "definition": {
+            "$ref": "#/components/schemas/BoardDefinition"
+          },
+          "description": {
+            "maxLength": 240,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "title": {
+            "maxLength": 80,
+            "minLength": 0,
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -11447,6 +12360,81 @@
           "version": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "VariableBinding": {
+        "type": "object",
+        "properties": {
+          "fallbackValue": {
+            "type": "string",
+            "nullable": true
+          },
+          "snapshot": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BindingSnapshot"
+              }
+            ],
+            "nullable": true
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "INDICATOR_SELIC_TARGET",
+              "INDICATOR_CDI",
+              "INDICATOR_IPCA_12M",
+              "LEDGER_MONTH_INCOME",
+              "LEDGER_MONTH_EXPENSE",
+              "LEDGER_ACTIVE_BALANCE",
+              "PLANNING_RESERVE_BALANCE",
+              "PLANNING_RESERVE_MONTHLY_COST"
+            ]
+          }
+        }
+      },
+      "VariableDef": {
+        "type": "object",
+        "properties": {
+          "binding": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VariableBinding"
+              }
+            ],
+            "nullable": true
+          },
+          "formula": {
+            "type": "string",
+            "nullable": true
+          },
+          "label": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "MANUAL",
+              "FORMULA",
+              "CONNECTED"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "MONEY",
+              "PERCENT",
+              "NUMBER",
+              "TEXT",
+              "FORMULA"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "nullable": true
           }
         }
       },

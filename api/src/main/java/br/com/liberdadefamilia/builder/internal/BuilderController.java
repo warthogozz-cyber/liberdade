@@ -7,9 +7,9 @@ import static br.com.liberdadefamilia.workspace.Role.VIEWER;
 import br.com.liberdadefamilia.builder.domain.EvaluationResult;
 import br.com.liberdadefamilia.builder.internal.BuilderViews.BoardDetailView;
 import br.com.liberdadefamilia.builder.internal.BuilderViews.BoardsListView;
+import br.com.liberdadefamilia.builder.internal.BuilderViews.BuilderTemplatesListView;
 import br.com.liberdadefamilia.builder.internal.BuilderViews.CreateBoardRequest;
 import br.com.liberdadefamilia.builder.internal.BuilderViews.EvaluateBoardRequest;
-import br.com.liberdadefamilia.builder.internal.BuilderViews.TemplatesListView;
 import br.com.liberdadefamilia.builder.internal.BuilderViews.UpdateBoardRequest;
 import br.com.liberdadefamilia.workspace.ModuleKey;
 import br.com.liberdadefamilia.workspace.RequiresModule;
@@ -50,7 +50,7 @@ class BuilderController {
     @GetMapping("/v1/workspaces/{ws}/builder/templates")
     @WorkspaceScoped(allow = {OWNER, ADULT, VIEWER})
     @RequiresModule(ModuleKey.BUILDER)
-    TemplatesListView listTemplates(WorkspaceMember member) {
+    BuilderTemplatesListView listBuilderTemplates(WorkspaceMember member) {
         return service.templates();
     }
 

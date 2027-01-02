@@ -116,7 +116,7 @@ class BuilderExportIT {
         Map<String, byte[]> files = unzip(export.getResponse().getContentAsByteArray());
         byte[] csvBytes = files.get("construtor-quadros.csv");
         String csv = new String(csvBytes, 3, csvBytes.length - 3, StandardCharsets.UTF_8);
-        assertThat(csv).contains(";'=SOMA(1;2);");
+        assertThat(csv).contains(";\"'=SOMA(1;2)\";");
     }
 
     @Test

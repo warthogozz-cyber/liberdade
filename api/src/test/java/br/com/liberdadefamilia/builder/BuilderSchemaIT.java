@@ -120,11 +120,12 @@ class BuilderSchemaIT {
                 .param("member", adultMember)
                 .update();
 
-        UUID remainingCreator = jdbc.sql("select created_by from builder_boards where id = :id")
+        long keptWithNullCreator = jdbc.sql(
+                        "select count(*) from builder_boards where id = :id and created_by is null")
                 .param("id", boardId)
-                .query((rs, rowNum) -> rs.getObject("created_by", UUID.class))
+                .query(Long.class)
                 .single();
-        assertThat(remainingCreator).isNull();
+        assertThat(keptWithNullCreator).isEqualTo(1);
     }
 
     @Test

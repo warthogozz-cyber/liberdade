@@ -14,9 +14,9 @@ import br.com.liberdadefamilia.builder.domain.EvaluationResult;
 import br.com.liberdadefamilia.builder.internal.BuilderViews.BoardDetailView;
 import br.com.liberdadefamilia.builder.internal.BuilderViews.BoardSummaryView;
 import br.com.liberdadefamilia.builder.internal.BuilderViews.BoardsListView;
+import br.com.liberdadefamilia.builder.internal.BuilderViews.BuilderTemplateView;
+import br.com.liberdadefamilia.builder.internal.BuilderViews.BuilderTemplatesListView;
 import br.com.liberdadefamilia.builder.internal.BuilderViews.CreateBoardRequest;
-import br.com.liberdadefamilia.builder.internal.BuilderViews.TemplateView;
-import br.com.liberdadefamilia.builder.internal.BuilderViews.TemplatesListView;
 import br.com.liberdadefamilia.builder.internal.BuilderViews.UpdateBoardRequest;
 import br.com.liberdadefamilia.workspace.WorkspaceMember;
 import java.nio.charset.StandardCharsets;
@@ -65,9 +65,9 @@ class BuilderBoardService {
                 summaries, activeCount, BoardLimits.FREE_ACTIVE_BOARDS, limitReached, connectedAvailable);
     }
 
-    TemplatesListView templates() {
-        List<TemplateView> list = BoardTemplates.all().stream()
-                .map(t -> new TemplateView(
+    BuilderTemplatesListView templates() {
+        List<BuilderTemplateView> list = BoardTemplates.all().stream()
+                .map(t -> new BuilderTemplateView(
                         t.slug(),
                         t.title(),
                         t.description(),
@@ -76,7 +76,7 @@ class BuilderBoardService {
                         t.definition(),
                         BoardEvaluator.evaluate(t.definition())))
                 .toList();
-        return new TemplatesListView(list);
+        return new BuilderTemplatesListView(list);
     }
 
     @Transactional(readOnly = true)

@@ -500,6 +500,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{ws}/builder/boards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listBoards"];
+        put?: never;
+        post: operations["createBoard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{ws}/builder/boards/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getBoard"];
+        put: operations["updateBoard"];
+        post?: never;
+        delete: operations["deleteBoard"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{ws}/builder/boards/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["archiveBoard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{ws}/builder/boards/{id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["duplicateBoard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{ws}/builder/boards/{id}/unarchive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["unarchiveBoard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{ws}/builder/evaluate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["evaluateBoard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{ws}/builder/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listBuilderTemplates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{ws}/categories": {
         parameters: {
             query?: never;
@@ -1916,6 +2028,75 @@ export interface components {
             status: "OK" | "INSUFFICIENT_DATA";
             window: string;
         };
+        BindingSnapshot: {
+            /** Format: date */
+            referenceDate: string | null;
+            sourceName: string | null;
+            sourceUrl: string | null;
+            stale: boolean;
+            unavailable: boolean;
+            /** Format: date-time */
+            updatedAt: string | null;
+            value: string | null;
+        };
+        BoardDefinition: {
+            chart: components["schemas"]["ChartDef"] | null;
+            /** Format: int32 */
+            schemaVersion: number;
+            summaries: components["schemas"]["SummaryDef"][];
+            tables: components["schemas"]["TableDef"][];
+            variables: components["schemas"]["VariableDef"][];
+        };
+        BoardDetailView: {
+            /** Format: date-time */
+            archivedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            definition: components["schemas"]["BoardDefinition"];
+            description: string | null;
+            evaluated: components["schemas"]["EvaluationResult"];
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            schemaVersion: number;
+            templateSlug: string | null;
+            title: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int32 */
+            version: number;
+        };
+        BoardSummaryView: {
+            /** Format: date-time */
+            archivedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            description: string | null;
+            hasErrors: boolean;
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            summaryCount: number;
+            /** Format: int32 */
+            tableCount: number;
+            templateSlug: string | null;
+            title: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int32 */
+            variableCount: number;
+            /** Format: int32 */
+            version: number;
+        };
+        BoardsListView: {
+            /** Format: int32 */
+            activeCount: number;
+            boards: components["schemas"]["BoardSummaryView"][];
+            connectedVariablesAvailable: boolean;
+            /** Format: int32 */
+            freeLimit: number;
+            limitReached: boolean;
+        };
         BreakEvenView: {
             revenue: components["schemas"]["Money"] | null;
             /** @enum {string} */
@@ -1940,6 +2121,18 @@ export interface components {
             lines: components["schemas"]["BudgetLineView"][];
             /** @example 2026-11 */
             month: string;
+        };
+        BuilderTemplateView: {
+            category: string;
+            definition: components["schemas"]["BoardDefinition"];
+            description: string;
+            educationalNotice: boolean;
+            evaluated: components["schemas"]["EvaluationResult"];
+            slug: string;
+            title: string;
+        };
+        BuilderTemplatesListView: {
+            templates: components["schemas"]["BuilderTemplateView"][];
         };
         CashVsInstallmentsRequest: {
             /** @example 11.15 */
@@ -2000,6 +2193,14 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        ChartDef: {
+            labelColumnSlug: string;
+            tableSlug: string;
+            title: string;
+            /** @enum {string} */
+            type: "BAR" | "LINE";
+            valueColumnSlug: string;
+        };
         CheckoutView: {
             /** Format: uri */
             checkoutUrl: string;
@@ -2009,6 +2210,15 @@ export interface components {
         ClearedView: {
             /** Format: int32 */
             removed: number;
+        };
+        ColumnDef: {
+            /** @enum {string|null} */
+            format: "MONEY" | "PERCENT" | "NUMBER" | "TEXT" | "FORMULA" | null;
+            formula: string | null;
+            label: string;
+            slug: string;
+            /** @enum {string} */
+            type: "MONEY" | "PERCENT" | "NUMBER" | "TEXT" | "FORMULA";
         };
         CompareItemView: {
             common: boolean;
@@ -2142,6 +2352,12 @@ export interface components {
             ownerMembershipId?: string | null;
             /** @enum {string} */
             type: "CHECKING" | "SAVINGS" | "CASH" | "CREDIT_CARD" | "WALLET" | "INVESTMENT";
+        };
+        CreateBoardRequest: {
+            definition: components["schemas"]["BoardDefinition"] | null;
+            description: string | null;
+            templateSlug: string | null;
+            title: string | null;
         };
         CreateCategoryRequest: {
             /** @enum {string|null} */
@@ -2332,6 +2548,37 @@ export interface components {
             /** @enum {string|null} */
             unit: "UN" | "KG" | "G" | "L" | "ML" | "CX" | "PCT" | "DZ" | null;
         };
+        EvaluateBoardRequest: {
+            definition: components["schemas"]["BoardDefinition"];
+        };
+        EvaluatedCell: {
+            error: components["schemas"]["FormulaError"] | null;
+            formatted: string | null;
+            raw: string | null;
+            /** @enum {string} */
+            type: "MONEY" | "PERCENT" | "NUMBER" | "TEXT" | "FORMULA";
+        };
+        EvaluatedTable: {
+            rows: {
+                [key: string]: {
+                    [key: string]: components["schemas"]["EvaluatedCell"];
+                };
+            };
+        };
+        EvaluationResult: {
+            cycleNodes: string[];
+            hasErrors: boolean;
+            hasOfficialIndicators: boolean;
+            summaries: {
+                [key: string]: components["schemas"]["EvaluatedCell"];
+            };
+            tables: {
+                [key: string]: components["schemas"]["EvaluatedTable"];
+            };
+            variables: {
+                [key: string]: components["schemas"]["EvaluatedCell"];
+            };
+        };
         FamilyItem: {
             /** @enum {string|null} */
             kind: "SUPERMARKET" | "CONVENIENCE" | "GREENGROCER" | "MARKETPLACE" | null;
@@ -2384,6 +2631,11 @@ export interface components {
             /** Format: date */
             validUntil: string | null;
         } | null;
+        FormulaError: {
+            /** @enum {string} */
+            code: "SYNTAX_ERROR" | "UNKNOWN_REF" | "CYCLE" | "DIV_ZERO" | "TYPE_ERROR" | "DOMAIN_ERROR" | "OVERFLOW" | "LIMIT_EXCEEDED" | "DISCONNECTED_BINDING";
+            detail: string;
+        };
         GeocodeRequest: {
             /** @example Rua Exemplo 10 */
             query: string;
@@ -2792,7 +3044,7 @@ export interface components {
         ModuleView: {
             enabled: boolean;
             /** @enum {string} */
-            key: "planning" | "indicators" | "gamification" | "ventures" | "markets" | "learn";
+            key: "planning" | "indicators" | "gamification" | "ventures" | "markets" | "learn" | "builder";
         };
         Money: {
             /** @example 12.34 */
@@ -3219,6 +3471,12 @@ export interface components {
             /** Format: int32 */
             targetMonths: number;
         };
+        RowDef: {
+            cells: {
+                [key: string]: string;
+            };
+            id: string;
+        };
         SaveReceiptRequest: {
             /** @description The 44 positions; spaces and dots are ignored */
             chave: string;
@@ -3401,6 +3659,13 @@ export interface components {
         SuggestionsView: {
             pairs: components["schemas"]["SuggestedPair"][];
         };
+        SummaryDef: {
+            /** @enum {string} */
+            format: "MONEY" | "PERCENT" | "NUMBER" | "TEXT" | "FORMULA";
+            formula: string;
+            label: string;
+            slug: string;
+        };
         SupplyInput: {
             /** Format: uuid */
             id: string | null;
@@ -3425,6 +3690,12 @@ export interface components {
             packageQuantity: string;
             /** @enum {string} */
             unit: "G" | "ML" | "UN";
+        };
+        TableDef: {
+            columns: components["schemas"]["ColumnDef"][];
+            rows: components["schemas"]["RowDef"][];
+            slug: string;
+            title: string;
         };
         TagView: {
             /** Format: date-time */
@@ -3557,6 +3828,13 @@ export interface components {
             /** @enum {string|null} */
             type?: "CHECKING" | "SAVINGS" | "CASH" | "CREDIT_CARD" | "WALLET" | "INVESTMENT" | null;
         };
+        UpdateBoardRequest: {
+            definition: components["schemas"]["BoardDefinition"];
+            description?: string | null;
+            title: string;
+            /** Format: int32 */
+            version: number;
+        };
         UpdateCategoryRequest: {
             /** @enum {string|null} */
             color?: "TEAL" | "BLUE" | "INDIGO" | "PURPLE" | "PINK" | "RED" | "ORANGE" | "GREEN" | null;
@@ -3675,6 +3953,23 @@ export interface components {
             type: "FOOD" | "DIGITAL_PRODUCT" | "CONTENT" | "RESALE" | "SERVICE" | "OTHER";
             /** Format: int64 */
             version: number;
+        };
+        VariableBinding: {
+            fallbackValue: string | null;
+            snapshot: components["schemas"]["BindingSnapshot"] | null;
+            /** @enum {string} */
+            source: "INDICATOR_SELIC_TARGET" | "INDICATOR_CDI" | "INDICATOR_IPCA_12M" | "LEDGER_MONTH_INCOME" | "LEDGER_MONTH_EXPENSE" | "LEDGER_ACTIVE_BALANCE" | "PLANNING_RESERVE_BALANCE" | "PLANNING_RESERVE_MONTHLY_COST";
+        };
+        VariableDef: {
+            binding: components["schemas"]["VariableBinding"] | null;
+            formula: string | null;
+            label: string;
+            /** @enum {string} */
+            mode: "MANUAL" | "FORMULA" | "CONNECTED";
+            slug: string;
+            /** @enum {string} */
+            type: "MONEY" | "PERCENT" | "NUMBER" | "TEXT" | "FORMULA";
+            value: string | null;
         };
         VariationView: {
             basis: string;
@@ -4551,6 +4846,252 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    listBoards: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace (family) id */
+                ws: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardsListView"];
+                };
+            };
+        };
+    };
+    createBoard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace (family) id */
+                ws: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateBoardRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardDetailView"];
+                };
+            };
+        };
+    };
+    getBoard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace (family) id */
+                ws: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardDetailView"];
+                };
+            };
+        };
+    };
+    updateBoard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace (family) id */
+                ws: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateBoardRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardDetailView"];
+                };
+            };
+        };
+    };
+    deleteBoard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace (family) id */
+                ws: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    archiveBoard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace (family) id */
+                ws: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardDetailView"];
+                };
+            };
+        };
+    };
+    duplicateBoard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace (family) id */
+                ws: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardDetailView"];
+                };
+            };
+        };
+    };
+    unarchiveBoard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace (family) id */
+                ws: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardDetailView"];
+                };
+            };
+        };
+    };
+    evaluateBoard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace (family) id */
+                ws: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EvaluateBoardRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvaluationResult"];
+                };
+            };
+        };
+    };
+    listBuilderTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace (family) id */
+                ws: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuilderTemplatesListView"];
+                };
             };
         };
     };
@@ -6321,7 +6862,7 @@ export interface operations {
             path: {
                 /** @description Workspace (family) id */
                 ws: string;
-                key: "planning" | "indicators" | "gamification" | "ventures" | "markets" | "learn";
+                key: "planning" | "indicators" | "gamification" | "ventures" | "markets" | "learn" | "builder";
             };
             cookie?: never;
         };

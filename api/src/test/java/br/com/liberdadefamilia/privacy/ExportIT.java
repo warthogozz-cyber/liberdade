@@ -291,7 +291,8 @@ class ExportIT {
                         "feira-notas.csv",
                         "feira-lista.csv",
                         "feira-modelos.csv",
-                        "feira-nao-juntar.csv");
+                        "feira-nao-juntar.csv",
+                        "construtor-quadros.csv");
         String csv = text(files.get("lancamentos.csv"));
         assertThat(csv)
                 .startsWith(
