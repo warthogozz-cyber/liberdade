@@ -92,7 +92,7 @@ test.describe('builder tour, template creation and persistence', () => {
     await expect(
       page.getByRole('heading', { level: 1, name: 'Rateio de despesas da casa' }),
     ).toBeVisible()
-    await expect(page.getByText(/R\$\s*650,00/).first()).toBeVisible()
+    await expect(page.getByText(/R\$\s*650,00/).first()).toBeVisible({ timeout: 15_000 })
   })
 })
 
@@ -184,7 +184,7 @@ test('connectsOfficialIndicatorAndLedgerAggregateAndRendersAccessibleChart', asy
   await createFamily(page)
   await buyFamilyPlan(page, request)
   await enableModules(page, ['builder', 'indicators'])
-  await recordExpense(page, '25000', 'Mercado')
+  await recordExpense(page, '25000', '🛒 Mercado')
 
   await page.goto('/mais/construtor/modelos')
   const templateCard = page

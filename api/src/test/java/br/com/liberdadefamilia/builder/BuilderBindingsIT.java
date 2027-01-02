@@ -405,10 +405,12 @@ class BuilderBindingsIT {
                 .single();
         jdbc.sql("""
                         insert into transactions
-                            (workspace_id, kind, amount, occurred_on, account_id, category_id, status, created_by_membership_id)
+                            (id, workspace_id, kind, amount, currency, occurred_on, account_id, category_id, status, member_id, created_by)
                         values
-                            (:ws, 'INCOME', 5000.00, :day, :wallet, :incCat, 'CONFIRMED', :member),
-                            (:ws, 'EXPENSE', 1500.00, :day, :wallet, :expCat, 'CONFIRMED', :member)""")
+                            (:id1, :ws, 'INCOME', 5000.00, 'BRL', :day, :wallet, :incCat, 'CONFIRMED', :member, :member),
+                            (:id2, :ws, 'EXPENSE', 1500.00, 'BRL', :day, :wallet, :expCat, 'CONFIRMED', :member, :member)""")
+                .param("id1", UUID.randomUUID())
+                .param("id2", UUID.randomUUID())
                 .param("ws", ws)
                 .param("day", today)
                 .param("wallet", wallet)
