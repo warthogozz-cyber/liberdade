@@ -8,12 +8,15 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.DisposableBean;
+import org.springframework.context.SmartLifecycle;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -24,7 +27,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * on. The logs carry the series code and the kind of failure, never a value and never a URL.
  */
 @Component
-public class IndicatorJob implements DisposableBean {
+public class IndicatorJob implements SmartLifecycle, DisposableBean {
 
     /** What one collection did. */
     public record RunReport(int ok, int failed) {}
@@ -34,6 +37,8 @@ public class IndicatorJob implements DisposableBean {
         FAILED,
         INTERRUPTED
     }
+
+    private record ActiveRun(Thread thread, CountDownLatch done) {}
 
     private static final Logger log = LoggerFactory.getLogger(IndicatorJob.class);
     private static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
@@ -51,7 +56,8 @@ public class IndicatorJob implements DisposableBean {
     private final TransactionTemplate tx;
     private final AtomicBoolean running = new AtomicBoolean();
     private final AtomicBoolean stopping = new AtomicBoolean();
-    private final AtomicReference<@Nullable Thread> activeThread = new AtomicReference<>();
+    private final AtomicReference<@Nullable ActiveRun> activeRun = new AtomicReference<>();
+    private volatile boolean lifecycleRunning;
 
     IndicatorJob(
             IndicatorRepository repository,
@@ -77,6 +83,9 @@ public class IndicatorJob implements DisposableBean {
      */
     @Scheduled(cron = "0 30 8,19 * * *", zone = "America/Sao_Paulo")
     public void run() {
+        if (stopping.get()) {
+            return;
+        }
         boolean checkStale = clock.instant().atZone(ZONE).getHour() < 12;
         Thread.ofVirtual().name("indicator-job").start(() -> runGuarded(() -> runOnce(checkStale)));
     }
@@ -99,8 +108,8 @@ public class IndicatorJob implements DisposableBean {
         if (stopping.get() || !running.compareAndSet(false, true)) {
             return new RunReport(0, 0);
         }
-        Thread current = Thread.currentThread();
-        activeThread.set(current);
+        ActiveRun current = new ActiveRun(Thread.currentThread(), new CountDownLatch(1));
+        activeRun.set(current);
         try {
             if (stopping.get()) {
                 alerts.run(0, 0);
@@ -108,9 +117,26 @@ public class IndicatorJob implements DisposableBean {
             }
             return collect(checkStale);
         } finally {
-            activeThread.compareAndSet(current, null);
+            activeRun.compareAndSet(current, null);
             running.set(false);
+            current.done().countDown();
         }
+    }
+
+    @Override
+    public void start() {
+        lifecycleRunning = true;
+    }
+
+    @Override
+    public void stop() {
+        lifecycleRunning = false;
+        shutdown();
+    }
+
+    @Override
+    public boolean isRunning() {
+        return lifecycleRunning;
     }
 
     /**
@@ -119,24 +145,42 @@ public class IndicatorJob implements DisposableBean {
      */
     @Override
     public void destroy() {
+        lifecycleRunning = false;
+        shutdown();
+    }
+
+    private void shutdown() {
         stopping.set(true);
-        Thread thread = activeThread.get();
-        if (thread != null && thread != Thread.currentThread()) {
-            thread.interrupt();
+        ActiveRun current = activeRun.get();
+        if (current != null && current.thread() != Thread.currentThread()) {
+            current.thread().interrupt();
             try {
-                thread.join(SHUTDOWN_WAIT);
+                current.done().await(SHUTDOWN_WAIT.toMillis(), TimeUnit.MILLISECONDS);
             } catch (InterruptedException interrupted) {
                 Thread.currentThread().interrupt();
             }
         }
     }
 
+    private boolean interruptedForShutdown() {
+        return stopping.get() || Thread.currentThread().isInterrupted();
+    }
+
     private RunReport collect(boolean checkStale) {
         int ok = 0;
         int failed = 0;
-        List<IndicatorSeries> all = repository.allSeries();
+        List<IndicatorSeries> all;
+        try {
+            all = repository.allSeries();
+        } catch (RuntimeException failure) {
+            if (interruptedForShutdown()) {
+                alerts.run(0, 0);
+                return new RunReport(0, 0);
+            }
+            throw failure;
+        }
         for (int i = 0; i < all.size(); i++) {
-            if (stopping.get() || (i > 0 && !pause())) {
+            if (interruptedForShutdown() || (i > 0 && !pause())) {
                 alerts.run(ok, failed);
                 return new RunReport(ok, failed);
             }
@@ -151,11 +195,17 @@ public class IndicatorJob implements DisposableBean {
                 failed++;
             }
         }
-        if (checkStale && !stopping.get()) {
-            Instant now = clock.instant();
-            for (IndicatorSeries series : repository.allSeries()) {
-                if (Staleness.isStale(series.lastSuccessAt(), now, ZONE)) {
-                    alerts.stale(series.code());
+        if (checkStale && !interruptedForShutdown()) {
+            try {
+                Instant now = clock.instant();
+                for (IndicatorSeries series : repository.allSeries()) {
+                    if (Staleness.isStale(series.lastSuccessAt(), now, ZONE)) {
+                        alerts.stale(series.code());
+                    }
+                }
+            } catch (RuntimeException failure) {
+                if (!interruptedForShutdown()) {
+                    throw failure;
                 }
             }
         }
@@ -185,6 +235,9 @@ public class IndicatorJob implements DisposableBean {
             if (points.stream().anyMatch(p -> !ValueRange.accepts(series.unit(), p.value()))) {
                 throw new IndicatorFetchException(IndicatorFetchException.Kind.OUT_OF_RANGE);
             }
+            if (interruptedForShutdown()) {
+                return Outcome.INTERRUPTED;
+            }
             Instant at = clock.instant();
             tx.executeWithoutResult(status -> {
                 repository.upsertPoints(code, points, at);
@@ -192,11 +245,14 @@ public class IndicatorJob implements DisposableBean {
             });
             return Outcome.OK;
         } catch (IndicatorFetchException failure) {
-            if (failure.kind() == IndicatorFetchException.Kind.INTERRUPTED) {
+            if (failure.kind() == IndicatorFetchException.Kind.INTERRUPTED || interruptedForShutdown()) {
                 return Outcome.INTERRUPTED;
             }
             failed(code, failure.kind().name());
         } catch (RuntimeException failure) {
+            if (interruptedForShutdown()) {
+                return Outcome.INTERRUPTED;
+            }
             failed(code, failure.getClass().getName());
         }
         return Outcome.FAILED;

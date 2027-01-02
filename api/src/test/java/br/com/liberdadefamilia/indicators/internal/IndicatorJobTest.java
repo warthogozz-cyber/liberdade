@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -14,7 +15,10 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 
 import br.com.liberdadefamilia.indicators.domain.IndicatorUnit;
+import com.sun.net.httpserver.HttpServer;
 import java.math.BigDecimal;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -23,6 +27,9 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -216,5 +223,112 @@ class IndicatorJobTest {
         verify(repository).markSuccess(eq(IndicatorCode.SELIC_TARGET), any());
         verify(repository, never()).markFailure(any(), any());
         assertThat(output.getAll()).contains("INDICATOR_RUN ok=1 failed=0").doesNotContain("INDICATOR_ALERT");
+    }
+
+    @Test
+    void shutdownDuringDatabaseCommitWritesIndicatorRunWithoutFalseAlert(CapturedOutput output) throws Exception {
+        CountDownLatch inCommit = new CountDownLatch(1);
+        doAnswer(invocation -> {
+                    inCommit.countDown();
+                    try {
+                        Thread.sleep(Duration.ofSeconds(30));
+                    } catch (InterruptedException interrupted) {
+                        Thread.currentThread().interrupt();
+                        throw new IllegalStateException("jdbc interrupted", interrupted);
+                    }
+                    return null;
+                })
+                .when(repository)
+                .upsertPoints(any(), any(), any());
+        IndicatorJob job = job((code, ref, from, to) -> List.of(point()));
+
+        job.run();
+        assertThat(inCommit.await(5, TimeUnit.SECONDS)).isTrue();
+
+        job.stop();
+
+        assertThat(output.getAll())
+                .contains("INDICATOR_RUN ok=0 failed=0")
+                .doesNotContain("INDICATOR_ALERT")
+                .doesNotContain("indicator fetch failed")
+                .doesNotContain("indicator run crashed");
+        verify(repository, never()).markFailure(any(), any());
+    }
+
+    @Test
+    void shutdownDuringRealHttpRequestWritesIndicatorRunWithoutFalseAlert(CapturedOutput output) throws Exception {
+        CountDownLatch requestReceived = new CountDownLatch(1);
+        CountDownLatch releaseServer = new CountDownLatch(1);
+        HttpServer http = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        http.createContext("/", exchange -> {
+            requestReceived.countDown();
+            try {
+                releaseServer.await(15, TimeUnit.SECONDS);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+            }
+            exchange.close();
+        });
+        http.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
+        http.start();
+        try {
+            IndicatorProperties properties = new IndicatorProperties(
+                    "bcb",
+                    "http://127.0.0.1:" + http.getAddress().getPort(),
+                    "http://127.0.0.1:" + http.getAddress().getPort(),
+                    "https://app.test/robo",
+                    Duration.ofSeconds(15),
+                    List.of(Duration.ofSeconds(2), Duration.ofSeconds(8)),
+                    Duration.ZERO);
+            IndicatorJob job = job(new BcbIndicatorSource(properties, Thread::sleep));
+
+            job.run();
+            assertThat(requestReceived.await(5, TimeUnit.SECONDS)).isTrue();
+
+            long started = System.nanoTime();
+            job.stop();
+            long elapsedMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started);
+
+            assertThat(elapsedMs).isLessThan(3_000);
+            assertThat(output.getAll())
+                    .contains("INDICATOR_RUN ok=0 failed=0")
+                    .doesNotContain("INDICATOR_ALERT")
+                    .doesNotContain("indicator fetch failed")
+                    .doesNotContain("indicator run crashed");
+            verify(repository, never()).markFailure(any(), any());
+        } finally {
+            releaseServer.countDown();
+            http.stop(0);
+        }
+    }
+
+    @Test
+    void shutdownOnNonTerminatingThreadReturnsPromptly(CapturedOutput output) throws Exception {
+        CountDownLatch started = new CountDownLatch(1);
+        IndicatorJob job = job((code, ref, from, to) -> {
+            started.countDown();
+            try {
+                Thread.sleep(Duration.ofSeconds(30));
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                throw new IndicatorFetchException(IndicatorFetchException.Kind.INTERRUPTED);
+            }
+            return List.of(point());
+        });
+        ExecutorService pool = Executors.newSingleThreadExecutor();
+        try {
+            Future<IndicatorJob.RunReport> future = pool.submit(() -> job.runOnce(false));
+            assertThat(started.await(5, TimeUnit.SECONDS)).isTrue();
+
+            long begin = System.nanoTime();
+            job.stop();
+            long elapsedMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - begin);
+
+            assertThat(elapsedMs).isLessThan(2_000);
+            assertThat(future.get(5, TimeUnit.SECONDS)).isEqualTo(new IndicatorJob.RunReport(0, 0));
+            assertThat(output.getAll()).contains("INDICATOR_RUN ok=0 failed=0").doesNotContain("INDICATOR_ALERT");
+        } finally {
+            pool.shutdownNow();
+        }
     }
 }

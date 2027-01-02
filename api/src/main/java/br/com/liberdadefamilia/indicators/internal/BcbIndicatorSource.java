@@ -7,6 +7,7 @@ import java.net.SocketTimeoutException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpTimeoutException;
+import java.nio.channels.ClosedByInterruptException;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -166,6 +167,9 @@ public class BcbIndicatorSource implements IndicatorSource {
         List<Duration> waits = properties.retryWaits();
         int maxBytes = properties.maxResponseBytes();
         for (int attempt = 0; ; attempt++) {
+            if (Thread.currentThread().isInterrupted()) {
+                throw new IndicatorFetchException(Kind.INTERRUPTED);
+            }
             IndicatorFetchException failure;
             boolean retryable;
             try {
@@ -226,10 +230,14 @@ public class BcbIndicatorSource implements IndicatorSource {
     }
 
     private static Charset charset(ClientHttpResponse res) {
-        MediaType contentType = res.getHeaders().getContentType();
-        return contentType != null && contentType.getCharset() != null
-                ? contentType.getCharset()
-                : StandardCharsets.UTF_8;
+        try {
+            MediaType contentType = res.getHeaders().getContentType();
+            return contentType != null && contentType.getCharset() != null
+                    ? contentType.getCharset()
+                    : StandardCharsets.UTF_8;
+        } catch (IllegalArgumentException invalid) {
+            return StandardCharsets.UTF_8;
+        }
     }
 
     private static boolean isTimeout(Throwable e) {
@@ -243,7 +251,7 @@ public class BcbIndicatorSource implements IndicatorSource {
 
     private static boolean isInterrupted(Throwable e) {
         for (Throwable t = e; t != null; t = t.getCause()) {
-            if (t instanceof InterruptedException) {
+            if (t instanceof InterruptedException || t instanceof ClosedByInterruptException) {
                 return true;
             }
         }
