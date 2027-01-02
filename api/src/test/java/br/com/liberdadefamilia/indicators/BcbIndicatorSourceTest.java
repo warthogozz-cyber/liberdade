@@ -15,16 +15,27 @@ import br.com.liberdadefamilia.indicators.internal.FetchedPoint;
 import br.com.liberdadefamilia.indicators.internal.IndicatorCode;
 import br.com.liberdadefamilia.indicators.internal.IndicatorFetchException;
 import br.com.liberdadefamilia.indicators.internal.IndicatorProperties;
+import br.com.liberdadefamilia.indicators.internal.Sleeper;
+import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.math.BigDecimal;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -51,6 +62,10 @@ class BcbIndicatorSourceTest {
 
     @BeforeEach
     void setUp() {
+        initSource(null, waits::add);
+    }
+
+    private void initSource(Integer maxResponseBytes, Sleeper sleeper) {
         RestClient.Builder builder = RestClient.builder();
         server = MockRestServiceServer.bindTo(builder).build();
         IndicatorProperties properties = new IndicatorProperties(
@@ -60,8 +75,9 @@ class BcbIndicatorSourceTest {
                 BOT,
                 Duration.ofSeconds(10),
                 List.of(Duration.ofSeconds(2), Duration.ofSeconds(8)),
-                Duration.ofSeconds(1));
-        source = new BcbIndicatorSource(builder, properties, waits::add);
+                Duration.ofSeconds(1),
+                maxResponseBytes);
+        source = new BcbIndicatorSource(builder, properties, sleeper);
     }
 
     private static String fixture(String name) throws IOException {
@@ -292,5 +308,179 @@ class BcbIndicatorSourceTest {
         server.expect(once(), requestTo(SGS_432)).andRespond(withStatus(HttpStatus.BAD_REQUEST));
 
         assertThatThrownBy(this::fetchSelic).hasMessage("HTTP_STATUS");
+    }
+
+    @Test
+    void responseAtTheSizeLimitIsAccepted() throws Exception {
+        String payload = fixture("sgs-432-ok.json");
+        initSource(payload.getBytes(StandardCharsets.UTF_8).length, waits::add);
+        server.expect(once(), requestTo(SGS_432)).andRespond(withSuccess(payload, MediaType.APPLICATION_JSON));
+
+        assertThat(fetchSelic()).hasSize(11);
+        server.verify();
+    }
+
+    @Test
+    void responseOverTheSizeLimitFailsWithoutRetry() throws Exception {
+        String payload = fixture("sgs-432-ok.json");
+        initSource(payload.getBytes(StandardCharsets.UTF_8).length - 1, waits::add);
+        server.expect(once(), requestTo(SGS_432)).andRespond(withSuccess(payload, MediaType.APPLICATION_JSON));
+
+        assertThatThrownBy(this::fetchSelic)
+                .isInstanceOfSatisfying(
+                        IndicatorFetchException.class,
+                        e -> assertThat(e.kind()).isEqualTo(IndicatorFetchException.Kind.TOO_LARGE))
+                .hasMessage("TOO_LARGE");
+        assertThat(waits).isEmpty();
+        server.verify();
+    }
+
+    @Test
+    void responseOverContentLengthLimitFailsAtOnce() {
+        initSource(10, waits::add);
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentLength(100);
+        server.expect(once(), requestTo(SGS_432))
+                .andRespond(withSuccess("[]", MediaType.APPLICATION_JSON).headers(headers));
+
+        assertThatThrownBy(this::fetchSelic)
+                .isInstanceOfSatisfying(
+                        IndicatorFetchException.class,
+                        e -> assertThat(e.kind()).isEqualTo(IndicatorFetchException.Kind.TOO_LARGE));
+        assertThat(waits).isEmpty();
+        server.verify();
+    }
+
+    @Test
+    void ptaxOverTheSizeLimitFailsWithoutRetry() throws Exception {
+        String payload = fixture("ptax-ok.json");
+        initSource(payload.getBytes(StandardCharsets.UTF_8).length - 1, waits::add);
+        server.expect(once(), requestTo(PTAX_URL)).andRespond(withSuccess(payload, MediaType.APPLICATION_JSON));
+
+        assertThatThrownBy(this::fetchDollar)
+                .isInstanceOfSatisfying(
+                        IndicatorFetchException.class,
+                        e -> assertThat(e.kind()).isEqualTo(IndicatorFetchException.Kind.TOO_LARGE));
+        assertThat(waits).isEmpty();
+        server.verify();
+    }
+
+    @Test
+    void interruptedRetryWaitThrowsInterruptedWithoutRetrying() {
+        initSource(null, duration -> {
+            throw new InterruptedException("shutdown");
+        });
+        server.expect(once(), requestTo(SGS_432)).andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
+
+        try {
+            assertThatThrownBy(this::fetchSelic)
+                    .isInstanceOfSatisfying(
+                            IndicatorFetchException.class,
+                            e -> assertThat(e.kind()).isEqualTo(IndicatorFetchException.Kind.INTERRUPTED))
+                    .hasMessage("INTERRUPTED");
+            assertThat(Thread.currentThread().isInterrupted()).isTrue();
+        } finally {
+            Thread.interrupted();
+        }
+        server.verify();
+    }
+
+    @Test
+    void invalidMaxResponseBytesIsRejected() {
+        assertThatThrownBy(() -> new IndicatorProperties("bcb", SGS, PTAX, BOT, null, null, null, 0))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new IndicatorProperties("bcb", SGS, PTAX, BOT, null, null, null, -1))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new IndicatorProperties("bcb", SGS, PTAX, BOT, null, null, null, Integer.MAX_VALUE))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void interruptedHttpIoThrowsInterruptedWithoutRetrying() {
+        server.expect(once(), requestTo(SGS_432)).andRespond(request -> {
+            throw new IOException("interrupted", new InterruptedException("shutdown"));
+        });
+
+        try {
+            assertThatThrownBy(this::fetchSelic)
+                    .isInstanceOfSatisfying(
+                            IndicatorFetchException.class,
+                            e -> assertThat(e.kind()).isEqualTo(IndicatorFetchException.Kind.INTERRUPTED))
+                    .hasMessage("INTERRUPTED");
+            assertThat(Thread.currentThread().isInterrupted()).isTrue();
+            assertThat(waits).isEmpty();
+        } finally {
+            Thread.interrupted();
+        }
+        server.verify();
+    }
+
+    @Test
+    void malformedContentTypeFallsBackToUtf8() throws Exception {
+        String payload = fixture("sgs-432-ok.json");
+        HttpHeaders headers = new HttpHeaders();
+        headers.set(HttpHeaders.CONTENT_TYPE, "application/json; charset=not-a-real-charset");
+        server.expect(once(), requestTo(SGS_432))
+                .andRespond(withStatus(HttpStatus.OK).headers(headers).body(payload));
+
+        assertThat(fetchSelic()).hasSize(11);
+        server.verify();
+    }
+
+    @Test
+    void realHttpChunkedResponseOverLimitFailsWithoutRetry() throws Exception {
+        AtomicInteger requests = new AtomicInteger();
+        HttpServer http = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        http.createContext("/", exchange -> {
+            requests.incrementAndGet();
+            exchange.getResponseHeaders().set(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE);
+            // Chunked transfer encoding (no Content-Length header).
+            exchange.sendResponseHeaders(200, 0);
+            try (OutputStream out = exchange.getResponseBody()) {
+                out.write("x".repeat(4096).getBytes(StandardCharsets.UTF_8));
+            } catch (IOException ignored) {
+                // The client closes the stream as soon as it exceeds the limit.
+            }
+        });
+        http.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
+        http.start();
+        try {
+            IndicatorProperties properties = new IndicatorProperties(
+                    "bcb",
+                    "http://127.0.0.1:" + http.getAddress().getPort(),
+                    PTAX,
+                    BOT,
+                    Duration.ofSeconds(5),
+                    List.of(Duration.ofSeconds(2), Duration.ofSeconds(8)),
+                    Duration.ZERO,
+                    256);
+            BcbIndicatorSource real = new BcbIndicatorSource(properties, waits::add);
+
+            assertThatThrownBy(() -> real.fetch(
+                            IndicatorCode.SELIC_TARGET, "432", LocalDate.of(2026, 11, 10), LocalDate.of(2026, 11, 20)))
+                    .isInstanceOfSatisfying(
+                            IndicatorFetchException.class,
+                            e -> assertThat(e.kind()).isEqualTo(IndicatorFetchException.Kind.TOO_LARGE));
+            assertThat(requests.get()).isEqualTo(1);
+            assertThat(waits).isEmpty();
+        } finally {
+            http.stop(0);
+        }
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    @EnableConfigurationProperties(IndicatorProperties.class)
+    static class PropertiesBindingConfig {}
+
+    @Test
+    void propertiesBindMaxResponseBytesFromKebabCase() {
+        new ApplicationContextRunner()
+                .withUserConfiguration(PropertiesBindingConfig.class)
+                .withPropertyValues("liberdade.indicators.max-response-bytes=65536")
+                .run(context -> {
+                    assertThat(context).hasNotFailed();
+                    assertThat(context.getBean(IndicatorProperties.class).maxResponseBytes())
+                            .isEqualTo(65536);
+                });
     }
 }

@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.ConstructorBinding;
 
 /**
  * How the indicators are collected.
@@ -13,6 +14,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param timeout connection and read timeout
  * @param retryWaits one wait per new attempt
  * @param pauseBetweenSeries the pause between one series and the next
+ * @param maxResponseBytes the largest response body accepted from the Banco Central, in bytes
  */
 @ConfigurationProperties("liberdade.indicators")
 public record IndicatorProperties(
@@ -22,8 +24,24 @@ public record IndicatorProperties(
         String botUrl,
         Duration timeout,
         List<Duration> retryWaits,
-        Duration pauseBetweenSeries) {
+        Duration pauseBetweenSeries,
+        Integer maxResponseBytes) {
 
+    /** Two mebibytes: orders of magnitude above any real BCB window, small enough to protect the heap. */
+    static final int DEFAULT_MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
+
+    public IndicatorProperties(
+            String source,
+            String sgsBaseUrl,
+            String ptaxBaseUrl,
+            String botUrl,
+            Duration timeout,
+            List<Duration> retryWaits,
+            Duration pauseBetweenSeries) {
+        this(source, sgsBaseUrl, ptaxBaseUrl, botUrl, timeout, retryWaits, pauseBetweenSeries, null);
+    }
+
+    @ConstructorBinding
     public IndicatorProperties {
         source = source == null || source.isBlank() ? "bcb" : source.strip().toLowerCase(Locale.ROOT);
         sgsBaseUrl = sgsBaseUrl == null ? "https://api.bcb.gov.br" : sgsBaseUrl;
@@ -33,6 +51,10 @@ public record IndicatorProperties(
         retryWaits =
                 retryWaits == null ? List.of(Duration.ofSeconds(2), Duration.ofSeconds(8)) : List.copyOf(retryWaits);
         pauseBetweenSeries = pauseBetweenSeries == null ? Duration.ofSeconds(1) : pauseBetweenSeries;
+        maxResponseBytes = maxResponseBytes == null ? DEFAULT_MAX_RESPONSE_BYTES : maxResponseBytes;
+        if (maxResponseBytes <= 0 || maxResponseBytes == Integer.MAX_VALUE) {
+            throw new IllegalArgumentException("maxResponseBytes must be positive and below Integer.MAX_VALUE");
+        }
     }
 
     /** True when the source is the fake one. */

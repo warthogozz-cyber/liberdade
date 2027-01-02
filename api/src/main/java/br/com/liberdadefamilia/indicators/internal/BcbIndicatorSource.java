@@ -1,11 +1,15 @@
 package br.com.liberdadefamilia.indicators.internal;
 
 import br.com.liberdadefamilia.indicators.internal.IndicatorFetchException.Kind;
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.net.SocketTimeoutException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpTimeoutException;
+import java.nio.channels.ClosedByInterruptException;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -17,6 +21,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import org.jspecify.annotations.Nullable;
+import org.springframework.http.MediaType;
+import org.springframework.http.client.ClientHttpResponse;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
@@ -144,7 +151,7 @@ public class BcbIndicatorSource implements IndicatorSource {
         return points;
     }
 
-    private static JsonNode parse(String body) throws IndicatorFetchException {
+    private static JsonNode parse(@Nullable String body) throws IndicatorFetchException {
         if (body == null || body.isBlank()) {
             throw new IndicatorFetchException(Kind.BAD_JSON);
         }
@@ -158,15 +165,20 @@ public class BcbIndicatorSource implements IndicatorSource {
     /** The response of a 2xx or a 404; anything else is a failure, retried only when it may pass by itself. */
     private Response get(URI uri) throws IndicatorFetchException {
         List<Duration> waits = properties.retryWaits();
+        int maxBytes = properties.maxResponseBytes();
         for (int attempt = 0; ; attempt++) {
+            if (Thread.currentThread().isInterrupted()) {
+                throw new IndicatorFetchException(Kind.INTERRUPTED);
+            }
             IndicatorFetchException failure;
             boolean retryable;
             try {
-                Response response = client.get()
-                        .uri(uri)
-                        .exchange((req, res) -> new Response(res.getStatusCode().value(), res.bodyTo(String.class)));
+                Response response = client.get().uri(uri).exchange((req, res) -> readResponse(res, maxBytes));
                 if (response == null) {
                     throw new IndicatorFetchException(Kind.IO);
+                }
+                if (response.tooLarge()) {
+                    throw new IndicatorFetchException(Kind.TOO_LARGE);
                 }
                 int status = response.status();
                 if (status / 100 == 2 || status == 404) {
@@ -175,9 +187,17 @@ public class BcbIndicatorSource implements IndicatorSource {
                 failure = new IndicatorFetchException(Kind.HTTP_STATUS);
                 retryable = status / 100 == 5;
             } catch (ResourceAccessException e) {
+                if (isInterrupted(e) || Thread.currentThread().isInterrupted()) {
+                    Thread.currentThread().interrupt();
+                    throw new IndicatorFetchException(Kind.INTERRUPTED);
+                }
                 failure = new IndicatorFetchException(isTimeout(e) ? Kind.TIMEOUT : Kind.IO);
                 retryable = true;
             } catch (RestClientException e) {
+                if (isInterrupted(e) || Thread.currentThread().isInterrupted()) {
+                    Thread.currentThread().interrupt();
+                    throw new IndicatorFetchException(Kind.INTERRUPTED);
+                }
                 failure = new IndicatorFetchException(Kind.IO);
                 retryable = true;
             }
@@ -188,8 +208,35 @@ public class BcbIndicatorSource implements IndicatorSource {
                 sleeper.sleep(waits.get(attempt));
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                throw new IndicatorFetchException(Kind.IO);
+                throw new IndicatorFetchException(Kind.INTERRUPTED);
             }
+        }
+    }
+
+    private static Response readResponse(ClientHttpResponse res, int maxBytes) throws IOException {
+        int status = res.getStatusCode().value();
+        if (status / 100 != 2) {
+            return new Response(status, null, false);
+        }
+        long contentLength = res.getHeaders().getContentLength();
+        if (contentLength > maxBytes) {
+            return new Response(status, null, true);
+        }
+        byte[] bytes = res.getBody().readNBytes(maxBytes + 1);
+        if (bytes.length > maxBytes) {
+            return new Response(status, null, true);
+        }
+        return new Response(status, new String(bytes, charset(res)), false);
+    }
+
+    private static Charset charset(ClientHttpResponse res) {
+        try {
+            MediaType contentType = res.getHeaders().getContentType();
+            return contentType != null && contentType.getCharset() != null
+                    ? contentType.getCharset()
+                    : StandardCharsets.UTF_8;
+        } catch (IllegalArgumentException invalid) {
+            return StandardCharsets.UTF_8;
         }
     }
 
@@ -202,7 +249,16 @@ public class BcbIndicatorSource implements IndicatorSource {
         return false;
     }
 
-    private record Response(int status, String body) {}
+    private static boolean isInterrupted(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof InterruptedException || t instanceof ClosedByInterruptException) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private record Response(int status, @Nullable String body, boolean tooLarge) {}
 
     private record Quote(LocalDateTime time, BigDecimal value) {}
 }
