@@ -15,6 +15,9 @@ export const modulesMessages = {
   'modules.ventures.description': 'Renda extra e pequenos negócios, separados das contas da casa.',
   'modules.markets': 'Feira',
   'modules.markets.description': 'Mercados perto de você, com preços que a família anota.',
+  'modules.learn': 'Aprender',
+  'modules.learn.description':
+    'Trilhas curtas, simuladores educativos, glossário e fontes oficiais.',
   'modules.enabled': '{module}: ligado.',
   'modules.open': 'Abrir {module}',
   'modules.offline': 'Sem conexão. Ligar e desligar módulos volta com o sinal.',

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { invalidatesMe, invalidationPrefixes } from './invalidation'
+import { learnKeys } from '@/shared/api/learn'
 import { marketsKeys } from '@/shared/api/markets'
 import { venturesKeys } from '@/shared/api/ventures'
 
@@ -32,7 +33,8 @@ describe('invalidationPrefixes', () => {
       ],
     ],
     ['members', [['members'], ['invitations'], ['accounts']]],
-    ['modules', [['modules'], ['planning'], ['ventures']]],
+    ['modules', [['modules'], ['planning'], ['ventures'], ['learn']]],
+    ['learn-progress', [['learn']]],
     ['unknown', [[]]],
   ])('mapsEveryEntity: %s', (entity, expected) => {
     expect(invalidationPrefixes(entity)).toEqual(expected)
@@ -57,6 +59,15 @@ describe('ventures', () => {
 
   it('transactionInvalidatesVentures', () => {
     expect(invalidationPrefixes('transaction')).toContainEqual(['ventures'])
+  })
+})
+
+describe('learn', () => {
+  it('learnProgressInvalidatesLearn', () => {
+    expect(invalidationPrefixes('learn-progress')).toEqual([['learn']])
+    // The prefix is written out in invalidation.ts: it must stay the family-key tail of `all`.
+    expect(learnKeys.all('ws1').slice(2)).toEqual(['learn'])
+    expect(invalidationPrefixes('modules')).toContainEqual(['learn'])
   })
 })
 

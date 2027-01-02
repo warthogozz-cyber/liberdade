@@ -35,6 +35,10 @@ const marketsCompare = ['markets', 'compare'] as const
 const marketsProducts = ['markets', 'products'] as const
 const marketsPrices = ['markets', 'prices'] as const
 
+// The prefix of `learnKeys.all` (shared/api/learn.ts), written out so the initial chunk does not
+// take that file for one key; the live-invalidation test checks they agree.
+const learn = ['learn'] as const
+
 const PREFIXES: Record<string, (readonly string[])[]> = {
   transaction: [transactions, dashboard, accounts, tags, planning, gamification, ventures],
   account: [accounts, transactions, dashboard, planning, gamification],
@@ -45,9 +49,10 @@ const PREFIXES: Record<string, (readonly string[])[]> = {
   goal: [goals],
   reserve: [reserve, projection],
   members: [members, invitations, accounts],
-  modules: [modules, planning, ventures],
+  modules: [modules, planning, ventures, learn],
   achievement: [gamification],
   venture: [ventures],
+  'learn-progress': [learn],
   'shopping-list': [marketsList, marketsCompare, marketsProducts, marketsPrices],
 }
 

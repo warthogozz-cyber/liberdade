@@ -13,6 +13,7 @@ const ALL_ON = {
   gamification: true,
   markets: true,
   ventures: true,
+  learn: true,
 } as const
 
 function renderPage(
@@ -44,6 +45,7 @@ describe('HowItWorksPage', () => {
       'Conquistas',
       'Feira',
       'Projetos',
+      'Aprender',
       'Palavras',
     ])
   })
@@ -83,7 +85,14 @@ describe('HowItWorksPage', () => {
   it('everyModuleHasATourLink', async () => {
     renderPage('OWNER')
 
-    for (const name of ['Planejamento', 'Indicadores', 'Conquistas', 'Feira', 'Projetos']) {
+    for (const name of [
+      'Planejamento',
+      'Indicadores',
+      'Conquistas',
+      'Feira',
+      'Projetos',
+      'Aprender',
+    ]) {
       const region = await screen.findByRole('region', { name })
       expect(within(region).getByRole('link', { name: 'Ver o tour' }), name).toBeInTheDocument()
     }
@@ -92,7 +101,7 @@ describe('HowItWorksPage', () => {
   it('tourLinksAreDescribedByTheirModule', async () => {
     renderPage('OWNER')
 
-    const titles = ['Planejamento', 'Indicadores', 'Conquistas', 'Feira', 'Projetos']
+    const titles = ['Planejamento', 'Indicadores', 'Conquistas', 'Feira', 'Projetos', 'Aprender']
     const descriptions: string[] = []
     for (const name of titles) {
       const region = await screen.findByRole('region', { name })
@@ -113,6 +122,27 @@ describe('HowItWorksPage', () => {
     expect(container.querySelectorAll('dd')).toHaveLength(glossary.length)
     expect(within(words).getByText('FGC')).toBeInTheDocument()
     expect(within(words).getByText(/R\$ 250 mil/)).toBeInTheDocument()
+  })
+
+  it('showsLearnModuleAndGlossaryLinkWhenLearnIsOn', async () => {
+    const { container } = renderPage('YOUTH', { learn: true })
+
+    expect(await screen.findByRole('heading', { level: 2, name: 'Aprender' })).toBeInTheDocument()
+    const words = screen.getByRole('region', { name: 'Palavras' })
+    expect(container.querySelectorAll('dt')).toHaveLength(7)
+    expect(
+      within(words).getByRole('link', { name: 'Ver glossário completo (28 termos)' }),
+    ).toHaveAttribute('href', '/mais/aprender/glossario')
+  })
+
+  it('hidesGlossaryLinkWhenLearnIsOff', async () => {
+    renderPage('OWNER', { learn: false })
+
+    const words = await screen.findByRole('region', { name: 'Palavras' })
+    expect(screen.queryByRole('heading', { level: 2, name: 'Aprender' })).not.toBeInTheDocument()
+    expect(
+      within(words).queryByRole('link', { name: 'Ver glossário completo (28 termos)' }),
+    ).not.toBeInTheDocument()
   })
 
   // axe is not a unit-test dependency: it runs on this screen in e2e/a11y.spec.ts, in both themes

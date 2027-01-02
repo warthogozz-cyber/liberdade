@@ -23,8 +23,12 @@ export const howItWorksMessages = {
   'help.module.markets': 'Mercados perto de você, preços das notas, lista de compras e comparação.',
   'help.module.ventures.title': 'Projetos',
   'help.module.ventures': 'Projetos de renda extra: quanto sobra, quando o investimento volta.',
+  'help.module.learn.title': 'Aprender',
+  'help.module.learn':
+    'Trilhas curtas, simuladores educativos, glossário e fontes oficiais, no seu ritmo.',
   'help.tour.open': 'Ver o tour',
   'help.glossary': 'Palavras',
+  'help.glossary.more': 'Ver glossário completo (28 termos)',
   'help.term.passkey': 'Passkey',
   'help.def.passkey': 'Passkey é entrar com a digital, o rosto ou o PIN do aparelho, sem senha.',
   'help.term.cdb': 'CDB',

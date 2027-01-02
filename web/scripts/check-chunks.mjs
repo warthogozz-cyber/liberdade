@@ -31,15 +31,32 @@ const marketsFiles = [
   'receipt/ReceiptPage.tsx',
   'ThirdPartyNotice.tsx',
 ].map((file) => `src/features/markets/${file}`)
+// The learn module (screens, catalogs, messages and its API client) loads only on demand;
+// `register.ts` is left out on purpose because the app's routes import it for registration.
+const learnFiles = [
+  'GlossaryPage.tsx',
+  'LearnHubPage.tsx',
+  'LearnRoutes.tsx',
+  'ReferencesPage.tsx',
+  'SimulatorPlaceholderPage.tsx',
+  'SimulatorsHubPage.tsx',
+  'TrackPage.tsx',
+  'glossary/catalog.ts',
+  'messages.pt-BR.ts',
+  'references/catalog.ts',
+  'tracks/catalog.ts',
+].map((file) => `src/features/learn/${file}`)
 
 export const lazyOnlyFiles = [
   'src/shared/sound/synth.ts',
   'src/shared/offline/db.ts',
   'node_modules/dexie/dist/dexie.js',
   ...marketsFiles,
+  ...learnFiles,
   ...scannerFiles,
   'src/features/members/MarketHomeSection.tsx',
   'src/shared/api/markets.ts',
+  'src/shared/api/learn.ts',
 ]
 
 function main() {

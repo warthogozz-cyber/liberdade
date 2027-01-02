@@ -70,6 +70,7 @@ export function HowItWorksPage() {
       modules?.find((module) => module.key === entry.module)?.enabled === true &&
       !(youth && entry.hiddenForYouth),
   )
+  const learnOn = modules?.find((module) => module.key === 'learn')?.enabled === true
 
   return (
     <main className="mx-auto flex max-w-lg flex-col gap-6 p-6">
@@ -91,6 +92,14 @@ export function HowItWorksPage() {
             </div>
           ))}
         </dl>
+        {learnOn && (
+          <Link
+            to="/mais/aprender/glossario"
+            className={`mt-2 flex min-h-12 items-center text-sm font-medium text-primary underline underline-offset-2 ${focus}`}
+          >
+            {intl.formatMessage({ id: 'help.glossary.more' })}
+          </Link>
+        )}
       </Section>
     </main>
   )

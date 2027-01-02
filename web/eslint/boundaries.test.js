@@ -95,4 +95,11 @@ describe('module boundaries', () => {
   ])('mocks and tests: %s importing %s yields %i', async (file, spec, expected) => {
     expect(await lint(file, spec)).toBe(expected)
   })
+
+  it('blocksLearnFromImportingOtherFeatures', async () => {
+    expect(await lint('src/features/learn/a.ts', '@/features/ventures/b')).toBe(1)
+    expect(await lint('src/features/learn/a.ts', '@/features/dashboard/EChart')).toBe(1)
+    expect(await lint('src/features/learn/a.ts', '@/features/planning/b')).toBe(1)
+    expect(await lint('src/features/learn/a.ts', '@/shared/api/learn')).toBe(0)
+  })
 })

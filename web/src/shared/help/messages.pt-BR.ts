@@ -59,4 +59,16 @@ export const helpMessages = {
   'tips.tour.ventures.start': 'Comece por um modelo e ajuste os números.',
   'tips.tour.ventures.actual':
     'Cada projeto compara o real com o previsto, pelos lançamentos marcados nele.',
+  'tips.learnTrack': 'Leia cada lição e marque como feita para salvar o seu progresso.',
+  'tips.learnSimulators':
+    'Escolha uma conta educativa para testar cenários. Nenhum valor vira lançamento.',
+  'tips.learnSimulator': 'Os números servem só para simular e entender a conta, não como conselho.',
+  'tips.learnReferences':
+    'Links públicos e gratuitos de órgãos oficiais, com a data em que foram revisados.',
+  'tips.learnGlossary': 'Digite uma palavra para achar o significado em linguagem simples.',
+  'tips.tour.learn.tracks': 'Escolha uma trilha curta para aprender no seu ritmo, passo a passo.',
+  'tips.tour.learn.simulators':
+    'Use os simuladores para testar cenários com juros, parcelas ou reserva.',
+  'tips.tour.learn.references':
+    'Consulte o glossário e as fontes oficiais sempre que quiser revisar um termo.',
 }
