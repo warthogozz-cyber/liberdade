@@ -78,6 +78,8 @@ export const learnMessages = {
   'learn.sim.compound.annualRatePercent': 'Taxa anual (% a.a.)',
   'learn.sim.compound.years': 'Prazo em anos (1 a 50)',
   'learn.sim.compound.annualInflationPercent': 'Inflação anual opcional (% a.a.)',
+  'learn.sim.compound.usePersonalInflation': 'Usar inflação da feira ({percent})',
+  'learn.sim.compound.useIpca': 'Usar IPCA oficial ({percent})',
   'learn.sim.compound.note':
     'Simulação bruta com taxa constante, sem imposto de renda (IR), IOF ou taxas. Não é promessa de rendimento.',
   'learn.sim.compound.grossTotal': 'Saldo bruto final',

@@ -20,6 +20,7 @@ import {
   readChartTextColor,
   simButton,
   simCard,
+  simFocus,
   simInput,
   simulatorErrorDetail,
   toPtBrInput,
@@ -46,6 +47,7 @@ export function CompoundSimulatorForm() {
   const [rateOverride, setRateOverride] = useState<string | null>(null)
   const [years, setYears] = useState('10')
   const [inflationOverride, setInflationOverride] = useState<string | null>(null)
+  const [inflationPreset, setInflationPreset] = useState<'ipca' | 'personal'>('ipca')
   const [formError, setFormError] = useState<string | null>(null)
   const [offlineNotice, setOfflineNotice] = useState(false)
   const [result, setResult] = useState<CompoundResult | null>(null)
@@ -64,22 +66,30 @@ export function CompoundSimulatorForm() {
 
   const prefillIpca = prefill?.rates?.ipca12m ?? null
   const prefillPersonal = prefill?.personalInflation ?? null
+  const activeInflationPreset: 'ipca' | 'personal' | 'none' =
+    inflationPreset === 'personal' && prefillPersonal !== null
+      ? 'personal'
+      : prefillIpca !== null
+        ? 'ipca'
+        : prefillPersonal !== null
+          ? 'personal'
+          : 'none'
   const annualInflationPercent =
     inflationOverride ??
-    (prefillIpca
-      ? toPtBrInput(prefillIpca.value)
-      : prefillPersonal
-        ? toPtBrInput(prefillPersonal.percent)
+    (activeInflationPreset === 'personal' && prefillPersonal
+      ? toPtBrInput(prefillPersonal.percent)
+      : activeInflationPreset === 'ipca' && prefillIpca
+        ? toPtBrInput(prefillIpca.value)
         : '')
   const inflationSource: PrefillSource =
     inflationOverride !== null
       ? inflationOverride.trim() === ''
         ? { kind: 'none' }
         : { kind: 'user' }
-      : prefillIpca
-        ? { kind: 'bcb', stamp: prefillIpca }
-        : prefillPersonal
-          ? { kind: 'personalInflation', windowLabel: prefillPersonal.windowLabel }
+      : activeInflationPreset === 'personal' && prefillPersonal
+        ? { kind: 'personalInflation', windowLabel: prefillPersonal.windowLabel }
+        : activeInflationPreset === 'ipca' && prefillIpca
+          ? { kind: 'bcb', stamp: prefillIpca }
           : { kind: 'none' }
 
   function handleRateChange(value: string) {
@@ -262,6 +272,30 @@ export function CompoundSimulatorForm() {
             className={simInput}
           />
           <PrefillBadge source={inflationSource} />
+          {prefillIpca !== null && prefillPersonal !== null && (
+            <button
+              type="button"
+              onClick={() => {
+                setInflationPreset(
+                  inflationSource.kind === 'personalInflation' ? 'ipca' : 'personal',
+                )
+                setInflationOverride(null)
+              }}
+              className={`flex min-h-12 cursor-pointer items-center self-start text-sm font-medium text-primary underline underline-offset-2 ${simFocus}`}
+            >
+              {inflationSource.kind === 'personalInflation' ? (
+                <FormattedMessage
+                  id="learn.sim.compound.useIpca"
+                  values={{ percent: formatPercent(prefillIpca.value, intl.locale) }}
+                />
+              ) : (
+                <FormattedMessage
+                  id="learn.sim.compound.usePersonalInflation"
+                  values={{ percent: formatPercent(prefillPersonal.percent, intl.locale) }}
+                />
+              )}
+            </button>
+          )}
         </div>
 
         <p className="text-sm text-text-muted">

@@ -160,4 +160,82 @@ describe('CompoundSimulatorForm', () => {
     })
     expect(postCalls).toHaveLength(0)
   })
+
+  it('prefillsPersonalInflationWhenIpcaIsAbsentAndSwitchesToUserOnEdit', async () => {
+    const workspace = seedMockFamily()
+    mockState.modules[workspace.id] = { learn: true, markets: true }
+    mockState.learnPrefill[workspace.id] = {
+      rates: null,
+      reserve: null,
+      personalInflation: {
+        percent: '6.10',
+        windowLabel: '12m',
+        sampleSize: 8,
+      },
+    }
+
+    renderWithProviders(<CompoundSimulatorForm />, {
+      path: '/mais/aprender/simuladores/compound',
+    })
+
+    const inflationInput = await screen.findByLabelText('Inflação anual opcional (% a.a.)')
+    await waitFor(() => expect(inflationInput).toHaveValue('6,10'))
+
+    const inflationField = inflationInput.closest('div')!
+    expect(
+      within(inflationField).getByText('Inflação da feira nos últimos 12 meses'),
+    ).toBeInTheDocument()
+    expect(
+      within(inflationField).queryByRole('button', { name: /Usar IPCA/ }),
+    ).not.toBeInTheDocument()
+
+    fireEvent.change(inflationInput, { target: { value: '5,00' } })
+    expect(
+      within(inflationField).queryByText('Inflação da feira nos últimos 12 meses'),
+    ).not.toBeInTheDocument()
+    expect(within(inflationField).getByText('valor informado por você')).toBeInTheDocument()
+  })
+
+  it('switchesBetweenIpcaAndPersonalInflationWhenBothAreAvailable', async () => {
+    const workspace = seedLearnWithIndicators()
+    mockState.modules[workspace.id] = { learn: true, indicators: true, markets: true }
+    mockState.learnPrefill[workspace.id] = {
+      ...mockState.learnPrefill[workspace.id]!,
+      personalInflation: {
+        percent: '6.10',
+        windowLabel: '12m',
+        sampleSize: 8,
+      },
+    }
+
+    renderWithProviders(<CompoundSimulatorForm />, {
+      path: '/mais/aprender/simuladores/compound',
+    })
+
+    const inflationInput = await screen.findByLabelText('Inflação anual opcional (% a.a.)')
+    await waitFor(() => expect(inflationInput).toHaveValue('4,50'))
+
+    const inflationField = inflationInput.closest('div')!
+    expect(within(inflationField).getByText('Banco Central do Brasil')).toBeInTheDocument()
+
+    fireEvent.click(
+      within(inflationField).getByRole('button', { name: 'Usar inflação da feira (6,10%)' }),
+    )
+    expect(inflationInput).toHaveValue('6,10')
+    expect(
+      within(inflationField).getByText('Inflação da feira nos últimos 12 meses'),
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Simular' }))
+    const results = await screen.findByText('Resultado da simulação')
+    const section = results.closest('section')!
+    expect(within(section).getByText('Poder de compra real')).toBeInTheDocument()
+    expect(within(section).getByText('4,85%')).toBeInTheDocument()
+
+    fireEvent.click(
+      within(inflationField).getByRole('button', { name: 'Usar IPCA oficial (4,50%)' }),
+    )
+    expect(inflationInput).toHaveValue('4,50')
+    expect(within(inflationField).getByText('Banco Central do Brasil')).toBeInTheDocument()
+  })
 })
