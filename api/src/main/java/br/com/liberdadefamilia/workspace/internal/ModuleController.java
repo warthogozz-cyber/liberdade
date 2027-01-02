@@ -55,7 +55,8 @@ class ModuleController {
                                                 "indicators",
                                                 "gamification",
                                                 "ventures",
-                                                "markets"
+                                                "markets",
+                                                "learn"
                                             }))
                     @PathVariable
                     String key,

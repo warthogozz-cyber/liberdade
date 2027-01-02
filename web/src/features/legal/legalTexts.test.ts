@@ -25,6 +25,7 @@ describe('legal texts', () => {
       'privacy-2026-11.4',
       'privacy-2026-11.5',
       'privacy-2026-11.6',
+      'privacy-2026-11.7',
       'privacy-2026-12',
       'privacy-2026-12.1',
       'privacy-2026-12.2',
@@ -32,6 +33,7 @@ describe('legal texts', () => {
       'privacy-2026-12.4',
       'privacy-2026-12.5',
       'privacy-2026-12.6',
+      'privacy-2026-12.7',
       'terms-2026-11',
       'terms-2026-12',
     ])
@@ -49,7 +51,7 @@ describe('legal texts', () => {
   })
 
   it('latestIsEmbedded', () => {
-    expect(legalConfig.latest).toEqual({ terms: 'terms-2026-12', privacy: 'privacy-2026-12.6' })
+    expect(legalConfig.latest).toEqual({ terms: 'terms-2026-12', privacy: 'privacy-2026-12.7' })
     expect(legalConfig.texts).toHaveProperty([legalConfig.latest.terms])
     expect(legalConfig.texts).toHaveProperty([legalConfig.latest.privacy])
   })
@@ -122,7 +124,6 @@ describe('legal texts', () => {
   })
 
   it('privacy 11.6 and 12.6 say the import sends each description for a category hint', () => {
-    expect(legalConfig.latest.privacy).toBe('privacy-2026-12.6')
     for (const version of ['privacy-2026-11.6', 'privacy-2026-12.6']) {
       const text = legalConfig.texts[version]
       expect(text.updatedAt).toBe('27 de novembro de 2026')
@@ -139,6 +140,19 @@ describe('legal texts', () => {
         .map((id) => legalMessages[id as keyof typeof legalMessages])
         .join(' ')
       expect(before).not.toContain('sugerir a categoria')
+    }
+  })
+
+  it('privacy 11.7 and 12.7 explain the optional Aprender module', () => {
+    expect(legalConfig.latest.privacy).toBe('privacy-2026-12.7')
+    for (const version of ['privacy-2026-11.7', 'privacy-2026-12.7']) {
+      const text = legalConfig.texts[version]
+      expect(text.updatedAt).toBe('1 de janeiro de 2027')
+      const shown = idsOf(text)
+        .map((id) => legalMessages[id as keyof typeof legalMessages])
+        .join(' ')
+      expect(shown).toContain('Módulo opcional Aprender')
+      expect(shown).toContain('Os simuladores não guardam os valores digitados.')
     }
   })
 

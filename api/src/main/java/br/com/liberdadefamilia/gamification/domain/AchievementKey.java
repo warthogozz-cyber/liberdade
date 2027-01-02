@@ -16,7 +16,9 @@ public enum AchievementKey {
     RESERVE_3_MONTHS(Set.of(Role.OWNER, Role.ADULT, Role.VIEWER), ModuleKey.PLANNING, 3),
     RESERVE_6_MONTHS(Set.of(Role.OWNER, Role.ADULT, Role.VIEWER), ModuleKey.PLANNING, 6),
     MONTH_IN_BUDGET(Set.of(Role.OWNER, Role.ADULT, Role.VIEWER), ModuleKey.PLANNING, 0),
-    FIRST_VENTURE(Set.of(Role.OWNER, Role.ADULT), ModuleKey.VENTURES, 0);
+    FIRST_VENTURE(Set.of(Role.OWNER, Role.ADULT), ModuleKey.VENTURES, 0),
+    FIRST_LESSON(Set.of(Role.OWNER, Role.ADULT, Role.YOUTH, Role.VIEWER), ModuleKey.LEARN, 0),
+    FIRST_TRACK_COMPLETED(Set.of(Role.OWNER, Role.ADULT, Role.YOUTH, Role.VIEWER), ModuleKey.LEARN, 0);
 
     private final Set<Role> roles;
     private final @Nullable ModuleKey module;

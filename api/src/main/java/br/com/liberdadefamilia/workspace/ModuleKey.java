@@ -13,7 +13,8 @@ public enum ModuleKey {
     INDICATORS,
     GAMIFICATION,
     VENTURES,
-    MARKETS;
+    MARKETS,
+    LEARN;
 
     /** The lowercase name, as it travels in JSON and paths and is stored. */
     @JsonValue

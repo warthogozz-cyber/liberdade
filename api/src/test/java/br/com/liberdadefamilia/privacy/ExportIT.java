@@ -88,9 +88,11 @@ class ExportIT {
                 .matches("attachment; filename=\"" + FILE_NAME + "\"");
         assertThat(result.getResponse().getHeader(HttpHeaders.CACHE_CONTROL)).contains("no-store");
         Map<String, byte[]> files = unzip(result);
-        assertThat(files).containsOnlyKeys("dados.json", "lancamentos.csv", "atividade.csv", "aportes.csv");
+        assertThat(files)
+                .containsOnlyKeys(
+                        "dados.json", "lancamentos.csv", "atividade.csv", "aportes.csv", "aprender-progresso.csv");
         String json = text(files.get("dados.json"));
-        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(15);
+        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(16);
         assertThat(JsonPath.<String>read(json, "$.profile.email")).isEqualTo("bia@example.com");
         assertThat(JsonPath.<String>read(json, "$.profile.displayName")).isEqualTo("Bia Teste");
         assertThat(JsonPath.<List<?>>read(json, "$.memberships")).hasSize(2);
@@ -330,7 +332,7 @@ class ExportIT {
 
         String json = text(unzip(exportFamily(f.ana, f.ws)).get("dados.json"));
 
-        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(15);
+        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(16);
         assertThat(JsonPath.<List<?>>read(json, "$.orders")).hasSize(1);
         assertThat(JsonPath.<String>read(json, "$.orders[0].status")).isEqualTo("PAID");
         assertThat(JsonPath.<String>read(json, "$.orders[0].amount")).isEqualTo("89.00");
@@ -512,7 +514,7 @@ class ExportIT {
 
         String json = text(unzip(exportFamily(f.ana, f.ws)).get("dados.json"));
 
-        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(15);
+        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(16);
         assertThat(JsonPath.<String>read(json, "$.workspace.country")).isEqualTo("BR");
         assertThat(JsonPath.<String>read(json, "$.workspace.locale")).isEqualTo("pt-BR");
         assertThat(JsonPath.<List<?>>read(json, "$.recurringRules")).hasSize(1);
@@ -550,7 +552,7 @@ class ExportIT {
         String mine = text(unzip(exportMine(f.ana)).get("dados.json"));
 
         for (String json : List.of(family, mine)) {
-            assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(15);
+            assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(16);
             assertThat(JsonPath.<List<Map<String, Object>>>read(json, "$.transactions[?(@.description=='Importada')]"))
                     .singleElement()
                     .satisfies(row -> assertThat(row).containsEntry("importKey", key));
@@ -582,7 +584,7 @@ class ExportIT {
         Map<String, byte[]> files = unzip(exportFamily(f.ana, f.ws));
 
         String json = text(files.get("dados.json"));
-        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(15);
+        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(16);
         assertThat(JsonPath.<Integer>read(json, "$.reserveTargetMonths")).isEqualTo(6);
         assertThat(JsonPath.<Number>read(json, "$.manualMonthlyCost").doubleValue())
                 .isEqualTo(4500.5);

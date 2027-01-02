@@ -13,6 +13,7 @@
             "gamification",
             "ventures",
             "markets",
+            "learn",
             "shared"
         })
 package br.com.liberdadefamilia.privacy;

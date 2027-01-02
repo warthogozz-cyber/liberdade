@@ -3,6 +3,7 @@ package br.com.liberdadefamilia.workspace;
 import static br.com.liberdadefamilia.workspace.Role.ADULT;
 import static br.com.liberdadefamilia.workspace.Role.OWNER;
 import static br.com.liberdadefamilia.workspace.Role.VIEWER;
+import static br.com.liberdadefamilia.workspace.Role.YOUTH;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import br.com.liberdadefamilia.TestcontainersConfiguration;
@@ -106,21 +107,58 @@ class ModulesIT {
         MvcTestResult result = get(ana, "/v1/workspaces/" + ws + "/modules");
 
         assertThat(result).hasStatusOk();
-        assertThat(result).bodyJson().extractingPath("$").asArray().hasSize(5);
+        assertThat(result).bodyJson().extractingPath("$").asArray().hasSize(6);
         assertThat(result)
                 .bodyJson()
                 .extractingPath("$[*].key")
                 .asArray()
-                .containsExactly("planning", "indicators", "gamification", "ventures", "markets");
+                .containsExactly("planning", "indicators", "gamification", "ventures", "markets", "learn");
         assertThat(result)
                 .bodyJson()
                 .extractingPath("$[*].enabled")
                 .asArray()
-                .containsExactly(true, false, false, false, false);
+                .containsExactly(true, false, false, false, false, false);
         assertThat(modules.isEnabled(ws, ModuleKey.PLANNING)).isTrue();
         assertThat(modules.isEnabled(ws, ModuleKey.INDICATORS)).isFalse();
         assertThat(modules.isEnabled(ws, ModuleKey.GAMIFICATION)).isFalse();
         assertThat(modules.isEnabled(ws, ModuleKey.VENTURES)).isFalse();
+        assertThat(modules.isEnabled(ws, ModuleKey.LEARN)).isFalse();
+    }
+
+    @Test
+    void learnModuleStartsOffAndOnlyAdultsToggle() {
+        UUID ana = users.create("Ana Teste", "ana@example.com");
+        UUID bia = users.create("Bia Teste", "bia@example.com");
+        UUID leo = users.create("Leo Teste", "leo@example.com");
+        UUID vera = users.create("Vera Teste", "vera@example.com");
+        UUID ws = workspaces.createFor(ana);
+        workspaces.addMember(ws, bia, ADULT);
+        workspaces.addMember(ws, leo, YOUTH);
+        workspaces.addMember(ws, vera, VIEWER);
+
+        assertThat(modules.isEnabled(ws, ModuleKey.LEARN)).isFalse();
+        assertThat(put(leo, ws, "learn", "{\"enabled\":true}")).hasStatus(403);
+        assertThat(put(vera, ws, "learn", "{\"enabled\":true}")).hasStatus(403);
+
+        MvcTestResult on = put(ana, ws, "learn", "{\"enabled\":true}");
+        assertThat(on).hasStatusOk();
+        assertThat(on).bodyJson().extractingPath("$.key").isEqualTo("learn");
+        assertThat(on).bodyJson().extractingPath("$.enabled").isEqualTo(true);
+        assertThat(modules.isEnabled(ws, ModuleKey.LEARN)).isTrue();
+
+        MvcTestResult off = put(bia, ws, "learn", "{\"enabled\":false}");
+        assertThat(off).hasStatusOk();
+        assertThat(off).bodyJson().extractingPath("$.key").isEqualTo("learn");
+        assertThat(off).bodyJson().extractingPath("$.enabled").isEqualTo(false);
+        assertThat(modules.isEnabled(ws, ModuleKey.LEARN)).isFalse();
+
+        assertThat(toggles.events().stream()
+                        .filter(event -> event.workspaceId().equals(ws) && event.key() == ModuleKey.LEARN)
+                        .map(ModuleToggled::enabled))
+                .containsExactly(true, false);
+        assertThat(jdbc.sql("""
+                        select count(*) from audit_events
+                        where workspace_id = :ws and target_type = 'MODULE' and action = 'module.toggled'""").param("ws", ws).query(Long.class).single()).isEqualTo(2);
     }
 
     @Test
@@ -144,7 +182,7 @@ class ModulesIT {
                     .bodyJson()
                     .extractingPath("$[*].enabled")
                     .asArray()
-                    .containsExactly(true, true, false, false, false);
+                    .containsExactly(true, true, false, false, false, false);
         }
         assertThat(modules.isEnabled(ws, ModuleKey.INDICATORS)).isTrue();
     }

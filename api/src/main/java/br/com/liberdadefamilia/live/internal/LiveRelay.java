@@ -1,6 +1,7 @@
 package br.com.liberdadefamilia.live.internal;
 
 import br.com.liberdadefamilia.gamification.AchievementsEarned;
+import br.com.liberdadefamilia.learn.LearnProgressChanged;
 import br.com.liberdadefamilia.ledger.AccountChanged;
 import br.com.liberdadefamilia.ledger.AccountOwnerChanged;
 import br.com.liberdadefamilia.ledger.CategoryChanged;
@@ -232,6 +233,12 @@ class LiveRelay {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     void on(AchievementsEarned event) {
         send(event.workspaceId(), "achievement", null, new Member(event.membershipId()), ModuleKey.GAMIFICATION);
+    }
+
+    /** Only the person whose learning progress changed hears about it, and only while Aprender is on. */
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    void on(LearnProgressChanged event) {
+        send(event.workspaceId(), "learn-progress", null, new Member(event.membershipId()), ModuleKey.LEARN);
     }
 
     private void send(

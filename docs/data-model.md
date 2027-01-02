@@ -517,6 +517,19 @@ família (versão 11) traz `feira-lista.csv` (produto, quantidade, quando foi pe
 
 A exclusão da família apaga os modelos e seus itens em cascata; a remoção de vínculo anula `created_by` sem apagar o modelo. Na junção de produtos (`ProductMergeService`), os itens de `shopping_list_template_items` são somados ou movidos antes da exclusão do produto removido. A exportação da família (versão 15) inclui `feira-modelos.csv` e a chave JSON `shoppingListTemplates`.
 
+### Central "Aprender" (`V60__learn.sql`)
+
+O módulo opcional `learn` guarda apenas quais lições cada participação concluiu — nenhum texto livre,
+link ou resultado de simulação vai para o banco, e cliques em lições não entram em `audit_events`.
+
+| Tabela | Chave e vínculos | Observação |
+|---|---|---|
+| `learning_lesson_progress` | PK `(workspace_id, membership_id, track_slug, lesson_slug)`; FK composta `(workspace_id, membership_id) → memberships` (`ON DELETE CASCADE`) | Slugs validados por `^[a-z0-9-]{1,64}$` e por `LearningCatalog`; índice `(workspace_id, completed_at)` |
+
+`workspace_modules_module_key_check` passa a aceitar `'learn'`. A exportação pessoal (versão 16) inclui
+`learningProgress` em `dados.json` e `aprender-progresso.csv`; a exportação da família não inclui o
+progresso individual de nenhum membro.
+
 ## 6. Retenção (LGPD)
 
 | Dado | Retenção |
@@ -529,6 +542,7 @@ A exclusão da família apaga os modelos e seus itens em cascata; a remoção de
 | `products`, `product_aliases`, `receipts`, `price_records`, `shopping_list_items`, `shopping_list_templates`, `shopping_list_template_items` | Ficam com a família; quem sai continua como autor, pelo apelido (`created_by` aponta para o vínculo). Somem com a família. A nota guarda só o hash da chave |
 | `ventures` | Ficam com a família; quem sai continua como autor, pelo apelido (`created_by` aponta para o vínculo). Somem com a família |
 | `achievements` | Somem com a participação: ao sair da família, ao excluir a conta ou com a família |
+| `learning_lesson_progress` | Some com a participação: ao sair da família (`MemberRemoved` + FK `ON DELETE CASCADE`), ao excluir a conta ou com a família |
 | `import_tombstones` | 13 meses depois do apagamento definitivo do lançamento (só o hash); apagados junto com a conta bancária ou a família |
 | `billing_webhook_events` | 180 dias |
 | `billing_orders` | Nunca pagos: 180 dias. Pagos: 5 anos (contabilidade), mesmo sem a família |

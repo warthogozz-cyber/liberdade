@@ -33,4 +33,9 @@ export const gamificationMessages = {
     'Um mês fecha com todas as categorias dentro do limite.',
   'gamification.achievement.FIRST_VENTURE.name': 'Primeiro projeto de renda extra',
   'gamification.achievement.FIRST_VENTURE.hint': 'Começar a vender num projeto de renda extra.',
+  'gamification.achievement.FIRST_LESSON.name': 'Primeira lição',
+  'gamification.achievement.FIRST_LESSON.hint': 'Conclua uma lição em Aprender.',
+  'gamification.achievement.FIRST_TRACK_COMPLETED.name': 'Primeira trilha concluída',
+  'gamification.achievement.FIRST_TRACK_COMPLETED.hint':
+    'Conclua todas as lições de uma trilha em Aprender.',
 } as const

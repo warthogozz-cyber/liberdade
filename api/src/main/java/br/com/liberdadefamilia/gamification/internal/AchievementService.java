@@ -3,6 +3,7 @@ package br.com.liberdadefamilia.gamification.internal;
 import br.com.liberdadefamilia.gamification.AchievementsEarned;
 import br.com.liberdadefamilia.gamification.domain.AchievementKey;
 import br.com.liberdadefamilia.gamification.domain.WeeklyStreak;
+import br.com.liberdadefamilia.learn.LearnFacts;
 import br.com.liberdadefamilia.ledger.EntryWeeks;
 import br.com.liberdadefamilia.planning.PlanningFacts;
 import br.com.liberdadefamilia.ventures.VenturesExport;
@@ -29,8 +30,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Grants the achievements a member has earned (D6). Nothing is done with the gamification module off. What is read
- * from another module (Planejar, Projetos) is skipped with that module off. {@code MONTH_IN_BUDGET} is never granted here; only the monthly job does.
- * Writes are idempotent: a key the member already has is neither read again nor written again.
+ * from another module (Planejar, Projetos, Aprender) is skipped with that module off. {@code MONTH_IN_BUDGET} is never
+ * granted here; only the monthly job does. Writes are idempotent: a key the member already has is neither read again
+ * nor written again.
  */
 @Service
 public class AchievementService {
@@ -42,6 +44,7 @@ public class AchievementService {
     private final EntryWeeks entryWeeks;
     private final PlanningFacts planning;
     private final VenturesExport ventures;
+    private final LearnFacts learn;
     private final Modules modules;
     private final Memberships memberships;
     private final ApplicationEventPublisher events;
@@ -52,6 +55,7 @@ public class AchievementService {
             EntryWeeks entryWeeks,
             PlanningFacts planning,
             VenturesExport ventures,
+            LearnFacts learn,
             Modules modules,
             Memberships memberships,
             ApplicationEventPublisher events,
@@ -60,6 +64,7 @@ public class AchievementService {
         this.entryWeeks = entryWeeks;
         this.planning = planning;
         this.ventures = ventures;
+        this.learn = learn;
         this.modules = modules;
         this.memberships = memberships;
         this.events = events;
@@ -149,6 +154,8 @@ public class AchievementService {
             case RESERVE_1_MONTH, RESERVE_3_MONTHS, RESERVE_6_MONTHS ->
                 facts.reserveMonths().compareTo(BigDecimal.valueOf(key.reserveMonths())) >= 0;
             case FIRST_VENTURE -> ventures.anyStartedBy(member.workspaceId(), member.membershipId());
+            case FIRST_LESSON -> learn.completedLessonsCount(member.workspaceId(), member.membershipId()) >= 1;
+            case FIRST_TRACK_COMPLETED -> learn.completedTrackCount(member.workspaceId(), member.membershipId()) >= 1;
             case MONTH_IN_BUDGET -> false;
         };
     }
