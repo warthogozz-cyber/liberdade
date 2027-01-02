@@ -5,6 +5,7 @@ import static br.com.liberdadefamilia.workspace.Role.OWNER;
 import static br.com.liberdadefamilia.workspace.Role.VIEWER;
 
 import br.com.liberdadefamilia.builder.domain.EvaluationResult;
+import br.com.liberdadefamilia.builder.internal.BuilderViews.BindingSourcesView;
 import br.com.liberdadefamilia.builder.internal.BuilderViews.BoardDetailView;
 import br.com.liberdadefamilia.builder.internal.BuilderViews.BoardsListView;
 import br.com.liberdadefamilia.builder.internal.BuilderViews.BuilderTemplatesListView;
@@ -112,5 +113,19 @@ class BuilderController {
     @RequiresModule(ModuleKey.BUILDER)
     EvaluationResult evaluateBoard(@Valid @RequestBody EvaluateBoardRequest request, WorkspaceMember member) {
         return service.evaluate(request.definition());
+    }
+
+    @GetMapping("/v1/workspaces/{ws}/builder/bindings/sources")
+    @WorkspaceScoped(allow = {OWNER, ADULT, VIEWER})
+    @RequiresModule(ModuleKey.BUILDER)
+    BindingSourcesView listBindingSources(WorkspaceMember member) {
+        return service.listBindingSources(member);
+    }
+
+    @PostMapping("/v1/workspaces/{ws}/builder/boards/{id}/refresh-bindings")
+    @WorkspaceScoped(allow = {OWNER, ADULT})
+    @RequiresModule(ModuleKey.BUILDER)
+    BoardDetailView refreshBoardBindings(@PathVariable UUID id, WorkspaceMember member) {
+        return service.refreshBindings(member, id);
     }
 }

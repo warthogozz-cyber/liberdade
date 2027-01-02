@@ -85,8 +85,7 @@ class LedgerFiguresIT {
         income(b, b.wallet(), "777", day(10));
 
         assertThat(figures.confirmedIncomeTotal(a.workspaceId(), NOV_1, NOV_30)).isEqualByComparingTo("5000.00");
-        assertThat(figures.confirmedIncomeTotal(
-                        a.workspaceId(), LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31)))
+        assertThat(figures.confirmedIncomeTotal(a.workspaceId(), LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31)))
                 .isEqualByComparingTo("0");
     }
 

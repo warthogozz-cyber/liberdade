@@ -189,8 +189,8 @@ class BuilderBoardsIT {
                   }
                 }""";
         MvcTestResult connectedRes = call(HttpMethod.POST, "/builder/boards", connected);
-        assertThat(connectedRes).hasStatus(422);
-        assertThat(connectedRes).bodyJson().extractingPath("$.code").isEqualTo("builder.binding-not-supported");
+        assertThat(connectedRes).hasStatus(403);
+        assertThat(connectedRes).bodyJson().extractingPath("$.code").isEqualTo("plan.required");
 
         // Oversized (> 256 KB) board definition rejected with 422 builder.invalid
         StringBuilder rows = new StringBuilder();
