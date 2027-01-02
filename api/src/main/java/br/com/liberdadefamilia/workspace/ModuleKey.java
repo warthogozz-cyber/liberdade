@@ -14,7 +14,8 @@ public enum ModuleKey {
     GAMIFICATION,
     VENTURES,
     MARKETS,
-    LEARN;
+    LEARN,
+    BUILDER;
 
     /** The lowercase name, as it travels in JSON and paths and is stored. */
     @JsonValue

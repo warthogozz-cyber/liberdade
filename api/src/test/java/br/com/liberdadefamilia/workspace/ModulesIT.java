@@ -107,22 +107,56 @@ class ModulesIT {
         MvcTestResult result = get(ana, "/v1/workspaces/" + ws + "/modules");
 
         assertThat(result).hasStatusOk();
-        assertThat(result).bodyJson().extractingPath("$").asArray().hasSize(6);
+        assertThat(result).bodyJson().extractingPath("$").asArray().hasSize(7);
         assertThat(result)
                 .bodyJson()
                 .extractingPath("$[*].key")
                 .asArray()
-                .containsExactly("planning", "indicators", "gamification", "ventures", "markets", "learn");
+                .containsExactly("planning", "indicators", "gamification", "ventures", "markets", "learn", "builder");
         assertThat(result)
                 .bodyJson()
                 .extractingPath("$[*].enabled")
                 .asArray()
-                .containsExactly(true, false, false, false, false, false);
+                .containsExactly(true, false, false, false, false, false, false);
         assertThat(modules.isEnabled(ws, ModuleKey.PLANNING)).isTrue();
         assertThat(modules.isEnabled(ws, ModuleKey.INDICATORS)).isFalse();
         assertThat(modules.isEnabled(ws, ModuleKey.GAMIFICATION)).isFalse();
         assertThat(modules.isEnabled(ws, ModuleKey.VENTURES)).isFalse();
         assertThat(modules.isEnabled(ws, ModuleKey.LEARN)).isFalse();
+        assertThat(modules.isEnabled(ws, ModuleKey.BUILDER)).isFalse();
+    }
+
+    @Test
+    void builderModuleStartsOffAndOnlyAdultsToggle() {
+        UUID ana = users.create("Ana Teste", "ana@example.com");
+        UUID bia = users.create("Bia Teste", "bia@example.com");
+        UUID leo = users.create("Leo Teste", "leo@example.com");
+        UUID vera = users.create("Vera Teste", "vera@example.com");
+        UUID ws = workspaces.createFor(ana);
+        workspaces.addMember(ws, bia, ADULT);
+        workspaces.addMember(ws, leo, YOUTH);
+        workspaces.addMember(ws, vera, VIEWER);
+
+        assertThat(modules.isEnabled(ws, ModuleKey.BUILDER)).isFalse();
+        assertThat(put(leo, ws, "builder", "{\"enabled\":true}")).hasStatus(403);
+        assertThat(put(vera, ws, "builder", "{\"enabled\":true}")).hasStatus(403);
+
+        MvcTestResult on = put(ana, ws, "builder", "{\"enabled\":true}");
+        assertThat(on).hasStatusOk();
+        assertThat(on).bodyJson().extractingPath("$.key").isEqualTo("builder");
+        assertThat(on).bodyJson().extractingPath("$.enabled").isEqualTo(true);
+        assertThat(modules.isEnabled(ws, ModuleKey.BUILDER)).isTrue();
+
+        MvcTestResult off = put(bia, ws, "builder", "{\"enabled\":false}");
+        assertThat(off).hasStatusOk();
+        assertThat(off).bodyJson().extractingPath("$.key").isEqualTo("builder");
+        assertThat(off).bodyJson().extractingPath("$.enabled").isEqualTo(false);
+        assertThat(modules.isEnabled(ws, ModuleKey.BUILDER)).isFalse();
+
+        assertThat(toggles.events().stream()
+                        .filter(event -> event.workspaceId().equals(ws) && event.key() == ModuleKey.BUILDER)
+                        .map(ModuleToggled::enabled))
+                .containsExactly(true, false);
     }
 
     @Test
@@ -182,7 +216,7 @@ class ModulesIT {
                     .bodyJson()
                     .extractingPath("$[*].enabled")
                     .asArray()
-                    .containsExactly(true, true, false, false, false, false);
+                    .containsExactly(true, true, false, false, false, false, false);
         }
         assertThat(modules.isEnabled(ws, ModuleKey.INDICATORS)).isTrue();
     }

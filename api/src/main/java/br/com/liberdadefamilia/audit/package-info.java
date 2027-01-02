@@ -3,7 +3,16 @@
  * the other modules publish; it never keeps an address, a value or a name.
  */
 @ApplicationModule(
-        allowedDependencies = {"identity", "workspace", "billing", "planning", "ledger", "ventures", "markets", "shared"
+        allowedDependencies = {
+            "identity",
+            "workspace",
+            "billing",
+            "planning",
+            "ledger",
+            "ventures",
+            "markets",
+            "builder",
+            "shared"
         })
 package br.com.liberdadefamilia.audit;
 

@@ -56,7 +56,7 @@ class LearnExportIT {
         assertThat(files).containsKey("aprender-progresso.csv");
 
         String json = new String(files.get("dados.json"), StandardCharsets.UTF_8);
-        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(16);
+        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(17);
         List<Map<String, Object>> progress = JsonPath.read(json, "$.learningProgress");
         assertThat(progress).hasSize(1);
         assertThat(progress.getFirst())
@@ -86,7 +86,7 @@ class LearnExportIT {
         assertThat(files).doesNotContainKey("aprender-progresso.csv");
 
         String json = new String(files.get("dados.json"), StandardCharsets.UTF_8);
-        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(16);
+        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(17);
         assertThat(JsonPath.<Boolean>read(json, "$.modules.learn")).isTrue();
         Map<String, Object> root = JsonPath.read(json, "$");
         assertThat(root).doesNotContainKey("learningProgress");

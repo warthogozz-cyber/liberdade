@@ -1,0 +1,834 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "arith-basic-add-sub",
+      "description": "Addition and subtraction with decimal precision",
+      "definition": {
+        "schemaVersion": 1,
+        "variables": [],
+        "tables": [],
+        "summaries": [
+          { "slug": "s", "label": "S", "formula": "0.1 + 0.2 - 0.3", "format": "MONEY" }
+        ],
+        "chart": null
+      },
+      "expectedSummaries": { "s": { "formatted": "0.00" } }
+    },
+    {
+      "id": "arith-ptbr-comma",
+      "description": "PT-BR comma decimal separator and semicolon arguments",
+      "definition": {
+        "schemaVersion": 1,
+        "variables": [],
+        "tables": [],
+        "summaries": [
+          { "slug": "s", "label": "S", "formula": "ARRED(12,345 + 0,655; 2)", "format": "MONEY" }
+        ],
+        "chart": null
+      },
+      "expectedSummaries": { "s": { "formatted": "13.00" } }
+    },
+    {
+      "id": "arith-mul-div",
+      "description": "Multiplication and division precedence",
+      "definition": {
+        "schemaVersion": 1,
+        "variables": [],
+        "tables": [],
+        "summaries": [
+          { "slug": "s", "label": "S", "formula": "10 + 20 * 3 / 4", "format": "NUMBER" }
+        ],
+        "chart": null
+      },
+      "expectedSummaries": { "s": { "formatted": "25" } }
+    },
+    {
+      "id": "precedence-unary-minus-pow",
+      "description": "Unary minus has lower precedence than power: -2 ^ 2 = -4",
+      "definition": {
+        "schemaVersion": 1,
+        "variables": [],
+        "tables": [],
+        "summaries": [
+          { "slug": "s", "label": "S", "formula": "-2 ^ 2", "format": "NUMBER" }
+        ],
+        "chart": null
+      },
+      "expectedSummaries": { "s": { "formatted": "-4" } }
+    },
+    {
+      "id": "precedence-pow-negative-exp",
+      "description": "Power accepts unary minus on RHS: 2 ^ -3 = 0.125",
+      "definition": {
+        "schemaVersion": 1,
+        "variables": [],
+        "tables": [],
+        "summaries": [
+          { "slug": "s", "label": "S", "formula": "2 ^ -3", "format": "NUMBER" }
+        ],
+        "chart": null
+      },
+      "expectedSummaries": { "s": { "formatted": "0.125" } }
+    },
+    {
+      "id": "precedence-pow-right-assoc",
+      "description": "Power is right-associative: 2 ^ 3 ^ 2 = 512",
+      "definition": {
+        "schemaVersion": 1,
+        "variables": [],
+        "tables": [],
+        "summaries": [
+          { "slug": "s", "label": "S", "formula": "2 ^ 3 ^ 2", "format": "NUMBER" }
+        ],
+        "chart": null
+      },
+      "expectedSummaries": { "s": { "formatted": "512" } }
+    },
+    {
+      "id": "pow-negative-price-factor",
+      "description": "Negative integer exponent for Price formula (1 + 0.015)^(-24)",
+      "definition": {
+        "schemaVersion": 1,
+        "variables": [],
+        "tables": [],
+        "summaries": [
+          { "slug": "s", "label": "S", "formula": "ARRED((1 + 0.015) ^ (-24); 4)", "format": "NUMBER" }
+        ],
+        "chart": null
+      },
+      "expectedSummaries": { "s": { "formatted": "0.6995" } }
+    },
+    {
+      "id": "pow-fractional-monthly-rate",
+      "description": "Fractional exponent (1 + 0.12)^(1/12) - 1",
+      "definition": {
+        "schemaVersion": 1,
+        "variables": [],
+        "tables": [],
+        "summaries": [
+          { "slug": "s", "label": "S", "formula": "ARRED(((1 + 0.12) ^ (1 / 12) - 1) * 100; 4)", "format": "NUMBER" }
+        ],
+        "chart": null
+      },
+      "expectedSummaries": { "s": { "formatted": "0.9489" } }
+    },
+    {
+      "id": "pow-fractional-sqrt",
+      "description": "Fractional exponent 9 ^ 0.5 = 3",
+      "definition": {
+        "schemaVersion": 1,
+        "variables": [],
+        "tables": [],
+        "summaries": [
+          { "slug": "s", "label": "S", "formula": "ARRED(9 ^ 0.5; 4)", "format": "NUMBER" }
+        ],
+        "chart": null
+      },
+      "expectedSummaries": { "s": { "formatted": "3" } }
+    },
+    {
+      "id": "rounding-half-even-even",
+      "description": "HALF_EVEN tie breaking: 2.5 rounds to 2",
+      "definition": {
+        "schemaVersion": 1,
+        "variables": [],
+        "tables": [],
+        "summaries": [
+          { "slug": "s", "label": "S", "formula": "ARRED(2.5; 0)", "format": "NUMBER" }
+        ],
+        "chart": null
+      },
+      "expectedSummaries": { "s": { "formatted": "2" } }
+    },
+    {
+      "id": "rounding-half-even-odd",
+      "description": "HALF_EVEN tie breaking: 3.5 rounds to 4",
+      "definition": {
+        "schemaVersion": 1,
+        "variables": [],
+        "tables": [],
+        "summaries": [
+          { "slug": "s", "label": "S", "formula": "ROUND(3.5; 0)", "format": "NUMBER" }
+        ],
+        "chart": null
+      },
+      "expectedSummaries": { "s": { "formatted": "4" } }
+    },
+    {
+      "id": "rounding-half-even-cents",
+      "description": "HALF_EVEN cents: 1.005 -> 1.00 and 1.015 -> 1.02",
+      "definition": {
+        "schemaVersion": 1,
+        "variables": [],
+        "tables": [],
+        "summaries": [
+          { "slug": "a", "label": "A", "formula": "ARRED(1.005; 2)", "format": "MONEY" },
+          { "slug": "b", "label": "B", "formula": "ARRED(1.015; 2)", "format": "MONEY" }
+        ],
+        "chart": null
+      },
+      "expectedSummaries": {
+        "a": { "formatted": "1.00" },
+        "b": { "formatted": "1.02" }
+      }
+    },
+    {
+      "id": "func-abs",
+      "description": "ABS of negative decimal",
+      "definition": {
+        "schemaVersion": 1,
+        "variables": [],
+        "tables": [],
+        "summaries": [
+          { "slug": "s", "label": "S", "formula": "ABS(-42,75)", "format": "MONEY" }
+        ],
+        "chart": null
+      },
+      "expectedSummaries": { "s": { "formatted": "42.75" } }
+    },
+    {
+      "id": "func-soma-and-sum",
+      "description": "SOMA and SUM with scalar args",
+      "definition": {
+        "schemaVersion": 1,
+        "variables": [],
+        "tables": [],
+        "summaries": [
+          { "slug": "pt", "label": "PT", "formula": "SOMA(10; 20; 30.5)", "format": "MONEY" },
+          { "slug": "en", "label": "EN", "formula": "SUM(10; 20; 30.5)", "format": "MONEY" }
+        ],
+        "chart": null
+      },
+      "expectedSummaries": {
+        "pt": { "formatted": "60.50" },
+        "en": { "formatted": "60.50" }
+      }
+    },
+    {
+      "id": "func-media-average-avg",
+      "description": "MEDIA, AVERAGE, and AVG aliases",
+      "definition": {
+        "schemaVersion": 1,
+        "variables": [],
+        "tables": [],
+        "summaries": [
+          { "slug": "a", "label": "A", "formula": "MEDIA(10; 20; 30)", "format": "NUMBER" },
+          { "slug": "b", "label": "B", "formula": "AVERAGE(10; 20; 30)", "format": "NUMBER" },
+          { "slug": "c", "label": "C", "formula": "AVG(10; 20; 30)", "format": "NUMBER" }
+        ],
+        "chart": null
+      },
+      "expectedSummaries": {
+        "a": { "formatted": "20" },
+        "b": { "formatted": "20" },
+        "c": { "formatted": "20" }
+      }
+    },
+    {
+      "id": "func-min-max-contar",
+      "description": "MIN, MAX, CONTAR, COUNT",
+      "definition": {
+        "schemaVersion": 1,
+        "variables": [],
+        "tables": [],
+        "summaries": [
+          { "slug": "mn", "label": "Min", "formula": "MIN(5; -2; 8)", "format": "NUMBER" },
+          { "slug": "mx", "label": "Max", "formula": "MAX(5; -2; 8)", "format": "NUMBER" },
+          { "slug": "ct", "label": "Ct", "formula": "CONTAR(5; -2; 8)", "format": "NUMBER" },
+          { "slug": "en", "label": "En", "formula": "COUNT(5; -2; 8)", "format": "NUMBER" }
+        ],
+        "chart": null
+      },
+      "expectedSummaries": {
+        "mn": { "formatted": "-2" },
+        "mx": { "formatted": "8" },
+        "ct": { "formatted": "3" },
+        "en": { "formatted": "3" }
+      }
+    },
+    {
+      "id": "logic-se-if-short-circuit",
+      "description": "SE and IF evaluate only chosen branch",
+      "definition": {
+        "schemaVersion": 1,
+        "variables": [],
+        "tables": [],
+        "summaries": [
+          { "slug": "a", "label": "A", "formula": "SE(1 > 2; 1 / 0; 100)", "format": "NUMBER" },
+          { "slug": "b", "label": "B", "formula": "IF(2 > 1; 200; 1 / 0)", "format": "NUMBER" }
+        ],
+        "chart": null
+      },
+      "expectedSummaries": {
+        "a": { "formatted": "100" },
+        "b": { "formatted": "200" }
+      }
+    },
+    {
+      "id": "logic-infix-e-ou-nao",
+      "description": "Infix E, OU, NAO and precedence of NAO over comparison",
+      "definition": {
+        "schemaVersion": 1,
+        "variables": [
+          { "slug": "x", "label": "X", "type": "NUMBER", "mode": "MANUAL", "value": "5", "formula": null, "binding": null }
+        ],
+        "tables": [],
+        "summaries": [
+          { "slug": "a", "label": "A", "formula": "SE(NAO x > 10 E x >= 5; 1; 0)", "format": "NUMBER" },
+          { "slug": "b", "label": "B", "formula": "SE(FALSO E (1 / 0 = 1); 1; 0)", "format": "NUMBER" },
+          { "slug": "c", "label": "C", "formula": "SE(VERDADEIRO OU (1 / 0 = 1); 1; 0)", "format": "NUMBER" }
+        ],
+        "chart": null
+      },
+      "expectedSummaries": {
+        "a": { "formatted": "1" },
+        "b": { "formatted": "0" },
+        "c": { "formatted": "1" }
+      }
+    },
+    {
+      "id": "logic-functional-and-or-not",
+      "description": "Functional E/AND, OU/OR, NAO/NOT",
+      "definition": {
+        "schemaVersion": 1,
+        "variables": [],
+        "tables": [],
+        "summaries": [
+          { "slug": "a", "label": "A", "formula": "SE(AND(TRUE; NOT(FALSE)); 1; 0)", "format": "NUMBER" },
+          { "slug": "b", "label": "B", "formula": "SE(OR(FALSE; 2 = 2); 1; 0)", "format": "NUMBER" },
+          { "slug": "c", "label": "C", "formula": "SE(E(1 <> 2; 2 != 3); 1; 0)", "format": "NUMBER" }
+        ],
+        "chart": null
+      },
+      "expectedSummaries": {
+        "a": { "formatted": "1" },
+        "b": { "formatted": "1" },
+        "c": { "formatted": "1" }
+      }
+    },
+    {
+      "id": "text-comparison",
+      "description": "Text equality and inequality",
+      "definition": {
+        "schemaVersion": 1,
+        "variables": [
+          { "slug": "nome", "label": "Nome", "type": "TEXT", "mode": "MANUAL", "value": "Casa", "formula": null, "binding": null }
+        ],
+        "tables": [],
+        "summaries": [
+          { "slug": "a", "label": "A", "formula": "SE(nome = \"Casa\"; \"ok\"; \"erro\")", "format": "TEXT" },
+          { "slug": "b", "label": "B", "formula": "SE(nome != \"Outro\"; \"sim\"; \"nao\")", "format": "TEXT" }
+        ],
+        "chart": null
+      },
+      "expectedSummaries": {
+        "a": { "formatted": "ok" },
+        "b": { "formatted": "sim" }
+      }
+    },
+    {
+      "id": "seerro-catches-div-zero",
+      "description": "SEERRO and IFERROR catch DIV_ZERO",
+      "definition": {
+        "schemaVersion": 1,
+        "variables": [],
+        "tables": [],
+        "summaries": [
+          { "slug": "a", "label": "A", "formula": "SEERRO(10 / 0; 99)", "format": "NUMBER" },
+          { "slug": "b", "label": "B", "formula": "IFERROR(MEDIA(); 5)", "format": "NUMBER" }
+        ],
+        "chart": null
+      },
+      "expectedSummaries": {
+        "a": { "formatted": "99" },
+        "b": { "errorCode": "SYNTAX_ERROR" }
+      }
+    },
+    {
+      "id": "seerro-catches-domain-and-overflow",
+      "description": "SEERRO catches DOMAIN_ERROR and OVERFLOW",
+      "definition": {
+        "schemaVersion": 1,
+        "variables": [],
+        "tables": [],
+        "summaries": [
+          { "slug": "a", "label": "A", "formula": "SEERRO(0 ^ 0; 7)", "format": "NUMBER" },
+          { "slug": "b", "label": "B", "formula": "SEERRO(2 ^ 601; 8)", "format": "NUMBER" }
+        ],
+        "chart": null
+      },
+      "expectedSummaries": {
+        "a": { "formatted": "7" },
+        "b": { "formatted": "8" }
+      }
+    },
+    {
+      "id": "seerro-never-swallows-cycle",
+      "description": "SEERRO must never swallow CYCLE",
+      "definition": {
+        "schemaVersion": 1,
+        "variables": [
+          { "slug": "a", "label": "A", "type": "NUMBER", "mode": "FORMULA", "value": null, "formula": "b + 1", "binding": null },
+          { "slug": "b", "label": "B", "type": "NUMBER", "mode": "FORMULA", "value": null, "formula": "a + 1", "binding": null }
+        ],
+        "tables": [],
+        "summaries": [
+          { "slug": "s", "label": "S", "formula": "SEERRO(a; 0)", "format": "NUMBER" }
+        ],
+        "chart": null
+      },
+      "expectedVariables": {
+        "a": { "errorCode": "CYCLE" },
+        "b": { "errorCode": "CYCLE" }
+      },
+      "expectedSummaries": {
+        "s": { "errorCode": "CYCLE" }
+      },
+      "expectedCycleNodes": ["var:a", "var:b", "sum:s"]
+    },
+    {
+      "id": "cycle-leaves-independent-intact",
+      "description": "Independent variable evaluates normally alongside a cycle",
+      "definition": {
+        "schemaVersion": 1,
+        "variables": [
+          { "slug": "x", "label": "X", "type": "NUMBER", "mode": "FORMULA", "value": null, "formula": "y", "binding": null },
+          { "slug": "y", "label": "Y", "type": "NUMBER", "mode": "FORMULA", "value": null, "formula": "x", "binding": null },
+          { "slug": "ok", "label": "Ok", "type": "NUMBER", "mode": "MANUAL", "value": "15", "formula": null, "binding": null }
+        ],
+        "tables": [],
+        "summaries": [
+          { "slug": "dobro", "label": "Dobro", "formula": "ok * 2", "format": "NUMBER" }
+        ],
+        "chart": null
+      },
+      "expectedVariables": {
+        "x": { "errorCode": "CYCLE" },
+        "y": { "errorCode": "CYCLE" },
+        "ok": { "formatted": "15" }
+      },
+      "expectedSummaries": {
+        "dobro": { "formatted": "30" }
+      },
+      "expectedCycleNodes": ["var:x", "var:y"]
+    },
+    {
+      "id": "error-div-zero",
+      "description": "Division by zero returns DIV_ZERO",
+      "definition": {
+        "schemaVersion": 1,
+        "variables": [],
+        "tables": [],
+        "summaries": [
+          { "slug": "s", "label": "S", "formula": "10 / 0", "format": "NUMBER" }
+        ],
+        "chart": null
+      },
+      "expectedSummaries": { "s": { "errorCode": "DIV_ZERO" } }
+    },
+    {
+      "id": "error-unknown-ref",
+      "description": "Unknown reference returns UNKNOWN_REF",
+      "definition": {
+        "schemaVersion": 1,
+        "variables": [],
+        "tables": [],
+        "summaries": [
+          { "slug": "s", "label": "S", "formula": "taxa_inexistente + 1", "format": "NUMBER" }
+        ],
+        "chart": null
+      },
+      "expectedSummaries": { "s": { "errorCode": "UNKNOWN_REF" } }
+    },
+    {
+      "id": "error-syntax",
+      "description": "Invalid syntax returns SYNTAX_ERROR",
+      "definition": {
+        "schemaVersion": 1,
+        "variables": [],
+        "tables": [],
+        "summaries": [
+          { "slug": "s", "label": "S", "formula": "1 + * 2", "format": "NUMBER" }
+        ],
+        "chart": null
+      },
+      "expectedSummaries": { "s": { "errorCode": "SYNTAX_ERROR" } }
+    },
+    {
+      "id": "error-type-mismatch",
+      "description": "Adding text and number returns TYPE_ERROR",
+      "definition": {
+        "schemaVersion": 1,
+        "variables": [],
+        "tables": [],
+        "summaries": [
+          { "slug": "s", "label": "S", "formula": "\"abc\" + 1", "format": "NUMBER" }
+        ],
+        "chart": null
+      },
+      "expectedSummaries": { "s": { "errorCode": "TYPE_ERROR" } }
+    },
+    {
+      "id": "error-domain-zero-pow-zero",
+      "description": "0 ^ 0 returns DOMAIN_ERROR",
+      "definition": {
+        "schemaVersion": 1,
+        "variables": [],
+        "tables": [],
+        "summaries": [
+          { "slug": "s", "label": "S", "formula": "0 ^ 0", "format": "NUMBER" }
+        ],
+        "chart": null
+      },
+      "expectedSummaries": { "s": { "errorCode": "DOMAIN_ERROR" } }
+    },
+    {
+      "id": "error-domain-negative-frac-pow",
+      "description": "(-4) ^ 0.5 returns DOMAIN_ERROR",
+      "definition": {
+        "schemaVersion": 1,
+        "variables": [],
+        "tables": [],
+        "summaries": [
+          { "slug": "s", "label": "S", "formula": "(-4) ^ 0.5", "format": "NUMBER" }
+        ],
+        "chart": null
+      },
+      "expectedSummaries": { "s": { "errorCode": "DOMAIN_ERROR" } }
+    },
+    {
+      "id": "error-domain-round-places",
+      "description": "ARRED with 7 places returns DOMAIN_ERROR",
+      "definition": {
+        "schemaVersion": 1,
+        "variables": [],
+        "tables": [],
+        "summaries": [
+          { "slug": "s", "label": "S", "formula": "ARRED(1.23; 7)", "format": "NUMBER" }
+        ],
+        "chart": null
+      },
+      "expectedSummaries": { "s": { "errorCode": "DOMAIN_ERROR" } }
+    },
+    {
+      "id": "error-overflow-exponent",
+      "description": "2 ^ 601 returns OVERFLOW",
+      "definition": {
+        "schemaVersion": 1,
+        "variables": [],
+        "tables": [],
+        "summaries": [
+          { "slug": "s", "label": "S", "formula": "2 ^ 601", "format": "NUMBER" }
+        ],
+        "chart": null
+      },
+      "expectedSummaries": { "s": { "errorCode": "OVERFLOW" } }
+    },
+    {
+      "id": "error-overflow-magnitude",
+      "description": "10 ^ 25 exceeds 10^24 and returns OVERFLOW",
+      "definition": {
+        "schemaVersion": 1,
+        "variables": [],
+        "tables": [],
+        "summaries": [
+          { "slug": "s", "label": "S", "formula": "10 ^ 25", "format": "NUMBER" }
+        ],
+        "chart": null
+      },
+      "expectedSummaries": { "s": { "errorCode": "OVERFLOW" } }
+    },
+    {
+      "id": "error-limit-deep-ast",
+      "description": "AST depth > 20 returns LIMIT_EXCEEDED",
+      "definition": {
+        "schemaVersion": 1,
+        "variables": [],
+        "tables": [],
+        "summaries": [
+          { "slug": "s", "label": "S", "formula": "(((((((((((((((((((((1)))))))))))))))))))))", "format": "NUMBER" }
+        ],
+        "chart": null
+      },
+      "expectedSummaries": { "s": { "errorCode": "LIMIT_EXCEEDED" } }
+    },
+    {
+      "id": "error-disconnected-binding",
+      "description": "Connected variable without snapshot or fallback returns DISCONNECTED_BINDING",
+      "definition": {
+        "schemaVersion": 1,
+        "variables": [
+          {
+            "slug": "selic",
+            "label": "Selic",
+            "type": "PERCENT",
+            "mode": "CONNECTED",
+            "value": null,
+            "formula": null,
+            "binding": { "source": "INDICATOR_SELIC_TARGET", "fallbackValue": null, "snapshot": null }
+          }
+        ],
+        "tables": [],
+        "summaries": [],
+        "chart": null
+      },
+      "expectedVariables": { "selic": { "errorCode": "DISCONNECTED_BINDING" } }
+    },
+    {
+      "id": "connected-snapshot-and-fallback",
+      "description": "Connected variable uses snapshot first, then fallbackValue",
+      "definition": {
+        "schemaVersion": 1,
+        "variables": [
+          {
+            "slug": "selic",
+            "label": "Selic",
+            "type": "PERCENT",
+            "mode": "CONNECTED",
+            "value": null,
+            "formula": null,
+            "binding": {
+              "source": "INDICATOR_SELIC_TARGET",
+              "fallbackValue": "10.00",
+              "snapshot": { "value": "11.25", "referenceDate": "2026-12-23", "sourceName": "BCB", "sourceUrl": null, "updatedAt": null, "stale": false, "unavailable": false }
+            }
+          },
+          {
+            "slug": "reserva",
+            "label": "Reserva",
+            "type": "MONEY",
+            "mode": "CONNECTED",
+            "value": null,
+            "formula": null,
+            "binding": { "source": "PLANNING_RESERVE_BALANCE", "fallbackValue": "8000.00", "snapshot": null }
+          }
+        ],
+        "tables": [],
+        "summaries": [
+          { "slug": "rend", "label": "Rend", "formula": "ARRED(reserva * (selic / 100); 2)", "format": "MONEY" }
+        ],
+        "chart": null
+      },
+      "expectedVariables": {
+        "selic": { "formatted": "11.25" },
+        "reserva": { "formatted": "8000.00" }
+      },
+      "expectedSummaries": { "rend": { "formatted": "900.00" } }
+    },
+    {
+      "id": "table-empty-cells-in-aggregates-and-math",
+      "description": "Empty numeric cell is 0 in arithmetic but ignored in SOMA/MEDIA/CONTAR",
+      "definition": {
+        "schemaVersion": 1,
+        "variables": [],
+        "tables": [
+          {
+            "slug": "etapas",
+            "title": "Etapas",
+            "columns": [
+              { "slug": "material", "label": "Material", "type": "MONEY", "formula": null, "format": null },
+              { "slug": "mao", "label": "Mao", "type": "MONEY", "formula": null, "format": null },
+              { "slug": "sub", "label": "Sub", "type": "FORMULA", "formula": "material + mao", "format": "MONEY" }
+            ],
+            "rows": [
+              { "id": "r1", "cells": { "material": "100.00", "mao": "50.00" } },
+              { "id": "r2", "cells": { "material": "200.00", "mao": "" } }
+            ]
+          }
+        ],
+        "summaries": [
+          { "slug": "media_mao", "label": "Media", "formula": "MEDIA(etapas.mao)", "format": "MONEY" },
+          { "slug": "contar_mao", "label": "Contar", "formula": "CONTAR(etapas.mao)", "format": "NUMBER" },
+          { "slug": "total", "label": "Total", "formula": "SOMA(etapas.sub)", "format": "MONEY" }
+        ],
+        "chart": null
+      },
+      "expectedCells": {
+        "etapas.r1.sub": { "formatted": "150.00" },
+        "etapas.r2.sub": { "formatted": "200.00" }
+      },
+      "expectedSummaries": {
+        "media_mao": { "formatted": "50.00" },
+        "contar_mao": { "formatted": "1" },
+        "total": { "formatted": "350.00" }
+      }
+    },
+    {
+      "id": "table-empty-column-aggregates",
+      "description": "Empty table: SOMA/MIN/MAX/CONTAR = 0, MEDIA = DIV_ZERO",
+      "definition": {
+        "schemaVersion": 1,
+        "variables": [],
+        "tables": [
+          {
+            "slug": "vazia",
+            "title": "Vazia",
+            "columns": [
+              { "slug": "v", "label": "V", "type": "MONEY", "formula": null, "format": null }
+            ],
+            "rows": []
+          }
+        ],
+        "summaries": [
+          { "slug": "s", "label": "S", "formula": "SOMA(vazia.v)", "format": "MONEY" },
+          { "slug": "mn", "label": "Min", "formula": "MIN(vazia.v)", "format": "MONEY" },
+          { "slug": "mx", "label": "Max", "formula": "MAX(vazia.v)", "format": "MONEY" },
+          { "slug": "ct", "label": "Ct", "formula": "CONTAR(vazia.v)", "format": "NUMBER" },
+          { "slug": "md", "label": "Md", "formula": "MEDIA(vazia.v)", "format": "MONEY" }
+        ],
+        "chart": null
+      },
+      "expectedSummaries": {
+        "s": { "formatted": "0.00" },
+        "mn": { "formatted": "0.00" },
+        "mx": { "formatted": "0.00" },
+        "ct": { "formatted": "0" },
+        "md": { "errorCode": "DIV_ZERO" }
+      }
+    },
+    {
+      "id": "table-error-propagates-to-summary",
+      "description": "Cell error propagates into aggregate summary",
+      "definition": {
+        "schemaVersion": 1,
+        "variables": [],
+        "tables": [
+          {
+            "slug": "t",
+            "title": "T",
+            "columns": [
+              { "slug": "a", "label": "A", "type": "NUMBER", "formula": null, "format": null },
+              { "slug": "b", "label": "B", "type": "FORMULA", "formula": "10 / a", "format": "NUMBER" }
+            ],
+            "rows": [
+              { "id": "r1", "cells": { "a": "2" } },
+              { "id": "r2", "cells": { "a": "0" } }
+            ]
+          }
+        ],
+        "summaries": [
+          { "slug": "tot", "label": "Tot", "formula": "SOMA(t.b)", "format": "NUMBER" }
+        ],
+        "chart": null
+      },
+      "expectedCells": {
+        "t.r1.b": { "formatted": "5" },
+        "t.r2.b": { "errorCode": "DIV_ZERO" }
+      },
+      "expectedSummaries": {
+        "tot": { "errorCode": "DIV_ZERO" }
+      }
+    },
+    {
+      "id": "variable-formula-depends-on-summary",
+      "description": "Formula variable depending on summary and table column",
+      "definition": {
+        "schemaVersion": 1,
+        "variables": [
+          { "slug": "taxa", "label": "Taxa", "type": "PERCENT", "mode": "MANUAL", "value": "10.00", "formula": null, "binding": null },
+          { "slug": "com_taxa", "label": "Com taxa", "type": "MONEY", "mode": "FORMULA", "value": null, "formula": "ARRED(base * (1 + taxa / 100); 2)", "binding": null }
+        ],
+        "tables": [
+          {
+            "slug": "itens",
+            "title": "Itens",
+            "columns": [
+              { "slug": "v", "label": "V", "type": "MONEY", "formula": null, "format": null }
+            ],
+            "rows": [
+              { "id": "r1", "cells": { "v": "100.00" } },
+              { "id": "r2", "cells": { "v": "250.00" } }
+            ]
+          }
+        ],
+        "summaries": [
+          { "slug": "base", "label": "Base", "formula": "SOMA(itens.v)", "format": "MONEY" }
+        ],
+        "chart": null
+      },
+      "expectedVariables": { "com_taxa": { "formatted": "385.00" } },
+      "expectedSummaries": { "base": { "formatted": "350.00" } }
+    },
+    {
+      "id": "template-rateio-formula",
+      "description": "Rateio proportional split formula",
+      "definition": {
+        "schemaVersion": 1,
+        "variables": [
+          { "slug": "pessoas", "label": "Pessoas", "type": "NUMBER", "mode": "MANUAL", "value": "2", "formula": null, "binding": null },
+          { "slug": "r1", "label": "R1", "type": "MONEY", "mode": "MANUAL", "value": "4500.00", "formula": null, "binding": null },
+          { "slug": "r2", "label": "R2", "type": "MONEY", "mode": "MANUAL", "value": "3000.00", "formula": null, "binding": null }
+        ],
+        "tables": [
+          {
+            "slug": "despesas",
+            "title": "Despesas",
+            "columns": [
+              { "slug": "valor", "label": "Valor", "type": "MONEY", "formula": null, "format": null },
+              { "slug": "parte_p1", "label": "P1", "type": "FORMULA", "formula": "SE(renda_total > 0; ARRED(valor * (r1 / renda_total); 2); 0)", "format": "MONEY" }
+            ],
+            "rows": [
+              { "id": "a", "cells": { "valor": "2200.00" } },
+              { "id": "b", "cells": { "valor": "280.00" } }
+            ]
+          }
+        ],
+        "summaries": [
+          { "slug": "renda_total", "label": "Renda", "formula": "r1 + r2", "format": "MONEY" },
+          { "slug": "total_casa", "label": "Total", "formula": "SOMA(despesas.valor)", "format": "MONEY" }
+        ],
+        "chart": null
+      },
+      "expectedCells": {
+        "despesas.a.parte_p1": { "formatted": "1320.00" },
+        "despesas.b.parte_p1": { "formatted": "168.00" }
+      },
+      "expectedSummaries": {
+        "renda_total": { "formatted": "7500.00" },
+        "total_casa": { "formatted": "2480.00" }
+      }
+    },
+    {
+      "id": "template-price-financing",
+      "description": "Price installment calculation for Comparador template",
+      "definition": {
+        "schemaVersion": 1,
+        "variables": [
+          { "slug": "entrada", "label": "Entrada", "type": "MONEY", "mode": "MANUAL", "value": "5000.00", "formula": null, "binding": null },
+          { "slug": "taxa", "label": "Taxa", "type": "PERCENT", "mode": "MANUAL", "value": "1.50", "formula": null, "binding": null },
+          { "slug": "parcelas", "label": "Parcelas", "type": "NUMBER", "mode": "MANUAL", "value": "24", "formula": null, "binding": null }
+        ],
+        "tables": [
+          {
+            "slug": "opcoes",
+            "title": "Opcoes",
+            "columns": [
+              { "slug": "preco", "label": "Preco", "type": "MONEY", "formula": null, "format": null },
+              { "slug": "financiado", "label": "Financiado", "type": "FORMULA", "formula": "SE(preco > entrada; preco - entrada; 0)", "format": "MONEY" },
+              { "slug": "parcela", "label": "Parcela", "type": "FORMULA", "formula": "SE(parcelas > 0; SE(taxa > 0; ARRED(financiado * ((taxa / 100) / (1 - (1 + taxa / 100) ^ (-parcelas))); 2); ARRED(financiado / parcelas; 2)); 0)", "format": "MONEY" },
+              { "slug": "total", "label": "Total", "type": "FORMULA", "formula": "ARRED(entrada + parcela * parcelas; 2)", "format": "MONEY" }
+            ],
+            "rows": [
+              { "id": "r1", "cells": { "preco": "20000.00" } },
+              { "id": "r2", "cells": { "preco": "19000.00" } }
+            ]
+          }
+        ],
+        "summaries": [
+          { "slug": "menor_total", "label": "Menor", "formula": "MIN(opcoes.total)", "format": "MONEY" }
+        ],
+        "chart": null
+      },
+      "expectedCells": {
+        "opcoes.r1.parcela": { "formatted": "748.86" },
+        "opcoes.r1.total": { "formatted": "22972.64" },
+        "opcoes.r2.parcela": { "formatted": "698.94" },
+        "opcoes.r2.total": { "formatted": "21774.56" }
+      },
+      "expectedSummaries": {
+        "menor_total": { "formatted": "21774.56" }
+      }
+    }
+  ]
+}

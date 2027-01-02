@@ -140,7 +140,8 @@ class RoleMatrixIT {
                         liveRows(),
                         gamificationRows(),
                         marketRows(),
-                        learnRows())
+                        learnRows(),
+                        builderRows())
                 .flatMap(group -> group);
     }
 
@@ -315,6 +316,63 @@ class RoleMatrixIT {
                                 Outcome.OK,
                                 Outcome.FORBIDDEN,
                                 Outcome.OK))
+                .flatMap(group -> group);
+    }
+
+    static Stream<Row> builderRows() {
+        String emptyDef = "{\"schemaVersion\":1,\"variables\":[],\"tables\":[],\"summaries\":[],\"chart\":null}";
+        String create = "{\"title\":\"Novo quadro\"}";
+        String update = "{\"title\":\"Editado\",\"description\":null,\"definition\":" + emptyDef + ",\"version\":1}";
+        String evaluate = "{\"definition\":" + emptyDef + "}";
+        return Stream.of(
+                        each(
+                                "GET " + W + "/builder/boards",
+                                W + "/builder/boards",
+                                null,
+                                Outcome.OK,
+                                Outcome.OK,
+                                Outcome.FORBIDDEN,
+                                Outcome.OK),
+                        each(
+                                "GET " + W + "/builder/templates",
+                                W + "/builder/templates",
+                                null,
+                                Outcome.OK,
+                                Outcome.OK,
+                                Outcome.FORBIDDEN,
+                                Outcome.OK),
+                        each(
+                                "GET " + W + "/builder/boards/{id}",
+                                W + "/builder/boards/{board}",
+                                null,
+                                Outcome.OK,
+                                Outcome.OK,
+                                Outcome.FORBIDDEN,
+                                Outcome.OK),
+                        each(
+                                "POST " + W + "/builder/evaluate",
+                                W + "/builder/evaluate",
+                                evaluate,
+                                Outcome.OK,
+                                Outcome.OK,
+                                Outcome.FORBIDDEN,
+                                Outcome.OK),
+                        ownerAndAdult("POST " + W + "/builder/boards", W + "/builder/boards", create),
+                        ownerAndAdult("PUT " + W + "/builder/boards/{id}", W + "/builder/boards/{board}", update),
+                        ownerAndAdult(
+                                "POST " + W + "/builder/boards/{id}/duplicate",
+                                W + "/builder/boards/{board}/duplicate",
+                                null),
+                        ownerAndAdult(
+                                "POST " + W + "/builder/boards/{id}/archive",
+                                W + "/builder/boards/{board}/archive",
+                                null),
+                        ownerAndAdult(
+                                "POST " + W + "/builder/boards/{id}/unarchive",
+                                W + "/builder/boards/{archivedBoard}/unarchive",
+                                null),
+                        ownerAndAdult(
+                                "DELETE " + W + "/builder/boards/{id}", W + "/builder/boards/{board}", null))
                 .flatMap(group -> group);
     }
 
@@ -1060,7 +1118,10 @@ class RoleMatrixIT {
                 || row.path().endsWith("/imports/category-hints")
                 || row.path().endsWith("/imports")
                 || row.path().contains("/markets")
-                || row.route().equals("POST " + W + "/ventures")) {
+                || row.route().equals("POST " + W + "/ventures")
+                || row.route().equals("POST " + W + "/builder/boards")
+                || row.route().equals("POST " + W + "/builder/boards/{id}/duplicate")
+                || row.route().equals("POST " + W + "/builder/boards/{id}/unarchive")) {
             jdbc.sql("""
                             insert into workspace_plans (workspace_id, plan_key, founder, source_order_id, starts_at, ends_at)
                             values (:ws, 'FAMILY', true, :order, now() - interval '1 minute', now() + interval '1 year')""")
@@ -1123,6 +1184,9 @@ class RoleMatrixIT {
                 .param("ws", ws)
                 .update();
         jdbc.sql("insert into workspace_modules (workspace_id, module_key, enabled) values (:ws, 'learn', true)")
+                .param("ws", ws)
+                .update();
+        jdbc.sql("insert into workspace_modules (workspace_id, module_key, enabled) values (:ws, 'builder', true)")
                 .param("ws", ws)
                 .update();
 
@@ -1269,6 +1333,32 @@ class RoleMatrixIT {
                 .param("product", ids.get("productA"))
                 .update();
         ids.put("listTemplate", listTemplate);
+        ids.put(
+                "board",
+                jdbc.sql("""
+                        insert into builder_boards
+                            (workspace_id, title, schema_version, definition, version, created_by)
+                        values (:ws, 'Quadro Exemplo', 1,
+                                '{"schemaVersion":1,"variables":[],"tables":[],"summaries":[],"chart":null}'::jsonb,
+                                1, :by)
+                        returning id""")
+                        .param("ws", ws)
+                        .param("by", anaMembership)
+                        .query(UUID.class)
+                        .single());
+        ids.put(
+                "archivedBoard",
+                jdbc.sql("""
+                        insert into builder_boards
+                            (workspace_id, title, schema_version, definition, archived_at, version, created_by)
+                        values (:ws, 'Quadro Arquivado', 1,
+                                '{"schemaVersion":1,"variables":[],"tables":[],"summaries":[],"chart":null}'::jsonb,
+                                now(), 1, :by)
+                        returning id""")
+                        .param("ws", ws)
+                        .param("by", anaMembership)
+                        .query(UUID.class)
+                        .single());
         ids.put("plannedFamily", planned(ws, ids.get("corrente"), ids.get("mercado"), anaMembership));
         ids.put("plannedYouth", planned(ws, ids.get("wallet"), ids.get("mercado"), anaMembership));
         byte[] tokenHash = new byte[32];
@@ -1395,6 +1485,8 @@ class RoleMatrixIT {
                                             where x.workspace_id = :ws),
                                 'orders', (select json_agg(o order by o.id) from billing_orders o
                                            where o.workspace_id = :ws),
+                                'boards', (select json_agg(b order by b.id) from builder_boards b
+                                           where b.workspace_id = :ws),
                                 'plan', (select row_to_json(p) from workspace_plans p
                                          where p.workspace_id = :ws))::text""").param("ws", ws).query(String.class).single();
         }

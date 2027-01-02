@@ -128,7 +128,7 @@ class ExportShoppingListIT {
     void formatVersionBumped() {
         String json = text(unzip(exportFamily()).get("dados.json"));
 
-        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(16);
+        assertThat(JsonPath.<Integer>read(json, "$.formatVersion")).isEqualTo(17);
     }
 
     private UUID product(String name) {

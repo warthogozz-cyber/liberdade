@@ -530,6 +530,20 @@ link ou resultado de simulação vai para o banco, e cliques em lições não en
 `learningProgress` em `dados.json` e `aprender-progresso.csv`; a exportação da família não inclui o
 progresso individual de nenhum membro.
 
+### Construtor (`V70__builder.sql`)
+
+O módulo opcional `builder` (RF-03) armazena quadros e tabelas reativas da família com definição JSONB
+versionada (`schema_version = 1`) e controle otimista (`version`).
+
+| Tabela | Chave e vínculos | Observação |
+|---|---|---|
+| `builder_boards` | PK `id` (`uuidv7()`); `UNIQUE (workspace_id, id)`; `workspace_id → workspaces` (`ON DELETE CASCADE`); FK composta `(workspace_id, created_by) → memberships` (`ON DELETE SET NULL (created_by)`) | `title` (1–80 chars), `description` (até 240 chars), `template_slug` (`^[a-z0-9-]{1,64}$`), `schema_version = 1`, `definition jsonb`, `archived_at`, `version >= 1`; índice `builder_boards_by_workspace` em `(workspace_id, archived_at, updated_at DESC, id)` |
+
+`workspace_modules_module_key_check` passa a aceitar `'builder'` e `audit_events_target_type_check` passa
+a aceitar `'BOARD'` (usado apenas na exclusão definitiva de quadros). A exportação da família (versão 17)
+inclui `builderBoards` em `dados.json` e `construtor-quadros.csv`; a exportação pessoal inclui `builderBoards`
+criados pela participação (omitindo `YOUTH`).
+
 ## 6. Retenção (LGPD)
 
 | Dado | Retenção |
@@ -543,6 +557,7 @@ progresso individual de nenhum membro.
 | `ventures` | Ficam com a família; quem sai continua como autor, pelo apelido (`created_by` aponta para o vínculo). Somem com a família |
 | `achievements` | Somem com a participação: ao sair da família, ao excluir a conta ou com a família |
 | `learning_lesson_progress` | Some com a participação: ao sair da família (`MemberRemoved` + FK `ON DELETE CASCADE`), ao excluir a conta ou com a família |
+| `builder_boards` | Ficam com a família; ao sair da família ou excluir a conta, `created_by` vira `NULL` preservando o quadro. Somem com a família (`ON DELETE CASCADE`) |
 | `import_tombstones` | 13 meses depois do apagamento definitivo do lançamento (só o hash); apagados junto com a conta bancária ou a família |
 | `billing_webhook_events` | 180 dias |
 | `billing_orders` | Nunca pagos: 180 dias. Pagos: 5 anos (contabilidade), mesmo sem a família |

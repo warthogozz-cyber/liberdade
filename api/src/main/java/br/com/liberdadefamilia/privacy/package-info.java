@@ -14,6 +14,7 @@
             "ventures",
             "markets",
             "learn",
+            "builder",
             "shared"
         })
 package br.com.liberdadefamilia.privacy;

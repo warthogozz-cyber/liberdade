@@ -6,6 +6,7 @@ import { privacy2026114Messages } from './texts/privacy-2026-11.4'
 import { privacy2026115Messages } from './texts/privacy-2026-11.5'
 import { privacy2026116Messages } from './texts/privacy-2026-11.6'
 import { privacy2026117Messages } from './texts/privacy-2026-11.7'
+import { privacy2026118Messages } from './texts/privacy-2026-11.8'
 import { privacy202612Messages } from './texts/privacy-2026-12'
 import { privacy2026121Messages } from './texts/privacy-2026-12.1'
 import { privacy2026122Messages } from './texts/privacy-2026-12.2'
@@ -14,6 +15,7 @@ import { privacy2026124Messages } from './texts/privacy-2026-12.4'
 import { privacy2026125Messages } from './texts/privacy-2026-12.5'
 import { privacy2026126Messages } from './texts/privacy-2026-12.6'
 import { privacy2026127Messages } from './texts/privacy-2026-12.7'
+import { privacy2026128Messages } from './texts/privacy-2026-12.8'
 import { terms202611Messages } from './texts/terms-2026-11'
 import { terms202612Messages } from './texts/terms-2026-12'
 
@@ -64,6 +66,7 @@ export const legalMessages = {
   ...privacy2026115Messages,
   ...privacy2026116Messages,
   ...privacy2026117Messages,
+  ...privacy2026118Messages,
   ...privacy202612Messages,
   ...privacy2026121Messages,
   ...privacy2026122Messages,
@@ -72,6 +75,7 @@ export const legalMessages = {
   ...privacy2026125Messages,
   ...privacy2026126Messages,
   ...privacy2026127Messages,
+  ...privacy2026128Messages,
   ...terms202611Messages,
   ...terms202612Messages,
 } as const
