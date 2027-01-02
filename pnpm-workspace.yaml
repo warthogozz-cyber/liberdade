@@ -32,16 +32,20 @@ overrides:
   regjsparser: 0.13.4
   resolve: 1.22.13
   rollup: 4.65.1
-  # The one exception to the cutoff, approved by the maintainer: workbox-build's glob 11 has
-  # GHSA-3g3m-2fjr-6pw4 (moderate), fixed first in 14.0.2, published on 2026-10-27. workbox-build
-  # only calls globSync, whose API is the same in glob 14. Its new dependencies are pinned to
-  # versions also published on 2026-10-27, so the exception covers one day.
-  glob: 14.0.2
-  'glob>minimatch': 11.0.1
-  '@isaacs/nonrecursive-glob-match': 1.0.1
-  # The same approved minimatch for eslint's copies: GHSA-g3hv-75wg-m249 (high) affects every
-  # minimatch from 7.0.0 to 11.0.0 and is fixed only in 11. Lint-time only; no new package.
-  'minimatch@>=7.0.0 <11.0.1': 11.0.1
-  # miniflare pins ws@8.23.1, which has 4 high DoS advisories (GHSA-rx28-c24h-x234,
-  # GHSA-w7p6-25gg-jppr, GHSA-25qv-j4h4-x525, GHSA-8862-65x6-997w) fixed in 8.23.4 (dev-only).
+  # Security overrides for transitive dev/build dependencies (all published >7 days before
+  # 2027-01-02 so minimumReleaseAge: 10080 holds):
+  # - workbox-build only calls globSync; glob 15.0.14 + minimatch 11.0.27 +
+  #   @isaacs/nonrecursive-glob-match 1.1.13 close all open glob/minimatch/nonrecursive-glob-match
+  #   advisories (including eslint's minimatch copies).
+  glob: 15.0.14
+  'glob>minimatch': 11.0.27
+  '@isaacs/nonrecursive-glob-match': 1.1.13
+  'minimatch@>=7.0.0 <11.0.27': 11.0.27
+  # - semver 6.3.2 closes Dependabot alert #23 (moderate, >=6.0.0 <6.3.2).
+  'semver@>=6.0.0 <6.3.2': 6.3.2
+  # - js-yaml 4.3.3 closes Dependabot alert #33 (high, >=4.0.0 <4.3.3, dev-only via
+  #   @redocly/openapi-core and cosmiconfig).
+  'js-yaml@>=4.0.0 <4.3.3': 4.3.3
+  # - miniflare pins ws@8.23.1, which has 4 high DoS advisories (GHSA-rx28-c24h-x234,
+  #   GHSA-w7p6-25gg-jppr, GHSA-25qv-j4h4-x525, GHSA-8862-65x6-997w) fixed in 8.23.4 (dev-only).
   'ws@>=8.0.0 <8.23.4': 8.23.4
