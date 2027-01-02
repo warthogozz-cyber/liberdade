@@ -1,6 +1,8 @@
 import {
+  buyFamilyPlan,
   createFamily,
   createInvitation,
+  currentWorkspaceId,
   expect,
   joinAsYouth,
   newUser,
@@ -11,6 +13,7 @@ import {
   typeAmount,
   withContext,
 } from './support.ts'
+import { API_URL } from './urls.ts'
 
 test.describe('learn tour and achievement', () => {
   test.use({ tips: true })
@@ -204,4 +207,93 @@ test('youthSeesAllowanceTrackFirstAndNoReservePrefill', async ({ page, browser }
     await expect(youthPage.getByLabel('Reserva atual (R$)')).toHaveValue('')
     await expect(youthPage.getByText('Valor vindo do seu Planejamento')).toHaveCount(0)
   })
+})
+
+function daysAgoIso(days: number): string {
+  const date = new Date(Date.now() - days * 86_400_000)
+  return date.toISOString().slice(0, 10)
+}
+
+test('personalInflationFlowsFromFeiraToCompoundSimulator', async ({ page, request }) => {
+  test.setTimeout(180_000)
+  await signInWithGoogle(page, newUser())
+  await createFamily(page)
+  await buyFamilyPlan(page, request)
+
+  const ws = await currentWorkspaceId(page)
+  const csrf = (await (await page.request.get(`${API_URL}/v1/csrf`)).json()) as {
+    headerName: string
+    token: string
+  }
+  const headers = { [csrf.headerName]: csrf.token }
+
+  for (const key of ['learn', 'markets']) {
+    const toggle = await page.request.put(`${API_URL}/v1/workspaces/${ws}/modules/${key}`, {
+      headers,
+      data: { enabled: true },
+    })
+    expect(toggle.ok(), `enable module ${key}`).toBe(true)
+  }
+
+  const marketRes = await page.request.post(`${API_URL}/v1/workspaces/${ws}/markets`, {
+    headers,
+    data: { name: 'Feira Aprender E2E', kind: 'SUPERMARKET', lat: null, lon: null },
+  })
+  expect(marketRes.status()).toBe(201)
+  const market = (await marketRes.json()) as { ref: string }
+
+  const older = daysAgoIso(60)
+  const recent = daysAgoIso(2)
+  const basket: { name: string; unit: string; start: string; end: string }[] = [
+    { name: 'Arroz E2E', unit: 'KG', start: '10.00', end: '11.00' },
+    { name: 'Feijao E2E', unit: 'KG', start: '10.00', end: '12.00' },
+    { name: 'Leite E2E', unit: 'L', start: '10.00', end: '10.00' },
+  ]
+  for (const item of basket) {
+    const first = await page.request.post(`${API_URL}/v1/workspaces/${ws}/markets/prices`, {
+      headers,
+      data: {
+        marketRef: market.ref,
+        productId: null,
+        newProductName: item.name,
+        unit: item.unit,
+        quantity: null,
+        unitPrice: item.start,
+        observedOn: older,
+      },
+    })
+    expect(first.status(), `first price for ${item.name}`).toBe(201)
+    const created = (await first.json()) as { productId: string }
+
+    const second = await page.request.post(`${API_URL}/v1/workspaces/${ws}/markets/prices`, {
+      headers,
+      data: {
+        marketRef: market.ref,
+        productId: created.productId,
+        newProductName: null,
+        unit: item.unit,
+        quantity: null,
+        unitPrice: item.end,
+        observedOn: recent,
+      },
+    })
+    expect(second.status(), `second price for ${item.name}`).toBe(201)
+  }
+
+  // Right after plan and module updates, a first load can bounce on cached module state.
+  const inflationInput = page.getByLabel('Inflação anual opcional (% a.a.)')
+  await expect(async () => {
+    await page.goto('/mais/aprender/simuladores/compound')
+    await expect(inflationInput).toHaveValue('10,00', { timeout: 5_000 })
+  }).toPass({ timeout: 45_000 })
+
+  await expect(page.getByText('Inflação da feira nos últimos 12 meses')).toBeVisible()
+  await page.getByLabel('Taxa anual (% a.a.)').fill('10,00')
+  await page.getByRole('button', { name: 'Simular' }).click()
+
+  await expect(
+    page.getByRole('heading', { level: 2, name: 'Resultado da simulação' }),
+  ).toBeVisible()
+  await expect(page.getByText('Poder de compra real')).toBeVisible()
+  await expect(page.getByText('0,00%', { exact: true })).toBeVisible()
 })

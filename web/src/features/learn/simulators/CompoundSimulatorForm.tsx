@@ -20,6 +20,7 @@ import {
   readChartTextColor,
   simButton,
   simCard,
+  simFocus,
   simInput,
   simulatorErrorDetail,
   toPtBrInput,
@@ -28,6 +29,22 @@ import {
 registerMessages(learnMessages)
 
 type CompoundResult = SimulationResponseMap['compound']
+
+const MIN_COMPOUND_INFLATION = -5
+const MAX_COMPOUND_INFLATION = 100
+
+/**
+ * Checks whether a decimal percentage string from prefill fits the compound simulator's accepted
+ * `[-5.00, 100.00]` range (at most 2 decimal places) so auto-prefill never submits a guaranteed 422.
+ */
+function isWithinCompoundInflationRange(percent: string): boolean {
+  const trimmed = percent.trim()
+  if (!/^-?\d+(?:\.\d{1,2})?$/.test(trimmed)) return false
+  const value = Number(trimmed)
+  return (
+    Number.isFinite(value) && value >= MIN_COMPOUND_INFLATION && value <= MAX_COMPOUND_INFLATION
+  )
+}
 
 /** Interactive form and accessible chart/table result for the compound interest simulator. */
 export function CompoundSimulatorForm() {
@@ -46,6 +63,7 @@ export function CompoundSimulatorForm() {
   const [rateOverride, setRateOverride] = useState<string | null>(null)
   const [years, setYears] = useState('10')
   const [inflationOverride, setInflationOverride] = useState<string | null>(null)
+  const [inflationPreset, setInflationPreset] = useState<'ipca' | 'personal'>('ipca')
   const [formError, setFormError] = useState<string | null>(null)
   const [offlineNotice, setOfflineNotice] = useState(false)
   const [result, setResult] = useState<CompoundResult | null>(null)
@@ -63,23 +81,33 @@ export function CompoundSimulatorForm() {
         : { kind: 'none' }
 
   const prefillIpca = prefill?.rates?.ipca12m ?? null
-  const prefillPersonal = prefill?.personalInflation ?? null
+  const rawPersonal = prefill?.personalInflation ?? null
+  const prefillPersonal =
+    rawPersonal !== null && isWithinCompoundInflationRange(rawPersonal.percent) ? rawPersonal : null
+  const activeInflationPreset: 'ipca' | 'personal' | 'none' =
+    inflationPreset === 'personal' && prefillPersonal !== null
+      ? 'personal'
+      : prefillIpca !== null
+        ? 'ipca'
+        : prefillPersonal !== null
+          ? 'personal'
+          : 'none'
   const annualInflationPercent =
     inflationOverride ??
-    (prefillIpca
-      ? toPtBrInput(prefillIpca.value)
-      : prefillPersonal
-        ? toPtBrInput(prefillPersonal.percent)
+    (activeInflationPreset === 'personal' && prefillPersonal
+      ? toPtBrInput(prefillPersonal.percent)
+      : activeInflationPreset === 'ipca' && prefillIpca
+        ? toPtBrInput(prefillIpca.value)
         : '')
   const inflationSource: PrefillSource =
     inflationOverride !== null
       ? inflationOverride.trim() === ''
         ? { kind: 'none' }
         : { kind: 'user' }
-      : prefillIpca
-        ? { kind: 'bcb', stamp: prefillIpca }
-        : prefillPersonal
-          ? { kind: 'personalInflation', windowLabel: prefillPersonal.windowLabel }
+      : activeInflationPreset === 'personal' && prefillPersonal
+        ? { kind: 'personalInflation', windowLabel: prefillPersonal.windowLabel }
+        : activeInflationPreset === 'ipca' && prefillIpca
+          ? { kind: 'bcb', stamp: prefillIpca }
           : { kind: 'none' }
 
   function handleRateChange(value: string) {
@@ -262,6 +290,40 @@ export function CompoundSimulatorForm() {
             className={simInput}
           />
           <PrefillBadge source={inflationSource} />
+          {prefillIpca !== null && prefillPersonal !== null && (
+            <div className="flex flex-wrap gap-x-4 gap-y-1">
+              {inflationSource.kind !== 'bcb' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setInflationPreset('ipca')
+                    setInflationOverride(null)
+                  }}
+                  className={`flex min-h-12 cursor-pointer items-center self-start text-sm font-medium text-primary underline underline-offset-2 ${simFocus}`}
+                >
+                  <FormattedMessage
+                    id="learn.sim.compound.useIpca"
+                    values={{ percent: formatPercent(prefillIpca.value, intl.locale) }}
+                  />
+                </button>
+              )}
+              {inflationSource.kind !== 'personalInflation' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setInflationPreset('personal')
+                    setInflationOverride(null)
+                  }}
+                  className={`flex min-h-12 cursor-pointer items-center self-start text-sm font-medium text-primary underline underline-offset-2 ${simFocus}`}
+                >
+                  <FormattedMessage
+                    id="learn.sim.compound.usePersonalInflation"
+                    values={{ percent: formatPercent(prefillPersonal.percent, intl.locale) }}
+                  />
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         <p className="text-sm text-text-muted">

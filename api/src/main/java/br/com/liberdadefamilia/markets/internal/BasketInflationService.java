@@ -48,10 +48,7 @@ class BasketInflationService {
         }
         LocalDate periodEnd = LocalDate.now(clock.withZone(ZONE));
         LocalDate periodStart = periodEnd.minusMonths(12);
-
-        List<PriceRepository.WorkspacePriceRow> rows =
-                prices.workspacePricesInWindow(workspaceId, periodStart, periodEnd);
-        BasketInflationCalculator.Result result = BasketInflationCalculator.compute(groupByProduct(rows));
+        BasketInflationCalculator.Result result = computeInRange(workspaceId, periodStart, periodEnd);
 
         IpcaStatus ipcaStatus;
         InflationSnapshot ipca12m = null;
@@ -96,6 +93,19 @@ class BasketInflationService {
                 ipcaStatus,
                 ipca12m,
                 products);
+    }
+
+    BasketInflationCalculator.Result compute12m(UUID workspaceId) {
+        LocalDate periodEnd = LocalDate.now(clock.withZone(ZONE));
+        LocalDate periodStart = periodEnd.minusMonths(12);
+        return computeInRange(workspaceId, periodStart, periodEnd);
+    }
+
+    private BasketInflationCalculator.Result computeInRange(
+            UUID workspaceId, LocalDate periodStart, LocalDate periodEnd) {
+        List<PriceRepository.WorkspacePriceRow> rows =
+                prices.workspacePricesInWindow(workspaceId, periodStart, periodEnd);
+        return BasketInflationCalculator.compute(groupByProduct(rows));
     }
 
     private static List<BasketInflationCalculator.ProductSample> groupByProduct(

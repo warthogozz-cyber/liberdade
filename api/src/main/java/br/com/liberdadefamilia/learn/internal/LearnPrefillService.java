@@ -5,22 +5,25 @@ import br.com.liberdadefamilia.indicators.InflationReference;
 import br.com.liberdadefamilia.indicators.InflationSnapshot;
 import br.com.liberdadefamilia.indicators.RateSnapshot;
 import br.com.liberdadefamilia.learn.internal.LearnViews.LearnPrefillView;
+import br.com.liberdadefamilia.learn.internal.LearnViews.PrefillPersonalInflation;
 import br.com.liberdadefamilia.learn.internal.LearnViews.PrefillRateItem;
 import br.com.liberdadefamilia.learn.internal.LearnViews.PrefillRates;
 import br.com.liberdadefamilia.learn.internal.LearnViews.PrefillReserve;
+import br.com.liberdadefamilia.markets.PersonalInflationReference;
 import br.com.liberdadefamilia.planning.ReserveSnapshotProvider;
 import br.com.liberdadefamilia.workspace.ModuleKey;
 import br.com.liberdadefamilia.workspace.Modules;
 import br.com.liberdadefamilia.workspace.Role;
 import br.com.liberdadefamilia.workspace.WorkspaceMember;
 import java.math.RoundingMode;
+import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Builds optional read-only prefill data for the simulators, enforcing double YOUTH isolation for the family's
- * emergency reserve and leaving {@code personalInflation} null until Plan 13.2 integration.
+ * emergency reserve and delegating plan-gated personal basket inflation to {@code markets}.
  */
 @Service
 class LearnPrefillService {
@@ -29,16 +32,19 @@ class LearnPrefillService {
     private final IndicatorRates indicatorRates;
     private final InflationReference inflationReference;
     private final ReserveSnapshotProvider reserveProvider;
+    private final PersonalInflationReference personalInflationReference;
 
     LearnPrefillService(
             Modules modules,
             IndicatorRates indicatorRates,
             InflationReference inflationReference,
-            ReserveSnapshotProvider reserveProvider) {
+            ReserveSnapshotProvider reserveProvider,
+            PersonalInflationReference personalInflationReference) {
         this.modules = modules;
         this.indicatorRates = indicatorRates;
         this.inflationReference = inflationReference;
         this.reserveProvider = reserveProvider;
+        this.personalInflationReference = personalInflationReference;
     }
 
     @Transactional(readOnly = true)
@@ -49,8 +55,10 @@ class LearnPrefillService {
                 member.role() != Role.YOUTH && modules.isEnabled(member.workspaceId(), ModuleKey.PLANNING)
                         ? loadReserve(member)
                         : null;
-        // personalInflation remains null in Plan 14.1 (decoupled from Plan 13.2 / markets).
-        return new LearnPrefillView(rates, reserve, null);
+        PrefillPersonalInflation personalInflation = modules.isEnabled(member.workspaceId(), ModuleKey.MARKETS)
+                ? loadPersonalInflation(member.workspaceId())
+                : null;
+        return new LearnPrefillView(rates, reserve, personalInflation);
     }
 
     private @Nullable PrefillRates loadRates() {
@@ -83,6 +91,13 @@ class LearnPrefillService {
                         s.balance().setScale(2, RoundingMode.HALF_EVEN).toPlainString(),
                         s.targetMonths(),
                         s.currency()))
+                .orElse(null);
+    }
+
+    private @Nullable PrefillPersonalInflation loadPersonalInflation(UUID workspaceId) {
+        return personalInflationReference
+                .latest12m(workspaceId)
+                .map(s -> new PrefillPersonalInflation(s.percent(), s.windowLabel(), s.sampleSize()))
                 .orElse(null);
     }
 

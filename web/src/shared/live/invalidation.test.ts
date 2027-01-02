@@ -65,19 +65,22 @@ describe('ventures', () => {
 describe('learn', () => {
   it('learnProgressInvalidatesLearn', () => {
     expect(invalidationPrefixes('learn-progress')).toEqual([['learn']])
-    // The prefix is written out in invalidation.ts: it must stay the family-key tail of `all`.
+    // The prefixes are written out in invalidation.ts: they must stay the family-key tails of learnKeys.
     expect(learnKeys.all('ws1').slice(2)).toEqual(['learn'])
+    expect(learnKeys.prefill('ws1').slice(2)).toEqual(['learn', 'prefill'])
     expect(invalidationPrefixes('modules')).toContainEqual(['learn'])
+    expect(invalidationPrefixes('shopping-list')).toContainEqual(['learn', 'prefill'])
   })
 })
 
 describe('shoppingList', () => {
-  it('shoppingListInvalidatesListCompareProductsAndPrices', () => {
+  it('shoppingListInvalidatesListCompareProductsPricesAndLearnPrefill', () => {
     expect(invalidationPrefixes('shopping-list')).toEqual([
       ['markets', 'list'],
       ['markets', 'compare'],
       ['markets', 'products'],
       ['markets', 'prices'],
+      ['learn', 'prefill'],
     ])
   })
 
