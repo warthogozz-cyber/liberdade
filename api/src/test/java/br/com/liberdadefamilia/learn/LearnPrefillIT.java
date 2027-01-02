@@ -246,6 +246,18 @@ class LearnPrefillIT {
     }
 
     @Test
+    void personalInflationIsNullWhenFamilyPlanExpiredAndBillingEnabled() {
+        doReturn(true).when(plans).legalSetEnabled();
+        insertFamilyPlan(clock.instant().minusSeconds(86400 * 30L), clock.instant());
+        seedEligibleBasket();
+        toggle(ana, ws, "markets", true);
+
+        MvcTestResult result = getPrefill(ana, ws);
+        assertThat(result).hasStatusOk();
+        assertThat(JsonPath.<Object>read(body(result), "$.personalInflation")).isNull();
+    }
+
+    @Test
     void personalInflationIsNullWhenBasketHasInsufficientData() {
         activateFamilyPlan();
         UUID market = seedMarket();
@@ -266,12 +278,16 @@ class LearnPrefillIT {
     }
 
     private void activateFamilyPlan() {
+        insertFamilyPlan(clock.instant().minusSeconds(60), clock.instant().plusSeconds(86400 * 30L));
+    }
+
+    private void insertFamilyPlan(Instant startsAt, Instant endsAt) {
         jdbc.sql("""
                         insert into workspace_plans (workspace_id, plan_key, founder, starts_at, ends_at)
                         values (:ws, 'FAMILY', true, :startsAt, :endsAt)""")
                 .param("ws", ws)
-                .param("startsAt", Timestamp.from(clock.instant().minusSeconds(60)))
-                .param("endsAt", Timestamp.from(clock.instant().plusSeconds(86400 * 30L)))
+                .param("startsAt", Timestamp.from(startsAt))
+                .param("endsAt", Timestamp.from(endsAt))
                 .update();
     }
 

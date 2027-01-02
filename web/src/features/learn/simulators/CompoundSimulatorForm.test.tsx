@@ -237,5 +237,91 @@ describe('CompoundSimulatorForm', () => {
     )
     expect(inflationInput).toHaveValue('4,50')
     expect(within(inflationField).getByText('Banco Central do Brasil')).toBeInTheDocument()
+
+    // Typing a custom override exposes both presets so either can be restored directly in one click.
+    fireEvent.change(inflationInput, { target: { value: '5,00' } })
+    expect(within(inflationField).getByText('valor informado por você')).toBeInTheDocument()
+    expect(
+      within(inflationField).getByRole('button', { name: 'Usar IPCA oficial (4,50%)' }),
+    ).toBeInTheDocument()
+    expect(
+      within(inflationField).getByRole('button', { name: 'Usar inflação da feira (6,10%)' }),
+    ).toBeInTheDocument()
+
+    fireEvent.click(
+      within(inflationField).getByRole('button', { name: 'Usar IPCA oficial (4,50%)' }),
+    )
+    expect(inflationInput).toHaveValue('4,50')
+    expect(within(inflationField).getByText('Banco Central do Brasil')).toBeInTheDocument()
+  })
+
+  it('skipsOutOfRangePersonalInflationPrefillToAvoidGuaranteed422', async () => {
+    const workspace = seedMockFamily()
+    mockState.modules[workspace.id] = { learn: true, markets: true }
+    mockState.learnPrefill[workspace.id] = {
+      rates: null,
+      reserve: null,
+      personalInflation: {
+        percent: '-12.00',
+        windowLabel: '12m',
+        sampleSize: 4,
+      },
+    }
+
+    renderWithProviders(<CompoundSimulatorForm />, {
+      path: '/mais/aprender/simuladores/compound',
+    })
+
+    const rateInput = await screen.findByLabelText('Taxa anual (% a.a.)')
+    const inflationInput = screen.getByLabelText('Inflação anual opcional (% a.a.)')
+    await waitFor(() => expect(inflationInput).toHaveValue(''))
+    expect(screen.queryByText(/Inflação da feira/)).not.toBeInTheDocument()
+
+    fireEvent.change(rateInput, { target: { value: '10,00' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Simular' }))
+    expect(await screen.findByText('Resultado da simulação')).toBeInTheDocument()
+  })
+
+  it('hidesPersonalInflationSwitcherWhenAboveSimulatorRange', async () => {
+    const workspace = seedLearnWithIndicators()
+    mockState.modules[workspace.id] = { learn: true, indicators: true, markets: true }
+    mockState.learnPrefill[workspace.id] = {
+      ...mockState.learnPrefill[workspace.id]!,
+      personalInflation: {
+        percent: '150.00',
+        windowLabel: '12m',
+        sampleSize: 4,
+      },
+    }
+
+    renderWithProviders(<CompoundSimulatorForm />, {
+      path: '/mais/aprender/simuladores/compound',
+    })
+
+    const inflationInput = await screen.findByLabelText('Inflação anual opcional (% a.a.)')
+    await waitFor(() => expect(inflationInput).toHaveValue('4,50'))
+    expect(screen.queryByRole('button', { name: /Usar inflação da feira/ })).not.toBeInTheDocument()
+  })
+
+  it('acceptsBoundaryPersonalInflationValues', async () => {
+    const workspace = seedMockFamily()
+    mockState.modules[workspace.id] = { learn: true, markets: true }
+    mockState.learnPrefill[workspace.id] = {
+      rates: null,
+      reserve: null,
+      personalInflation: {
+        percent: '-5.00',
+        windowLabel: '12m',
+        sampleSize: 3,
+      },
+    }
+
+    renderWithProviders(<CompoundSimulatorForm />, {
+      path: '/mais/aprender/simuladores/compound',
+    })
+
+    const inflationInput = await screen.findByLabelText('Inflação anual opcional (% a.a.)')
+    await waitFor(() => expect(inflationInput).toHaveValue('-5,00'))
+    expect(screen.getByText('Inflação da feira nos últimos 12 meses')).toBeInTheDocument()
   })
 })
