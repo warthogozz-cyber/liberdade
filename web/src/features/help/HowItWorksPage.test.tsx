@@ -14,6 +14,7 @@ const ALL_ON = {
   markets: true,
   ventures: true,
   learn: true,
+  builder: true,
 } as const
 
 function renderPage(
@@ -46,6 +47,7 @@ describe('HowItWorksPage', () => {
       'Feira',
       'Projetos',
       'Aprender',
+      'Construtor',
       'Palavras',
     ])
   })
@@ -58,10 +60,22 @@ describe('HowItWorksPage', () => {
   })
 
   it('youthDoesNotSeeVentures', async () => {
-    renderPage('YOUTH', { ventures: true, markets: true })
+    renderPage('YOUTH', { ventures: true, markets: true, builder: true })
 
     expect(await screen.findByRole('heading', { level: 2, name: 'Feira' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { level: 2, name: 'Projetos' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 2, name: 'Construtor' })).not.toBeInTheDocument()
+  })
+
+  it('showsBuilderModuleForAdults', async () => {
+    renderPage('OWNER', { builder: true })
+    expect(await screen.findByRole('heading', { level: 2, name: 'Construtor' })).toBeInTheDocument()
+  })
+
+  it('hidesBuilderModuleForYouth', async () => {
+    renderPage('YOUTH', { builder: true, markets: true })
+    expect(await screen.findByRole('heading', { level: 2, name: 'Feira' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 2, name: 'Construtor' })).not.toBeInTheDocument()
   })
 
   it('viewerSeesEnabledModules', async () => {
@@ -92,6 +106,7 @@ describe('HowItWorksPage', () => {
       'Feira',
       'Projetos',
       'Aprender',
+      'Construtor',
     ]) {
       const region = await screen.findByRole('region', { name })
       expect(within(region).getByRole('link', { name: 'Ver o tour' }), name).toBeInTheDocument()
@@ -101,7 +116,15 @@ describe('HowItWorksPage', () => {
   it('tourLinksAreDescribedByTheirModule', async () => {
     renderPage('OWNER')
 
-    const titles = ['Planejamento', 'Indicadores', 'Conquistas', 'Feira', 'Projetos', 'Aprender']
+    const titles = [
+      'Planejamento',
+      'Indicadores',
+      'Conquistas',
+      'Feira',
+      'Projetos',
+      'Aprender',
+      'Construtor',
+    ]
     const descriptions: string[] = []
     for (const name of titles) {
       const region = await screen.findByRole('region', { name })

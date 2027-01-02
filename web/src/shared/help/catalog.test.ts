@@ -29,7 +29,7 @@ describe('help catalog', () => {
     for (const [id, messageId] of Object.entries(screenTips)) {
       expect(helpMessages, id).toHaveProperty(messageId)
     }
-    expect(Object.keys(screenTips)).toHaveLength(28)
+    expect(Object.keys(screenTips)).toHaveLength(30)
   })
 
   it('seenIds', () => {

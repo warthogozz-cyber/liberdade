@@ -71,4 +71,14 @@ export const helpMessages = {
     'Use os simuladores para testar cenários com juros, parcelas ou reserva.',
   'tips.tour.learn.references':
     'Consulte o glossário e as fontes oficiais sempre que quiser revisar um termo.',
+  'tips.builderTemplates':
+    'Escolha um modelo com exemplos editáveis para abrir seu quadro já estruturado.',
+  'tips.builderBoard':
+    'Altere valores ou fórmulas pelo nome. Nada aqui vira lançamento no controle.',
+  'tips.tour.builder.boards':
+    'Crie quadros com nomes claros para somar, ratear ou comparar contas da família.',
+  'tips.tour.builder.templates':
+    'Comece de um modelo pronto e ajuste os valores para a realidade da sua casa.',
+  'tips.tour.builder.formulas':
+    'Use variáveis nomeadas e fórmulas simples; os totais se atualizam na hora.',
 }

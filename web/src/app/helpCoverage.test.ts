@@ -1,5 +1,6 @@
 import type { RouteObject } from 'react-router'
 import { describe, expect, it } from 'vitest'
+import { builderRoutePaths } from '@/features/builder/BuilderRoutes'
 import { learnRoutePaths } from '@/features/learn/LearnRoutes'
 import { marketsRoutePaths } from '@/features/markets/MarketsRoutes'
 import { venturesRoutePaths } from '@/features/ventures/VenturesRoutes'
@@ -15,6 +16,7 @@ const innerPaths: Record<string, readonly string[]> = {
   '/mais/projetos': venturesRoutePaths,
   '/mais/feira': marketsRoutePaths,
   '/mais/aprender': learnRoutePaths,
+  '/mais/construtor': builderRoutePaths,
 }
 
 function collect(list: RouteObject[], out: string[] = []): string[] {

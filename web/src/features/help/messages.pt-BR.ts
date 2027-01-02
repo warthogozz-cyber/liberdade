@@ -26,6 +26,9 @@ export const howItWorksMessages = {
   'help.module.learn.title': 'Aprender',
   'help.module.learn':
     'Trilhas curtas, simuladores educativos, glossário e fontes oficiais, no seu ritmo.',
+  'help.module.builder.title': 'Construtor',
+  'help.module.builder':
+    'Quadros e tabelas reativas com fórmulas simples e modelos prontos para organizar contas da família.',
   'help.tour.open': 'Ver o tour',
   'help.glossary': 'Palavras',
   'help.glossary.more': 'Ver glossário completo (28 termos)',
