@@ -11,7 +11,7 @@ buildscript {
 plugins {
     java
     jacoco
-    id("org.springframework.boot") version "4.2.0"
+    id("org.springframework.boot") version "4.2.1"
     id("io.spring.dependency-management") version "1.1.7"
     alias(libs.plugins.spotless)
 }
