@@ -48,6 +48,7 @@ export const builderMessages = {
   'builder.board.reloadCurrent': 'Recarregar versão atual',
   'builder.board.whatIfBanner': 'Modo simulação — suas alterações ficam só neste aparelho e não mudam o quadro da família.',
   'builder.board.resetWhatIf': 'Voltar aos valores da família',
+  'builder.board.disclaimer': 'Este quadro serve apenas para simulação e organização da família. Não é recomendação financeira.',
   'builder.board.summariesHeading': 'Resumos',
   'builder.board.variablesHeading': 'Variáveis',
   'builder.board.tablesHeading': 'Tabelas',
