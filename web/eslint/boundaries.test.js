@@ -102,4 +102,11 @@ describe('module boundaries', () => {
     expect(await lint('src/features/learn/a.ts', '@/features/planning/b')).toBe(1)
     expect(await lint('src/features/learn/a.ts', '@/shared/api/learn')).toBe(0)
   })
+
+  it('blocksBuilderFromImportingOtherFeatures', async () => {
+    expect(await lint('src/features/builder/a.ts', '@/features/ventures/b')).toBe(1)
+    expect(await lint('src/features/builder/a.ts', '@/features/learn/b')).toBe(1)
+    expect(await lint('src/features/builder/a.ts', '@/features/dashboard/b')).toBe(1)
+    expect(await lint('src/features/builder/a.ts', '@/shared/api/builder')).toBe(0)
+  })
 })

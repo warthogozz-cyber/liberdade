@@ -89,6 +89,7 @@ const MODULE_KEYS: Schemas['ModuleView']['key'][] = [
   'ventures',
   'markets',
   'learn',
+  'builder',
 ]
 
 /** The modules in the API's order, off unless the family switched them on. */
@@ -4685,6 +4686,378 @@ export const handlers = [
       return problem(404, 'learn.simulation-not-found', 'Simulador não encontrado.')
     },
   ),
+
+  http.get<{ ws: string }>(url('/v1/workspaces/:ws/builder/templates'), ({ params }) => {
+    const workspace = guard(params.ws)
+    if (workspace instanceof Response) return workspace
+    if (workspace.role === 'YOUTH') return roleDenied()
+    if (mockState.modules[workspace.id]?.builder !== true) {
+      return problem(403, 'module.disabled', 'O módulo Construtor está desligado.')
+    }
+    return HttpResponse.json({ templates: MOCK_BUILDER_TEMPLATES })
+  }),
+
+  http.get<{ ws: string }>(url('/v1/workspaces/:ws/builder/boards'), ({ params, request }) => {
+    const workspace = guard(params.ws)
+    if (workspace instanceof Response) return workspace
+    if (workspace.role === 'YOUTH') return roleDenied()
+    if (mockState.modules[workspace.id]?.builder !== true) {
+      return problem(403, 'module.disabled', 'O módulo Construtor está desligado.')
+    }
+    const includeArchived = new URL(request.url).searchParams.get('includeArchived') === 'true'
+    const all = mockState.builderBoards[workspace.id] ?? []
+    const activeCount = all.filter((b) => b.archivedAt === null).length
+    const isFree = mockState.billing.selling && mockState.billing.plan.key === 'FREE'
+    const freeLimit = 2
+    const visible = includeArchived ? all : all.filter((b) => b.archivedAt === null)
+    return HttpResponse.json({
+      boards: visible.map(toBoardSummary),
+      activeCount,
+      freeLimit,
+      limitReached: isFree && activeCount >= freeLimit,
+      connectedVariablesAvailable: !isFree,
+    })
+  }),
+
+  http.get<{ ws: string; id: string }>(
+    url('/v1/workspaces/:ws/builder/boards/:id'),
+    ({ params }) => {
+      const workspace = guard(params.ws)
+      if (workspace instanceof Response) return workspace
+      if (workspace.role === 'YOUTH') return roleDenied()
+      if (mockState.modules[workspace.id]?.builder !== true) {
+        return problem(403, 'module.disabled', 'O módulo Construtor está desligado.')
+      }
+      const board = (mockState.builderBoards[workspace.id] ?? []).find((b) => b.id === params.id)
+      if (!board) return problem(404, 'builder.not-found', 'Quadro não encontrado.')
+      return HttpResponse.json(board)
+    },
+  ),
+
+  http.post<{ ws: string }>(
+    url('/v1/workspaces/:ws/builder/boards'),
+    async ({ params, request }) => {
+      if (withoutToken(request)) return csrfInvalid()
+      const workspace = guard(params.ws)
+      if (workspace instanceof Response) return workspace
+      if (workspace.role !== 'OWNER' && workspace.role !== 'ADULT') return roleDenied()
+      if (mockState.modules[workspace.id]?.builder !== true) {
+        return problem(403, 'module.disabled', 'O módulo Construtor está desligado.')
+      }
+      const all = mockState.builderBoards[workspace.id] ?? []
+      const activeCount = all.filter((b) => b.archivedAt === null).length
+      const isFree = mockState.billing.selling && mockState.billing.plan.key === 'FREE'
+      if (isFree && activeCount >= 2) {
+        return problem(403, 'builder.limit-reached', 'Limite de quadros ativos atingido.')
+      }
+      const body = (await request.json()) as Schemas['CreateBoardRequest']
+      const template = body.templateSlug
+        ? MOCK_BUILDER_TEMPLATES.find((t) => t.slug === body.templateSlug)
+        : undefined
+      if (body.templateSlug && !template) {
+        return problem(404, 'builder.template-not-found', 'Modelo não encontrado.')
+      }
+      const now = new Date().toISOString()
+      const definition: Schemas['BoardDefinition'] =
+        body.definition ??
+        template?.definition ?? {
+          schemaVersion: 1,
+          variables: [],
+          tables: [],
+          summaries: [],
+          chart: null,
+        }
+      const created: Schemas['BoardDetailView'] = {
+        id: crypto.randomUUID(),
+        title: (body.title?.trim() || template?.title || 'Novo quadro').slice(0, 80),
+        description: body.description ?? template?.description ?? null,
+        templateSlug: template?.slug ?? null,
+        schemaVersion: 1,
+        definition,
+        evaluated: template?.evaluated ?? emptyEvaluation(),
+        archivedAt: null,
+        version: 1,
+        createdAt: now,
+        updatedAt: now,
+      }
+      mockState.builderBoards[workspace.id] = [created, ...all]
+      return HttpResponse.json(created, { status: 201 })
+    },
+  ),
+
+  http.put<{ ws: string; id: string }>(
+    url('/v1/workspaces/:ws/builder/boards/:id'),
+    async ({ params, request }) => {
+      if (withoutToken(request)) return csrfInvalid()
+      const workspace = guard(params.ws)
+      if (workspace instanceof Response) return workspace
+      if (workspace.role !== 'OWNER' && workspace.role !== 'ADULT') return roleDenied()
+      if (mockState.modules[workspace.id]?.builder !== true) {
+        return problem(403, 'module.disabled', 'O módulo Construtor está desligado.')
+      }
+      const list = mockState.builderBoards[workspace.id] ?? []
+      const idx = list.findIndex((b) => b.id === params.id)
+      if (idx === -1) return problem(404, 'builder.not-found', 'Quadro não encontrado.')
+      const existing = list[idx]!
+      const body = (await request.json()) as Schemas['UpdateBoardRequest']
+      if (body.version !== existing.version) {
+        return problem(409, 'builder.version-conflict', 'Este quadro mudou em outro aparelho.')
+      }
+      const updated: Schemas['BoardDetailView'] = {
+        ...existing,
+        title: body.title,
+        description: body.description ?? null,
+        definition: body.definition,
+        version: existing.version + 1,
+        updatedAt: new Date().toISOString(),
+      }
+      list[idx] = updated
+      return HttpResponse.json(updated)
+    },
+  ),
+
+  http.post<{ ws: string; id: string }>(
+    url('/v1/workspaces/:ws/builder/boards/:id/duplicate'),
+    ({ params, request }) => {
+      if (withoutToken(request)) return csrfInvalid()
+      const workspace = guard(params.ws)
+      if (workspace instanceof Response) return workspace
+      if (workspace.role !== 'OWNER' && workspace.role !== 'ADULT') return roleDenied()
+      if (mockState.modules[workspace.id]?.builder !== true) {
+        return problem(403, 'module.disabled', 'O módulo Construtor está desligado.')
+      }
+      const list = mockState.builderBoards[workspace.id] ?? []
+      const activeCount = list.filter((b) => b.archivedAt === null).length
+      const isFree = mockState.billing.selling && mockState.billing.plan.key === 'FREE'
+      if (isFree && activeCount >= 2) {
+        return problem(403, 'builder.limit-reached', 'Limite de quadros ativos atingido.')
+      }
+      const source = list.find((b) => b.id === params.id)
+      if (!source) return problem(404, 'builder.not-found', 'Quadro não encontrado.')
+      const now = new Date().toISOString()
+      const copy: Schemas['BoardDetailView'] = {
+        ...structuredClone(source),
+        id: crypto.randomUUID(),
+        title: `${source.title} (cópia)`.slice(0, 80),
+        archivedAt: null,
+        version: 1,
+        createdAt: now,
+        updatedAt: now,
+      }
+      mockState.builderBoards[workspace.id] = [copy, ...list]
+      return HttpResponse.json(copy, { status: 201 })
+    },
+  ),
+
+  http.post<{ ws: string; id: string }>(
+    url('/v1/workspaces/:ws/builder/boards/:id/archive'),
+    ({ params, request }) => {
+      if (withoutToken(request)) return csrfInvalid()
+      const workspace = guard(params.ws)
+      if (workspace instanceof Response) return workspace
+      if (workspace.role !== 'OWNER' && workspace.role !== 'ADULT') return roleDenied()
+      const list = mockState.builderBoards[workspace.id] ?? []
+      const idx = list.findIndex((b) => b.id === params.id)
+      if (idx === -1) return problem(404, 'builder.not-found', 'Quadro não encontrado.')
+      const now = new Date().toISOString()
+      list[idx] = { ...list[idx]!, archivedAt: now, updatedAt: now }
+      return HttpResponse.json(list[idx]!)
+    },
+  ),
+
+  http.post<{ ws: string; id: string }>(
+    url('/v1/workspaces/:ws/builder/boards/:id/unarchive'),
+    ({ params, request }) => {
+      if (withoutToken(request)) return csrfInvalid()
+      const workspace = guard(params.ws)
+      if (workspace instanceof Response) return workspace
+      if (workspace.role !== 'OWNER' && workspace.role !== 'ADULT') return roleDenied()
+      const list = mockState.builderBoards[workspace.id] ?? []
+      const idx = list.findIndex((b) => b.id === params.id)
+      if (idx === -1) return problem(404, 'builder.not-found', 'Quadro não encontrado.')
+      const activeCount = list.filter((b) => b.archivedAt === null).length
+      const isFree = mockState.billing.selling && mockState.billing.plan.key === 'FREE'
+      if (isFree && activeCount >= 2) {
+        return problem(403, 'builder.limit-reached', 'Limite de quadros ativos atingido.')
+      }
+      const now = new Date().toISOString()
+      list[idx] = { ...list[idx]!, archivedAt: null, updatedAt: now }
+      return HttpResponse.json(list[idx]!)
+    },
+  ),
+
+  http.delete<{ ws: string; id: string }>(
+    url('/v1/workspaces/:ws/builder/boards/:id'),
+    ({ params, request }) => {
+      if (withoutToken(request)) return csrfInvalid()
+      const workspace = guard(params.ws)
+      if (workspace instanceof Response) return workspace
+      if (workspace.role !== 'OWNER' && workspace.role !== 'ADULT') return roleDenied()
+      const list = mockState.builderBoards[workspace.id] ?? []
+      const idx = list.findIndex((b) => b.id === params.id)
+      if (idx === -1) return problem(404, 'builder.not-found', 'Quadro não encontrado.')
+      list.splice(idx, 1)
+      return new HttpResponse(null, { status: 204 })
+    },
+  ),
+
+  http.post<{ ws: string }>(
+    url('/v1/workspaces/:ws/builder/evaluate'),
+    async ({ params, request }) => {
+      if (withoutToken(request)) return csrfInvalid()
+      const workspace = guard(params.ws)
+      if (workspace instanceof Response) return workspace
+      if (workspace.role === 'YOUTH') return roleDenied()
+      if (mockState.modules[workspace.id]?.builder !== true) {
+        return problem(403, 'module.disabled', 'O módulo Construtor está desligado.')
+      }
+      return HttpResponse.json(emptyEvaluation())
+    },
+  ),
+]
+
+function emptyEvaluation(): Schemas['EvaluationResult'] {
+  return {
+    variables: {},
+    tables: {},
+    summaries: {},
+    hasErrors: false,
+    cycleNodes: [],
+    hasOfficialIndicators: false,
+  }
+}
+
+function toBoardSummary(board: Schemas['BoardDetailView']): Schemas['BoardSummaryView'] {
+  return {
+    id: board.id,
+    title: board.title,
+    description: board.description,
+    templateSlug: board.templateSlug,
+    variableCount: board.definition.variables.length,
+    tableCount: board.definition.tables.length,
+    summaryCount: board.definition.summaries.length,
+    hasErrors: board.evaluated.hasErrors,
+    archivedAt: board.archivedAt,
+    version: board.version,
+    createdAt: board.createdAt,
+    updatedAt: board.updatedAt,
+  }
+}
+
+const MOCK_BUILDER_TEMPLATES: Schemas['BuilderTemplateView'][] = [
+  {
+    slug: 'rateio-casa',
+    title: 'Rateio de contas da casa',
+    description: 'Divida contas da casa em partes iguais ou proporcionais à renda.',
+    category: 'CASA',
+    educationalNotice: false,
+    definition: {
+      schemaVersion: 1,
+      variables: [
+        { slug: 'pessoas', label: 'Pessoas na casa', type: 'NUMBER', mode: 'MANUAL', value: '2', formula: null, binding: null },
+        { slug: 'renda_a', label: 'Renda pessoa A', type: 'MONEY', mode: 'MANUAL', value: '4500', formula: null, binding: null },
+        { slug: 'renda_b', label: 'Renda pessoa B', type: 'MONEY', mode: 'MANUAL', value: '3000', formula: null, binding: null },
+      ],
+      tables: [
+        {
+          slug: 'contas',
+          label: 'Contas do mês',
+          columns: [
+            { slug: 'item', label: 'Conta', type: 'TEXT', format: 'TEXT', formula: null },
+            { slug: 'valor', label: 'Valor', type: 'MONEY', format: 'MONEY', formula: null },
+          ],
+          rows: [
+            { id: 'r1', cells: { item: 'Aluguel', valor: '1800' } },
+            { id: 'r2', cells: { item: 'Luz e água', valor: '400' } },
+          ],
+        },
+      ],
+      summaries: [
+        { slug: 'total_casa', label: 'Total das contas', format: 'MONEY', formula: 'SOMA(contas.valor)' },
+        { slug: 'por_pessoa_igual', label: 'Divisão igual', format: 'MONEY', formula: 'SEERRO(total_casa / pessoas; 0)' },
+      ],
+      chart: null,
+    },
+    evaluated: emptyEvaluation(),
+  },
+  {
+    slug: 'orcamento-reforma-obra',
+    title: 'Orçamento de reforma ou obra',
+    description: 'Acompanhe previsto, gasto e reserva para imprevistos da obra.',
+    category: 'CASA',
+    educationalNotice: false,
+    definition: {
+      schemaVersion: 1,
+      variables: [
+        { slug: 'teto_obra', label: 'Teto da reforma', type: 'MONEY', mode: 'MANUAL', value: '15000', formula: null, binding: null },
+      ],
+      tables: [],
+      summaries: [
+        { slug: 'teto', label: 'Teto definido', format: 'MONEY', formula: 'teto_obra' },
+      ],
+      chart: null,
+    },
+    evaluated: emptyEvaluation(),
+  },
+  {
+    slug: 'planejamento-viagem-evento',
+    title: 'Planejamento de viagem ou evento',
+    description: 'Some passagens, hospedagem e alimentação para calcular a cota por pessoa.',
+    category: 'VIAGEM',
+    educationalNotice: false,
+    definition: {
+      schemaVersion: 1,
+      variables: [
+        { slug: 'viajantes', label: 'Viajantes', type: 'NUMBER', mode: 'MANUAL', value: '4', formula: null, binding: null },
+      ],
+      tables: [],
+      summaries: [
+        { slug: 'grupo', label: 'Pessoas no grupo', format: 'NUMBER', formula: 'viajantes' },
+      ],
+      chart: null,
+    },
+    evaluated: emptyEvaluation(),
+  },
+  {
+    slug: 'custo-anual-veiculo-pet',
+    title: 'Custo anual de veículo ou pet',
+    description: 'Enxergue IPVA, seguro, manutenção e o valor equivalente por mês.',
+    category: 'FAMILIA',
+    educationalNotice: false,
+    definition: {
+      schemaVersion: 1,
+      variables: [
+        { slug: 'ipva', label: 'IPVA anual', type: 'MONEY', mode: 'MANUAL', value: '1800', formula: null, binding: null },
+      ],
+      tables: [],
+      summaries: [
+        { slug: 'mensal', label: 'Equivalente por mês', format: 'MONEY', formula: 'ipva / 12' },
+      ],
+      chart: null,
+    },
+    evaluated: emptyEvaluation(),
+  },
+  {
+    slug: 'comparador-compras-financiamento',
+    title: 'Comparador à vista vs. financiado',
+    description: 'Compare o total pago à vista com parcelas e juros compostos (uso educativo).',
+    category: 'COMPRAS',
+    educationalNotice: true,
+    definition: {
+      schemaVersion: 1,
+      variables: [
+        { slug: 'valor_a_vista', label: 'Valor à vista', type: 'MONEY', mode: 'MANUAL', value: '2000', formula: null, binding: null },
+        { slug: 'parcelas', label: 'Parcelas', type: 'NUMBER', mode: 'MANUAL', value: '12', formula: null, binding: null },
+        { slug: 'taxa_mensal', label: 'Taxa mensal (%)', type: 'PERCENT', mode: 'MANUAL', value: '2', formula: null, binding: null },
+      ],
+      tables: [],
+      summaries: [
+        { slug: 'a_vista', label: 'À vista', format: 'MONEY', formula: 'valor_a_vista' },
+      ],
+      chart: null,
+    },
+    evaluated: emptyEvaluation(),
+  },
 ]
 
 const LEARN_MOCK_CATALOG: readonly (readonly [string, readonly string[]])[] = [
