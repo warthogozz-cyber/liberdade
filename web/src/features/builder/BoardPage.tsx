@@ -16,6 +16,7 @@ import { DEFAULT_CURRENCY } from '@/shared/money'
 import { useOnline } from '@/shared/offline'
 import { useDocumentTitle } from '@/shared/ui'
 import { Disclaimer } from '@/shared/ui/Disclaimer'
+import { BoardChartSection } from './BoardChartSection'
 import { evaluateBoard } from './engine/evaluator'
 import type {
   BindingSource,
@@ -639,6 +640,20 @@ function BoardEditor({ board, ws, currency, canEdit, onReload }: BoardEditorProp
               />
             ))}
           </section>
+        )}
+
+        {draft.tables.length > 0 && (
+          <BoardChartSection
+            chart={draft.chart}
+            tables={draft.tables}
+            evaluatedTables={evaluated.tables}
+            currency={currency}
+            canEditStructure={canEdit}
+            onChangeChart={(nextChart) => {
+              setStatusKind('idle')
+              setDraft((prev) => ({ ...prev, chart: nextChart }))
+            }}
+          />
         )}
       </main>
 
