@@ -10,35 +10,38 @@ export type BindingSource =
   | 'BCB_SELIC'
   | 'BCB_IPCA_12M';
 
+export function isOfficialIndicatorSource(source: BindingSource | null | undefined): boolean {
+  return source === 'BCB_SELIC' || source === 'BCB_IPCA_12M';
+}
+
 export interface BindingSnapshot {
   value: string | null;
-  refreshedAt: string | null;
-  referenceDate: string | null;
+  refreshedAt?: string | null;
+  referenceDate?: string | null;
 }
 
 export interface VariableBinding {
-  source: BindingSource;
-  fallbackValue: string | null;
-  snapshot: BindingSnapshot | null;
+  source: BindingSource | null;
+  fallbackValue?: string | null;
+  snapshot?: BindingSnapshot | null;
 }
 
 export interface VariableDef {
-  id: string;
   slug: string;
   label: string;
   type: ValueType;
   mode: VariableMode;
-  value: string | null;
-  formula: string | null;
-  binding: VariableBinding | null;
+  value?: string | null;
+  formula?: string | null;
+  binding?: VariableBinding | null;
 }
 
 export interface ColumnDef {
-  id: string;
   slug: string;
   label: string;
   type: ValueType;
-  formula: string | null;
+  format?: ValueType | null;
+  formula?: string | null;
 }
 
 export interface RowDef {
@@ -47,7 +50,6 @@ export interface RowDef {
 }
 
 export interface TableDef {
-  id: string;
   slug: string;
   label: string;
   columns: ColumnDef[];
@@ -55,7 +57,6 @@ export interface TableDef {
 }
 
 export interface SummaryDef {
-  id: string;
   slug: string;
   label: string;
   format: ValueType;
@@ -63,8 +64,7 @@ export interface SummaryDef {
 }
 
 export interface ChartDef {
-  id: string;
-  title: string;
+  title?: string | null;
   type: string;
   tableSlug: string;
   labelColumnSlug: string;
@@ -73,11 +73,11 @@ export interface ChartDef {
 
 export interface BoardDefinition {
   schemaVersion: number;
-  currency: string;
+  currency?: string | null;
   variables: VariableDef[];
   tables: TableDef[];
   summaries: SummaryDef[];
-  charts: ChartDef[];
+  chart?: ChartDef | null;
 }
 
 export type ErrorCode =
@@ -89,7 +89,8 @@ export type ErrorCode =
   | 'ARITY_ERROR'
   | 'DOMAIN_ERROR'
   | 'OVERFLOW'
-  | 'LIMIT_EXCEEDED';
+  | 'LIMIT_EXCEEDED'
+  | 'DISCONNECTED_BINDING';
 
 export interface FormulaError {
   code: ErrorCode;
@@ -107,12 +108,12 @@ export function isRecoverableError(error: FormulaError): boolean {
 export interface EvaluatedCell {
   raw: string | null;
   formatted: string | null;
+  type: ValueType;
   error: FormulaError | null;
 }
 
 export interface EvaluatedTable {
-  slug: string;
-  rows: Array<Record<string, EvaluatedCell>>;
+  rows: Record<string, Record<string, EvaluatedCell>>;
 }
 
 export interface EvaluationResult {
