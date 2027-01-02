@@ -420,7 +420,8 @@ class BcbIndicatorSourceTest {
         String payload = fixture("sgs-432-ok.json");
         HttpHeaders headers = new HttpHeaders();
         headers.set(HttpHeaders.CONTENT_TYPE, "application/json; charset=not-a-real-charset");
-        server.expect(once(), requestTo(SGS_432)).andRespond(withStatus(HttpStatus.OK).headers(headers).body(payload));
+        server.expect(once(), requestTo(SGS_432))
+                .andRespond(withStatus(HttpStatus.OK).headers(headers).body(payload));
 
         assertThat(fetchSelic()).hasSize(11);
         server.verify();
@@ -456,10 +457,7 @@ class BcbIndicatorSourceTest {
             BcbIndicatorSource real = new BcbIndicatorSource(properties, waits::add);
 
             assertThatThrownBy(() -> real.fetch(
-                            IndicatorCode.SELIC_TARGET,
-                            "432",
-                            LocalDate.of(2026, 11, 10),
-                            LocalDate.of(2026, 11, 20)))
+                            IndicatorCode.SELIC_TARGET, "432", LocalDate.of(2026, 11, 10), LocalDate.of(2026, 11, 20)))
                     .isInstanceOfSatisfying(
                             IndicatorFetchException.class,
                             e -> assertThat(e.kind()).isEqualTo(IndicatorFetchException.Kind.TOO_LARGE));
@@ -481,7 +479,8 @@ class BcbIndicatorSourceTest {
                 .withPropertyValues("liberdade.indicators.max-response-bytes=65536")
                 .run(context -> {
                     assertThat(context).hasNotFailed();
-                    assertThat(context.getBean(IndicatorProperties.class).maxResponseBytes()).isEqualTo(65536);
+                    assertThat(context.getBean(IndicatorProperties.class).maxResponseBytes())
+                            .isEqualTo(65536);
                 });
     }
 }
