@@ -18,6 +18,8 @@ export type CreateBoardRequest = Schemas['CreateBoardRequest']
 export type UpdateBoardRequest = Schemas['UpdateBoardRequest']
 export type ApiBoardDefinition = Schemas['BoardDefinition']
 export type ApiEvaluationResult = Schemas['EvaluationResult']
+export type BindingSourceItem = Schemas['BindingSourceItem']
+export type BindingSourcesView = Schemas['BindingSourcesView']
 
 /** Everything the builder module reads sits under one key, so one invalidation reaches it. */
 export const builderKeys = {
@@ -25,6 +27,7 @@ export const builderKeys = {
   boards: (ws: string) => [...builderKeys.all(ws), 'boards'] as const,
   board: (ws: string, id: string) => [...builderKeys.all(ws), 'board', id] as const,
   templates: (ws: string) => [...builderKeys.all(ws), 'templates'] as const,
+  bindingSources: (ws: string) => [...builderKeys.all(ws), 'binding-sources'] as const,
 }
 
 export function listBuilderBoards(ws: string): Promise<BoardsListView> {
@@ -190,6 +193,41 @@ export function useDeleteBuilderBoard(ws: string) {
     mutationFn: (id: string) => deleteBuilderBoard(ws, id),
     onSuccess: (_data, id) => {
       queryClient.removeQueries({ queryKey: builderKeys.board(ws, id) })
+      void queryClient.invalidateQueries({ queryKey: builderKeys.boards(ws) })
+    },
+  })
+}
+
+export function getBuilderBindingSources(ws: string): Promise<BindingSourcesView> {
+  return unwrap(
+    client.GET('/v1/workspaces/{ws}/builder/bindings/sources', {
+      params: { path: { ws } },
+    }),
+  )
+}
+
+export function useBuilderBindingSources(ws: string) {
+  return useQuery({
+    queryKey: builderKeys.bindingSources(ws),
+    queryFn: () => getBuilderBindingSources(ws),
+    enabled: ws !== '',
+  })
+}
+
+export function refreshBoardBindings(ws: string, id: string): Promise<BoardDetailView> {
+  return unwrap(
+    client.POST('/v1/workspaces/{ws}/builder/boards/{id}/refresh-bindings', {
+      params: { path: { ws, id } },
+    }),
+  )
+}
+
+export function useRefreshBoardBindings(ws: string, id: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => refreshBoardBindings(ws, id),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(builderKeys.board(ws, id), updated)
       void queryClient.invalidateQueries({ queryKey: builderKeys.boards(ws) })
     },
   })

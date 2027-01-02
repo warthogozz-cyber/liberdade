@@ -4911,7 +4911,219 @@ export const handlers = [
       return HttpResponse.json(emptyEvaluation())
     },
   ),
+
+  http.get<{ ws: string }>(url('/v1/workspaces/:ws/builder/bindings/sources'), ({ params }) => {
+    const workspace = guard(params.ws)
+    if (workspace instanceof Response) return workspace
+    if (workspace.role === 'YOUTH') return roleDenied()
+    if (mockState.modules[workspace.id]?.builder !== true) {
+      return problem(403, 'module.disabled', 'O módulo Construtor está desligado.')
+    }
+    return HttpResponse.json(mockBuilderBindingSources(workspace.id))
+  }),
+
+  http.post<{ ws: string; id: string }>(
+    url('/v1/workspaces/:ws/builder/boards/:id/refresh-bindings'),
+    ({ params, request }) => {
+      if (withoutToken(request)) return csrfInvalid()
+      const workspace = guard(params.ws)
+      if (workspace instanceof Response) return workspace
+      if (workspace.role !== 'OWNER' && workspace.role !== 'ADULT') return roleDenied()
+      if (mockState.modules[workspace.id]?.builder !== true) {
+        return problem(403, 'module.disabled', 'O módulo Construtor está desligado.')
+      }
+      const isFree = mockState.billing.selling && mockState.billing.plan.key === 'FREE'
+      if (isFree) {
+        return problem(403, 'plan.required', 'Este recurso é do plano Família.')
+      }
+      const list = mockState.builderBoards[workspace.id] ?? []
+      const idx = list.findIndex((b) => b.id === params.id)
+      if (idx === -1) return problem(404, 'builder.not-found', 'Quadro não encontrado.')
+      const existing = list[idx]!
+      const sourcesView = mockBuilderBindingSources(workspace.id)
+      const bySource = new Map(sourcesView.sources.map((s) => [s.source, s]))
+      const refreshedVars = existing.definition.variables.map((v) => {
+        if (v.mode !== 'CONNECTED' || !v.binding) return v
+        const item = bySource.get(v.binding.source)
+        const prev = v.binding.snapshot
+        const snapshot: Schemas['BindingSnapshot'] =
+          item && item.status === 'AVAILABLE'
+            ? {
+                value: item.value,
+                referenceDate: item.referenceDate,
+                sourceName: item.sourceName,
+                sourceUrl: item.sourceUrl,
+                updatedAt: item.updatedAt,
+                stale: item.stale,
+                unavailable: false,
+              }
+            : prev && prev.value
+              ? { ...prev, unavailable: true }
+              : {
+                  value: null,
+                  referenceDate: null,
+                  sourceName: null,
+                  sourceUrl: null,
+                  updatedAt: new Date().toISOString(),
+                  stale: false,
+                  unavailable: true,
+                }
+        return { ...v, binding: { ...v.binding, snapshot } }
+      })
+      const updated: Schemas['BoardDetailView'] = {
+        ...existing,
+        definition: { ...existing.definition, variables: refreshedVars },
+        version: existing.version + 1,
+        updatedAt: new Date().toISOString(),
+      }
+      list[idx] = updated
+      return HttpResponse.json(updated)
+    },
+  ),
 ]
+
+function mockBuilderBindingSources(workspaceId: string): Schemas['BindingSourcesView'] {
+  const planAllowed = !mockState.billing.selling || mockState.billing.plan.key === 'FAMILY'
+  const modules = mockState.modules[workspaceId] ?? {}
+  const indicatorsOn = modules.indicators === true
+  const planningOn = modules.planning === true
+  const today = new Date().toISOString().slice(0, 10)
+  const now = new Date().toISOString()
+
+  const indicatorItem = (
+    source: Schemas['BindingSourceItem']['source'],
+    code: Schemas['IndicatorView']['code'],
+  ): Schemas['BindingSourceItem'] => {
+    if (!planAllowed) {
+      return {
+        source,
+        type: 'PERCENT',
+        status: 'PLAN_REQUIRED',
+        value: null,
+        referenceDate: null,
+        sourceName: null,
+        sourceUrl: null,
+        updatedAt: null,
+        stale: false,
+      }
+    }
+    if (!indicatorsOn) {
+      return {
+        source,
+        type: 'PERCENT',
+        status: 'MODULE_OFF',
+        value: null,
+        referenceDate: null,
+        sourceName: null,
+        sourceUrl: null,
+        updatedAt: null,
+        stale: false,
+      }
+    }
+    const found = mockState.indicators.find((i) => i.code === code)
+    if (!found) {
+      return {
+        source,
+        type: 'PERCENT',
+        status: 'NO_DATA',
+        value: null,
+        referenceDate: null,
+        sourceName: null,
+        sourceUrl: null,
+        updatedAt: null,
+        stale: false,
+      }
+    }
+    return {
+      source,
+      type: 'PERCENT',
+      status: 'AVAILABLE',
+      value: found.value,
+      referenceDate: found.referenceDate,
+      sourceName: found.source.name,
+      sourceUrl: found.source.url,
+      updatedAt: found.updatedAt,
+      stale: found.stale,
+    }
+  }
+
+  const moneyItem = (
+    source: Schemas['BindingSourceItem']['source'],
+    enabled: boolean,
+    value: string | null,
+    sourceName: string,
+  ): Schemas['BindingSourceItem'] => {
+    if (!planAllowed) {
+      return {
+        source,
+        type: 'MONEY',
+        status: 'PLAN_REQUIRED',
+        value: null,
+        referenceDate: null,
+        sourceName: null,
+        sourceUrl: null,
+        updatedAt: null,
+        stale: false,
+      }
+    }
+    if (!enabled) {
+      return {
+        source,
+        type: 'MONEY',
+        status: 'MODULE_OFF',
+        value: null,
+        referenceDate: null,
+        sourceName: null,
+        sourceUrl: null,
+        updatedAt: null,
+        stale: false,
+      }
+    }
+    if (value === null) {
+      return {
+        source,
+        type: 'MONEY',
+        status: 'NO_DATA',
+        value: null,
+        referenceDate: null,
+        sourceName: null,
+        sourceUrl: null,
+        updatedAt: null,
+        stale: false,
+      }
+    }
+    return {
+      source,
+      type: 'MONEY',
+      status: 'AVAILABLE',
+      value,
+      referenceDate: today,
+      sourceName,
+      sourceUrl: null,
+      updatedAt: now,
+      stale: false,
+    }
+  }
+
+  return {
+    planAllowed,
+    sources: [
+      indicatorItem('INDICATOR_SELIC_TARGET', 'SELIC_TARGET'),
+      indicatorItem('INDICATOR_CDI', 'CDI'),
+      indicatorItem('INDICATOR_IPCA_12M', 'IPCA_12M'),
+      moneyItem('LEDGER_MONTH_INCOME', true, '5000.00', 'Lançamentos da família'),
+      moneyItem('LEDGER_MONTH_EXPENSE', true, '1500.00', 'Lançamentos da família'),
+      moneyItem('LEDGER_ACTIVE_BALANCE', true, '3500.00', 'Lançamentos da família'),
+      moneyItem('PLANNING_RESERVE_BALANCE', planningOn, '12000.00', 'Reserva de emergência'),
+      moneyItem(
+        'PLANNING_RESERVE_MONTHLY_COST',
+        planningOn,
+        mockState.reserve.manualMonthlyCost?.amount ?? '3000.00',
+        'Reserva de emergência',
+      ),
+    ],
+  }
+}
 
 function emptyEvaluation(): Schemas['EvaluationResult'] {
   return {

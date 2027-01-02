@@ -500,6 +500,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{ws}/builder/bindings/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listBindingSources"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{ws}/builder/boards": {
         parameters: {
             query?: never;
@@ -558,6 +574,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["duplicateBoard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{ws}/builder/boards/{id}/refresh-bindings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["refreshBoardBindings"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2039,6 +2071,26 @@ export interface components {
             updatedAt: string | null;
             value: string | null;
         };
+        BindingSourceItem: {
+            /** Format: date */
+            referenceDate: string | null;
+            /** @enum {string} */
+            source: "INDICATOR_SELIC_TARGET" | "INDICATOR_CDI" | "INDICATOR_IPCA_12M" | "LEDGER_MONTH_INCOME" | "LEDGER_MONTH_EXPENSE" | "LEDGER_ACTIVE_BALANCE" | "PLANNING_RESERVE_BALANCE" | "PLANNING_RESERVE_MONTHLY_COST";
+            sourceName: string | null;
+            sourceUrl: string | null;
+            stale: boolean;
+            /** @enum {string} */
+            status: "AVAILABLE" | "MODULE_OFF" | "PLAN_REQUIRED" | "NO_DATA";
+            /** @enum {string} */
+            type: "MONEY" | "PERCENT" | "NUMBER" | "TEXT" | "FORMULA";
+            /** Format: date-time */
+            updatedAt: string | null;
+            value: string | null;
+        };
+        BindingSourcesView: {
+            planAllowed: boolean;
+            sources: components["schemas"]["BindingSourceItem"][];
+        };
         BoardDefinition: {
             chart: components["schemas"]["ChartDef"] | null;
             /** Format: int32 */
@@ -2198,7 +2250,7 @@ export interface components {
             tableSlug: string;
             title: string;
             /** @enum {string} */
-            type: "BAR" | "LINE";
+            type: "BAR" | "LINE" | "PIE";
             valueColumnSlug: string;
         };
         CheckoutView: {
@@ -4849,6 +4901,29 @@ export interface operations {
             };
         };
     };
+    listBindingSources: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace (family) id */
+                ws: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BindingSourcesView"];
+                };
+            };
+        };
+    };
     listBoards: {
         parameters: {
             query?: never;
@@ -5012,6 +5087,30 @@ export interface operations {
         responses: {
             /** @description Created */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardDetailView"];
+                };
+            };
+        };
+    };
+    refreshBoardBindings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace (family) id */
+                ws: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

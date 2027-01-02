@@ -17,9 +17,20 @@ describe('invalidationPrefixes', () => {
         ['planning'],
         ['gamification'],
         ['ventures'],
+        ['builder', 'binding-sources'],
       ],
     ],
-    ['account', [['accounts'], ['transactions'], ['dashboard'], ['planning'], ['gamification']]],
+    [
+      'account',
+      [
+        ['accounts'],
+        ['transactions'],
+        ['dashboard'],
+        ['planning'],
+        ['gamification'],
+        ['builder', 'binding-sources'],
+      ],
+    ],
     ['achievement', [['gamification']]],
     ['category', [['categories'], ['transactions'], ['dashboard'], ['planning']]],
     ['tag', [['tags'], ['transactions']]],
@@ -31,6 +42,7 @@ describe('invalidationPrefixes', () => {
       [
         ['planning', 'reserve'],
         ['planning', 'projection'],
+        ['builder', 'binding-sources'],
       ],
     ],
     ['members', [['members'], ['invitations'], ['accounts']]],
@@ -78,9 +90,13 @@ describe('learn', () => {
 describe('builder', () => {
   it('builderNoticeInvalidatesBuilder', () => {
     expect(invalidationPrefixes('builder')).toEqual([['builder']])
-    // The prefix is written out in invalidation.ts: it must stay the family-key tail of builderKeys.all.
+    // The prefixes are written out in invalidation.ts: they must stay the family-key tails of builderKeys.
     expect(builderKeys.all('ws1').slice(2)).toEqual(['builder'])
+    expect(builderKeys.bindingSources('ws1').slice(2)).toEqual(['builder', 'binding-sources'])
     expect(invalidationPrefixes('modules')).toContainEqual(['builder'])
+    expect(invalidationPrefixes('transaction')).toContainEqual(['builder', 'binding-sources'])
+    expect(invalidationPrefixes('account')).toContainEqual(['builder', 'binding-sources'])
+    expect(invalidationPrefixes('reserve')).toContainEqual(['builder', 'binding-sources'])
   })
 })
 
