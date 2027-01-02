@@ -4,8 +4,10 @@ import { Link, useParams } from 'react-router'
 import { ApiError, useCurrentWorkspace } from '@/shared/api'
 import {
   useBuilderBoard,
+  useRefreshBoardBindings,
   useUpdateBuilderBoard,
   type ApiBoardDefinition,
+  type BindingSourceItem,
   type BoardDetailView,
 } from '@/shared/api/builder'
 import { PageTip } from '@/shared/help'
@@ -15,7 +17,14 @@ import { useOnline } from '@/shared/offline'
 import { useDocumentTitle } from '@/shared/ui'
 import { Disclaimer } from '@/shared/ui/Disclaimer'
 import { evaluateBoard } from './engine/evaluator'
-import type { BoardDefinition, ColumnDef, SummaryDef, ValueType, VariableDef } from './engine/types'
+import type {
+  BindingSource,
+  BoardDefinition,
+  ColumnDef,
+  SummaryDef,
+  ValueType,
+  VariableDef,
+} from './engine/types'
 import { FormulaEditorSheet } from './FormulaEditorSheet'
 import { builderMessages } from './messages.pt-BR'
 import { SummariesSection } from './SummariesSection'
@@ -179,6 +188,7 @@ function BoardEditor({ board, ws, currency, canEdit, onReload }: BoardEditorProp
   const intl = useIntl()
   const online = useOnline()
   const updateBoard = useUpdateBuilderBoard(ws, board.id)
+  const refreshBindings = useRefreshBoardBindings(ws, board.id)
 
   const [title, setTitle] = useState(board.title)
   const [draft, setDraft] = useState<BoardDefinition>(() =>
@@ -194,8 +204,10 @@ function BoardEditor({ board, ws, currency, canEdit, onReload }: BoardEditorProp
   useDocumentTitle(title)
 
   const evaluated = useMemo(() => evaluateBoard(draft), [draft])
+  const hasConnectedVariables = draft.variables.some((v) => v.mode === 'CONNECTED')
+  const hasOfficialIndicators = evaluated.hasOfficialIndicators
   const showDisclaimer =
-    board.templateSlug === 'comparador-compras-financiamento' || evaluated.hasOfficialIndicators
+    board.templateSlug === 'comparador-compras-financiamento' || hasOfficialIndicators
 
   const availableNames = useMemo(() => {
     const names: string[] = []
@@ -234,6 +246,85 @@ function BoardEditor({ board, ws, currency, canEdit, onReload }: BoardEditorProp
       ...prev,
       variables: prev.variables.filter((v) => v.slug !== slug),
     }))
+  }
+
+  function handleConnectVariable(
+    slug: string,
+    source: BindingSource,
+    item: BindingSourceItem | undefined,
+  ) {
+    setStatusKind('idle')
+    setDraft((prev) => ({
+      ...prev,
+      variables: prev.variables.map((v) =>
+        v.slug !== slug
+          ? v
+          : {
+              ...v,
+              type: item?.type ?? v.type,
+              mode: 'CONNECTED',
+              value: null,
+              formula: null,
+              binding: {
+                source,
+                fallbackValue: v.binding?.fallbackValue ?? null,
+                snapshot:
+                  item && item.status === 'AVAILABLE'
+                    ? {
+                        value: item.value,
+                        referenceDate: item.referenceDate,
+                        sourceName: item.sourceName,
+                        sourceUrl: item.sourceUrl,
+                        updatedAt: item.updatedAt,
+                        stale: item.stale,
+                        unavailable: false,
+                      }
+                    : (v.binding?.snapshot ?? null),
+              },
+            },
+      ),
+    }))
+  }
+
+  function handleChangeFallback(slug: string, fallbackValue: string) {
+    setStatusKind('idle')
+    setDraft((prev) => ({
+      ...prev,
+      variables: prev.variables.map((v) =>
+        v.slug !== slug || !v.binding
+          ? v
+          : { ...v, binding: { ...v.binding, fallbackValue: fallbackValue || null } },
+      ),
+    }))
+  }
+
+  function handleDisconnectVariable(slug: string) {
+    setStatusKind('idle')
+    setDraft((prev) => ({
+      ...prev,
+      variables: prev.variables.map((v) =>
+        v.slug !== slug
+          ? v
+          : {
+              ...v,
+              mode: 'MANUAL',
+              value: v.binding?.snapshot?.value ?? v.binding?.fallbackValue ?? '0',
+              binding: null,
+            },
+      ),
+    }))
+  }
+
+  async function handleRefreshBindings() {
+    if (!canEdit || !online) return
+    setStatusKind('idle')
+    try {
+      const updated = await refreshBindings.mutateAsync()
+      setDraft(toEngineDefinition(updated.definition, currency))
+      setStatusKind('saved')
+    } catch {
+      setStatusKind('error')
+    }
   }
 
   function handleChangeCell(tableSlug: string, rowId: string, colSlug: string, value: string) {
@@ -344,7 +435,11 @@ function BoardEditor({ board, ws, currency, canEdit, onReload }: BoardEditorProp
   return (
     <>
       {showDisclaimer && (
-        <Disclaimer>{intl.formatMessage({ id: 'builder.board.disclaimer' })}</Disclaimer>
+        <Disclaimer>
+          {intl.formatMessage({
+            id: hasOfficialIndicators ? 'builder.board.cvmDisclaimer' : 'builder.board.disclaimer',
+          })}
+        </Disclaimer>
       )}
       <PageTip id="builder-board" />
       <main className="mx-auto flex max-w-3xl flex-col gap-6 p-6">
@@ -356,7 +451,9 @@ function BoardEditor({ board, ws, currency, canEdit, onReload }: BoardEditorProp
             <FormattedMessage id="builder.board.back" />
           </Link>
 
-          {canEdit ? (
+          <h1 className="text-2xl font-semibold">{title}</h1>
+
+          {canEdit && (
             <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
               <div className="flex flex-1 flex-col gap-1">
                 <label htmlFor={titleInputId} className="text-xs font-medium text-text-muted">
@@ -370,7 +467,7 @@ function BoardEditor({ board, ws, currency, canEdit, onReload }: BoardEditorProp
                     setStatusKind('idle')
                     setTitle(event.target.value)
                   }}
-                  className={`min-h-12 w-full rounded-field border border-text-muted/50 bg-surface px-3 text-xl font-semibold ${focus}`}
+                  className={`min-h-12 w-full rounded-field border border-text-muted/50 bg-surface px-3 text-base font-medium ${focus}`}
                 />
               </div>
               <button
@@ -384,8 +481,30 @@ function BoardEditor({ board, ws, currency, canEdit, onReload }: BoardEditorProp
                 />
               </button>
             </div>
-          ) : (
-            <h1 className="text-2xl font-semibold">{title}</h1>
+          )}
+
+          {canEdit && hasConnectedVariables && (
+            <div className="flex flex-col gap-1">
+              <button
+                type="button"
+                disabled={!online || refreshBindings.isPending}
+                onClick={() => void handleRefreshBindings()}
+                className={`min-h-12 self-start rounded-field border border-primary px-4 text-sm font-medium text-primary disabled:opacity-50 ${focus}`}
+              >
+                <FormattedMessage
+                  id={
+                    refreshBindings.isPending
+                      ? 'builder.binding.refreshing'
+                      : 'builder.binding.refresh'
+                  }
+                />
+              </button>
+              {!online && (
+                <p role="status" className="text-xs text-text-muted">
+                  <FormattedMessage id="builder.binding.offlineRefreshDisabled" />
+                </p>
+              )}
+            </div>
           )}
         </header>
 
@@ -469,11 +588,16 @@ function BoardEditor({ board, ws, currency, canEdit, onReload }: BoardEditorProp
         />
 
         <VariablesSection
+          ws={ws}
+          online={online}
           variables={draft.variables}
           evaluated={evaluated.variables}
           currency={currency}
           canEditStructure={canEdit}
           onChangeValue={handleChangeVariableValue}
+          onConnectVariable={handleConnectVariable}
+          onChangeFallback={handleChangeFallback}
+          onDisconnectVariable={handleDisconnectVariable}
           onEditFormula={(v: VariableDef) =>
             setFormulaTarget({
               kind: 'variable',

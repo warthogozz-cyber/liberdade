@@ -281,4 +281,79 @@ describe('BoardPage', () => {
     expect(screen.getAllByText('Dependência circular').length).toBeGreaterThanOrEqual(2)
     expect(screen.getByText('42')).toBeInTheDocument()
   })
+
+  it('officialIndicatorBindingShowsSourceStampAndDisclaimerAndWorksOffline', async () => {
+    const workspace = seedMockFamily()
+    mockState.modules[workspace.id] = { builder: true, indicators: true }
+    const now = '2026-11-24T11:30:02Z'
+    mockState.builderBoards[workspace.id] = [
+      {
+        id: BOARD_ID,
+        title: 'Simulação com Selic',
+        description: null,
+        templateSlug: null,
+        schemaVersion: 1,
+        definition: {
+          schemaVersion: 1,
+          variables: [
+            {
+              slug: 'selic',
+              label: 'Selic',
+              type: 'PERCENT',
+              mode: 'CONNECTED',
+              value: null,
+              formula: null,
+              binding: {
+                source: 'INDICATOR_SELIC_TARGET',
+                fallbackValue: '10.00',
+                snapshot: {
+                  value: '15.00',
+                  referenceDate: '2026-11-24',
+                  sourceName: 'Banco Central do Brasil',
+                  sourceUrl: 'https://www.bcb.gov.br',
+                  updatedAt: now,
+                  stale: true,
+                  unavailable: false,
+                },
+              },
+            },
+          ],
+          tables: [],
+          summaries: [
+            {
+              slug: 'dobro_selic',
+              label: 'Dobro da Selic',
+              format: 'PERCENT',
+              formula: 'selic * 2',
+            },
+          ],
+          chart: null,
+        },
+        evaluated: {
+          variables: {},
+          tables: {},
+          summaries: {},
+          hasErrors: false,
+          cycleNodes: [],
+          hasOfficialIndicators: true,
+        },
+        archivedAt: null,
+        version: 1,
+        createdAt: now,
+        updatedAt: now,
+      },
+    ]
+
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    renderBoard()
+
+    expect(
+      await screen.findByText('Conteúdo educativo. Não é recomendação de investimento.'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Banco Central do Brasil')).toBeInTheDocument()
+    expect(screen.getByText('desatualizado')).toBeInTheDocument()
+    expect(screen.getByText('30,00%')).toBeInTheDocument()
+    expect(screen.getByText(/Último valor salvo em/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Atualizar valores conectados' })).toBeDisabled()
+  })
 })
