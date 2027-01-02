@@ -3,13 +3,17 @@ package br.com.liberdadefamilia.indicators.internal;
 import br.com.liberdadefamilia.indicators.domain.Staleness;
 import br.com.liberdadefamilia.indicators.domain.ValueRange;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.DisposableBean;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -20,16 +24,23 @@ import org.springframework.transaction.support.TransactionTemplate;
  * on. The logs carry the series code and the kind of failure, never a value and never a URL.
  */
 @Component
-public class IndicatorJob {
+public class IndicatorJob implements DisposableBean {
 
     /** What one collection did. */
     public record RunReport(int ok, int failed) {}
+
+    private enum Outcome {
+        OK,
+        FAILED,
+        INTERRUPTED
+    }
 
     private static final Logger log = LoggerFactory.getLogger(IndicatorJob.class);
     private static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
     private static final int DAILY_DAYS = 30;
     private static final int MONTHLY_MONTHS = 24;
     private static final int FIRST_RUN_MONTHS = 13;
+    private static final Duration SHUTDOWN_WAIT = Duration.ofSeconds(5);
 
     private final IndicatorRepository repository;
     private final IndicatorSource source;
@@ -39,6 +50,8 @@ public class IndicatorJob {
     private final Clock clock;
     private final TransactionTemplate tx;
     private final AtomicBoolean running = new AtomicBoolean();
+    private final AtomicBoolean stopping = new AtomicBoolean();
+    private final AtomicReference<@Nullable Thread> activeThread = new AtomicReference<>();
 
     IndicatorJob(
             IndicatorRepository repository,
@@ -81,15 +94,40 @@ public class IndicatorJob {
         }
     }
 
-    /** One collection of all series. A call while another is running returns at once, without fetching. */
+    /** One collection of all series. A call while another is running, or after shutdown, returns at once. */
     public RunReport runOnce(boolean checkStale) {
-        if (!running.compareAndSet(false, true)) {
+        if (stopping.get() || !running.compareAndSet(false, true)) {
             return new RunReport(0, 0);
         }
+        Thread current = Thread.currentThread();
+        activeThread.set(current);
         try {
+            if (stopping.get()) {
+                alerts.run(0, 0);
+                return new RunReport(0, 0);
+            }
             return collect(checkStale);
         } finally {
+            activeThread.compareAndSet(current, null);
             running.set(false);
+        }
+    }
+
+    /**
+     * Stops an in-flight collection when a deploy shuts down the API, so a wait between retries or between series ends
+     * cleanly and still writes {@code INDICATOR_RUN} instead of triggering a false missing-run alert.
+     */
+    @Override
+    public void destroy() {
+        stopping.set(true);
+        Thread thread = activeThread.get();
+        if (thread != null && thread != Thread.currentThread()) {
+            thread.interrupt();
+            try {
+                thread.join(SHUTDOWN_WAIT);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+            }
         }
     }
 
@@ -98,17 +136,22 @@ public class IndicatorJob {
         int failed = 0;
         List<IndicatorSeries> all = repository.allSeries();
         for (int i = 0; i < all.size(); i++) {
-            if (i > 0 && !pause()) {
+            if (stopping.get() || (i > 0 && !pause())) {
                 alerts.run(ok, failed);
                 return new RunReport(ok, failed);
             }
-            if (collectOne(all.get(i))) {
+            Outcome outcome = collectOne(all.get(i));
+            if (outcome == Outcome.INTERRUPTED) {
+                alerts.run(ok, failed);
+                return new RunReport(ok, failed);
+            }
+            if (outcome == Outcome.OK) {
                 ok++;
             } else {
                 failed++;
             }
         }
-        if (checkStale) {
+        if (checkStale && !stopping.get()) {
             Instant now = clock.instant();
             for (IndicatorSeries series : repository.allSeries()) {
                 if (Staleness.isStale(series.lastSuccessAt(), now, ZONE)) {
@@ -131,7 +174,7 @@ public class IndicatorJob {
         }
     }
 
-    private boolean collectOne(IndicatorSeries series) {
+    private Outcome collectOne(IndicatorSeries series) {
         IndicatorCode code = series.code();
         try {
             LocalDate today = clock.instant().atZone(ZONE).toLocalDate();
@@ -147,13 +190,16 @@ public class IndicatorJob {
                 repository.upsertPoints(code, points, at);
                 repository.markSuccess(code, at);
             });
-            return true;
+            return Outcome.OK;
         } catch (IndicatorFetchException failure) {
+            if (failure.kind() == IndicatorFetchException.Kind.INTERRUPTED) {
+                return Outcome.INTERRUPTED;
+            }
             failed(code, failure.kind().name());
         } catch (RuntimeException failure) {
             failed(code, failure.getClass().getName());
         }
-        return false;
+        return Outcome.FAILED;
     }
 
     private void failed(IndicatorCode code, String kind) {

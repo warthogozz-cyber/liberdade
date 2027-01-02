@@ -25,6 +25,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -292,5 +293,175 @@ class BcbIndicatorSourceTest {
         server.expect(once(), requestTo(SGS_432)).andRespond(withStatus(HttpStatus.BAD_REQUEST));
 
         assertThatThrownBy(this::fetchSelic).hasMessage("HTTP_STATUS");
+    }
+
+    @Test
+    void responseAtTheSizeLimitIsAccepted() throws Exception {
+        String payload = fixture("sgs-432-ok.json");
+        int limit = payload.getBytes(StandardCharsets.UTF_8).length;
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer boundedServer = MockRestServiceServer.bindTo(builder).build();
+        BcbIndicatorSource bounded = new BcbIndicatorSource(
+                builder,
+                new IndicatorProperties(
+                        "bcb",
+                        SGS,
+                        PTAX,
+                        BOT,
+                        Duration.ofSeconds(10),
+                        List.of(Duration.ofSeconds(2), Duration.ofSeconds(8)),
+                        Duration.ofSeconds(1),
+                        limit),
+                waits::add);
+        boundedServer
+                .expect(once(), requestTo(SGS_432))
+                .andRespond(withSuccess(payload, MediaType.APPLICATION_JSON));
+
+        List<FetchedPoint> points = bounded.fetch(
+                IndicatorCode.SELIC_TARGET, "432", LocalDate.of(2026, 11, 10), LocalDate.of(2026, 11, 20));
+
+        assertThat(points).hasSize(11);
+        boundedServer.verify();
+    }
+
+    @Test
+    void responseOverTheSizeLimitFailsWithoutRetry() throws Exception {
+        String payload = fixture("sgs-432-ok.json");
+        int limit = payload.getBytes(StandardCharsets.UTF_8).length - 1;
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer boundedServer = MockRestServiceServer.bindTo(builder).build();
+        BcbIndicatorSource bounded = new BcbIndicatorSource(
+                builder,
+                new IndicatorProperties(
+                        "bcb",
+                        SGS,
+                        PTAX,
+                        BOT,
+                        Duration.ofSeconds(10),
+                        List.of(Duration.ofSeconds(2), Duration.ofSeconds(8)),
+                        Duration.ofSeconds(1),
+                        limit),
+                waits::add);
+        boundedServer
+                .expect(once(), requestTo(SGS_432))
+                .andRespond(withSuccess(payload, MediaType.APPLICATION_JSON));
+
+        assertThatThrownBy(() -> bounded.fetch(
+                        IndicatorCode.SELIC_TARGET, "432", LocalDate.of(2026, 11, 10), LocalDate.of(2026, 11, 20)))
+                .isInstanceOfSatisfying(
+                        IndicatorFetchException.class,
+                        e -> assertThat(e.kind()).isEqualTo(IndicatorFetchException.Kind.TOO_LARGE))
+                .hasMessage("TOO_LARGE");
+        assertThat(waits).isEmpty();
+        boundedServer.verify();
+    }
+
+    @Test
+    void responseOverContentLengthLimitFailsAtOnce() {
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer boundedServer = MockRestServiceServer.bindTo(builder).build();
+        BcbIndicatorSource bounded = new BcbIndicatorSource(
+                builder,
+                new IndicatorProperties(
+                        "bcb",
+                        SGS,
+                        PTAX,
+                        BOT,
+                        Duration.ofSeconds(10),
+                        List.of(Duration.ofSeconds(2)),
+                        Duration.ofSeconds(1),
+                        10),
+                waits::add);
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentLength(100);
+        boundedServer
+                .expect(once(), requestTo(SGS_432))
+                .andRespond(withSuccess("[]", MediaType.APPLICATION_JSON).headers(headers));
+
+        assertThatThrownBy(() -> bounded.fetch(
+                        IndicatorCode.SELIC_TARGET, "432", LocalDate.of(2026, 11, 10), LocalDate.of(2026, 11, 20)))
+                .isInstanceOfSatisfying(
+                        IndicatorFetchException.class,
+                        e -> assertThat(e.kind()).isEqualTo(IndicatorFetchException.Kind.TOO_LARGE));
+        assertThat(waits).isEmpty();
+        boundedServer.verify();
+    }
+
+    @Test
+    void ptaxOverTheSizeLimitFailsWithoutRetry() throws Exception {
+        String payload = fixture("ptax-ok.json");
+        int limit = payload.getBytes(StandardCharsets.UTF_8).length - 1;
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer boundedServer = MockRestServiceServer.bindTo(builder).build();
+        BcbIndicatorSource bounded = new BcbIndicatorSource(
+                builder,
+                new IndicatorProperties(
+                        "bcb",
+                        SGS,
+                        PTAX,
+                        BOT,
+                        Duration.ofSeconds(10),
+                        List.of(Duration.ofSeconds(2)),
+                        Duration.ofSeconds(1),
+                        limit),
+                waits::add);
+        boundedServer
+                .expect(once(), requestTo(PTAX_URL))
+                .andRespond(withSuccess(payload, MediaType.APPLICATION_JSON));
+
+        assertThatThrownBy(() -> bounded.fetch(
+                        IndicatorCode.USD_PTAX_SELL,
+                        "CotacaoDolarPeriodo",
+                        LocalDate.of(2026, 11, 16),
+                        LocalDate.of(2026, 11, 20)))
+                .isInstanceOfSatisfying(
+                        IndicatorFetchException.class,
+                        e -> assertThat(e.kind()).isEqualTo(IndicatorFetchException.Kind.TOO_LARGE));
+        assertThat(waits).isEmpty();
+        boundedServer.verify();
+    }
+
+    @Test
+    void interruptedRetryWaitThrowsInterruptedWithoutRetrying() {
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer interruptedServer = MockRestServiceServer.bindTo(builder).build();
+        IndicatorProperties properties = new IndicatorProperties(
+                "bcb",
+                SGS,
+                PTAX,
+                BOT,
+                Duration.ofSeconds(10),
+                List.of(Duration.ofSeconds(2), Duration.ofSeconds(8)),
+                Duration.ofSeconds(1));
+        BcbIndicatorSource interruptedSource = new BcbIndicatorSource(builder, properties, duration -> {
+            throw new InterruptedException("shutdown");
+        });
+        interruptedServer.expect(once(), requestTo(SGS_432)).andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
+
+        try {
+            assertThatThrownBy(() -> interruptedSource.fetch(
+                            IndicatorCode.SELIC_TARGET,
+                            "432",
+                            LocalDate.of(2026, 11, 10),
+                            LocalDate.of(2026, 11, 20)))
+                    .isInstanceOfSatisfying(
+                            IndicatorFetchException.class,
+                            e -> assertThat(e.kind()).isEqualTo(IndicatorFetchException.Kind.INTERRUPTED))
+                    .hasMessage("INTERRUPTED");
+            assertThat(Thread.currentThread().isInterrupted()).isTrue();
+        } finally {
+            Thread.interrupted();
+        }
+        interruptedServer.verify();
+    }
+
+    @Test
+    void invalidMaxResponseBytesIsRejected() {
+        assertThatThrownBy(() -> new IndicatorProperties("bcb", SGS, PTAX, BOT, null, null, null, 0))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new IndicatorProperties("bcb", SGS, PTAX, BOT, null, null, null, -1))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new IndicatorProperties("bcb", SGS, PTAX, BOT, null, null, null, Integer.MAX_VALUE))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }

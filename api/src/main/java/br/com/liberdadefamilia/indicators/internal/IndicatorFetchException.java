@@ -9,6 +9,8 @@ public class IndicatorFetchException extends Exception {
         IO,
         HTTP_STATUS,
         BAD_JSON,
+        TOO_LARGE,
+        INTERRUPTED,
         EMPTY,
         OUT_OF_RANGE
     }

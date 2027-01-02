@@ -3,9 +3,15 @@ package br.com.liberdadefamilia.indicators.internal;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.client.ExpectedCount.once;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 
 import br.com.liberdadefamilia.indicators.domain.IndicatorUnit;
 import java.math.BigDecimal;
@@ -22,7 +28,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.http.HttpStatus;
+import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.web.client.RestClient;
 
 /** The job with stand-ins for the database and the source: no container, no background threads left behind. */
 @ExtendWith(OutputCaptureExtension.class)
@@ -110,5 +119,106 @@ class IndicatorJobTest {
                 .contains("indicator run crashed kind=java.lang.IllegalStateException")
                 .doesNotContain("secret-value")
                 .doesNotContain("INDICATOR_RUN");
+    }
+
+    @Test
+    void tooLargeResponseFailsOnlyThatSeries(CapturedOutput output) {
+        IndicatorSeries cdi = new IndicatorSeries(
+                IndicatorCode.CDI, "BCB", "4389", IndicatorUnit.PERCENT_YEAR, "CDI", null, null, 0);
+        when(repository.allSeries()).thenReturn(List.of(series, cdi));
+        when(repository.lastRefDate(any())).thenReturn(Optional.empty());
+        IndicatorJob job = new IndicatorJob(
+                repository,
+                (code, ref, from, to) -> {
+                    if (code == IndicatorCode.SELIC_TARGET) {
+                        throw new IndicatorFetchException(IndicatorFetchException.Kind.TOO_LARGE);
+                    }
+                    return List.of(point());
+                },
+                new IndicatorAlerts(),
+                duration -> {},
+                new IndicatorProperties(null, null, null, null, null, null, Duration.ZERO),
+                Clock.fixed(NOW, ZoneOffset.UTC),
+                mock(PlatformTransactionManager.class));
+
+        IndicatorJob.RunReport report = job.runOnce(false);
+
+        assertThat(report).isEqualTo(new IndicatorJob.RunReport(1, 1));
+        verify(repository).markFailure(eq(IndicatorCode.SELIC_TARGET), any());
+        verify(repository).markSuccess(eq(IndicatorCode.CDI), any());
+        assertThat(output.getAll())
+                .contains("INDICATOR_ALERT type=FETCH_FAILED series=SELIC_TARGET")
+                .contains("indicator fetch failed series=SELIC_TARGET kind=TOO_LARGE")
+                .contains("INDICATOR_RUN ok=1 failed=1")
+                .doesNotContain("series=CDI");
+    }
+
+    @Test
+    void shutdownDuringRetryWaitWritesIndicatorRunWithoutFalseAlert(CapturedOutput output) throws Exception {
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        server.expect(
+                        once(),
+                        requestTo("https://sgs.test/dados/serie/bcdata.sgs.432/dados?formato=json"
+                                + "&dataInicial=24/10/2025&dataFinal=24/11/2026"))
+                .andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
+        CountDownLatch waitingForRetry = new CountDownLatch(1);
+        Sleeper retrySleeper = duration -> {
+            waitingForRetry.countDown();
+            Thread.sleep(Duration.ofSeconds(30));
+        };
+        IndicatorProperties properties = new IndicatorProperties(
+                "bcb",
+                "https://sgs.test",
+                "https://ptax.test/v1",
+                "https://app.test/robo",
+                Duration.ofSeconds(10),
+                List.of(Duration.ofSeconds(2), Duration.ofSeconds(8)),
+                Duration.ZERO);
+        BcbIndicatorSource bcbSource = new BcbIndicatorSource(builder, properties, retrySleeper);
+        IndicatorJob job = job(bcbSource);
+
+        job.run();
+        assertThat(waitingForRetry.await(5, TimeUnit.SECONDS)).isTrue();
+
+        job.destroy();
+
+        assertThat(output.getAll())
+                .contains("INDICATOR_RUN ok=0 failed=0")
+                .doesNotContain("INDICATOR_ALERT")
+                .doesNotContain("indicator fetch failed");
+        verify(repository, never()).markFailure(any(), any());
+        assertThat(job.runOnce(false)).isEqualTo(new IndicatorJob.RunReport(0, 0));
+        server.verify();
+    }
+
+    @Test
+    void interruptedFetchAfterFirstSeriesKeepsSuccessAndWritesRun(CapturedOutput output) {
+        IndicatorSeries cdi = new IndicatorSeries(
+                IndicatorCode.CDI, "BCB", "4389", IndicatorUnit.PERCENT_YEAR, "CDI", null, null, 0);
+        when(repository.allSeries()).thenReturn(List.of(series, cdi));
+        when(repository.lastRefDate(any())).thenReturn(Optional.empty());
+        IndicatorJob job = new IndicatorJob(
+                repository,
+                (code, ref, from, to) -> {
+                    if (code == IndicatorCode.CDI) {
+                        throw new IndicatorFetchException(IndicatorFetchException.Kind.INTERRUPTED);
+                    }
+                    return List.of(point());
+                },
+                new IndicatorAlerts(),
+                duration -> {},
+                new IndicatorProperties(null, null, null, null, null, null, Duration.ZERO),
+                Clock.fixed(NOW, ZoneOffset.UTC),
+                mock(PlatformTransactionManager.class));
+
+        IndicatorJob.RunReport report = job.runOnce(true);
+
+        assertThat(report).isEqualTo(new IndicatorJob.RunReport(1, 0));
+        verify(repository).markSuccess(eq(IndicatorCode.SELIC_TARGET), any());
+        verify(repository, never()).markFailure(any(), any());
+        assertThat(output.getAll())
+                .contains("INDICATOR_RUN ok=1 failed=0")
+                .doesNotContain("INDICATOR_ALERT");
     }
 }
