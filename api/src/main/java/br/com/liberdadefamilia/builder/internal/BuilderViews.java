@@ -2,6 +2,7 @@ package br.com.liberdadefamilia.builder.internal;
 
 import br.com.liberdadefamilia.builder.domain.BoardDefinition;
 import br.com.liberdadefamilia.builder.domain.EvaluationResult;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -25,13 +26,13 @@ final class BuilderViews {
     record BoardSummaryView(
             UUID id,
             String title,
-            @Nullable String description,
-            @Nullable String templateSlug,
+            @Nullable @Schema(nullable = true) String description,
+            @Nullable @Schema(nullable = true) String templateSlug,
             int variableCount,
             int tableCount,
             int summaryCount,
             boolean hasErrors,
-            @Nullable Instant archivedAt,
+            @Nullable @Schema(nullable = true) Instant archivedAt,
             int version,
             Instant createdAt,
             Instant updatedAt) {}
@@ -39,12 +40,12 @@ final class BuilderViews {
     record BoardDetailView(
             UUID id,
             String title,
-            @Nullable String description,
-            @Nullable String templateSlug,
+            @Nullable @Schema(nullable = true) String description,
+            @Nullable @Schema(nullable = true) String templateSlug,
             int schemaVersion,
             BoardDefinition definition,
             EvaluationResult evaluated,
-            @Nullable Instant archivedAt,
+            @Nullable @Schema(nullable = true) Instant archivedAt,
             int version,
             Instant createdAt,
             Instant updatedAt) {}
@@ -61,16 +62,16 @@ final class BuilderViews {
             EvaluationResult evaluated) {}
 
     record CreateBoardRequest(
-            @Nullable @Size(max = 80) String title,
-            @Nullable @Size(max = 240) String description,
-            @Nullable String templateSlug,
+            @Nullable @Schema(nullable = true) @Size(max = 80) String title,
+            @Nullable @Schema(nullable = true) @Size(max = 240) String description,
+            @Nullable @Schema(nullable = true) String templateSlug,
             @Nullable BoardDefinition definition) {}
 
     record UpdateBoardRequest(
             @NotBlank @Size(max = 80) String title,
-            @Nullable @Size(max = 240) String description,
+            @Nullable @Schema(nullable = true) @Size(max = 240) String description,
             @NotNull BoardDefinition definition,
-            int version) {}
+            @NotNull Integer version) {}
 
     record EvaluateBoardRequest(@NotNull BoardDefinition definition) {}
 }

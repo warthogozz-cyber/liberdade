@@ -7,18 +7,32 @@ import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/** Contract fixes for nullable object references in the Construtor OpenAPI schemas (Task 9). */
+/** Contract fixes for nullable object references and domain scalar properties in Construtor OpenAPI schemas. */
 @Configuration(proxyBeanMethods = false)
 class BuilderOpenApiConfig {
 
-    private record NullableRef(String schema, String property) {}
+    private record Prop(String schema, String property) {}
 
-    private static final List<NullableRef> NULLABLE_REFS = List.of(
-            new NullableRef("BoardDefinition", "chart"),
-            new NullableRef("VariableDef", "binding"),
-            new NullableRef("VariableBinding", "snapshot"),
-            new NullableRef("EvaluatedCell", "error"),
-            new NullableRef("CreateBoardRequest", "definition"));
+    private static final List<Prop> NULLABLE_REFS = List.of(
+            new Prop("BoardDefinition", "chart"),
+            new Prop("VariableDef", "binding"),
+            new Prop("VariableBinding", "snapshot"),
+            new Prop("EvaluatedCell", "error"),
+            new Prop("CreateBoardRequest", "definition"));
+
+    private static final List<Prop> NULLABLE_SCALARS = List.of(
+            new Prop("VariableDef", "value"),
+            new Prop("VariableDef", "formula"),
+            new Prop("VariableBinding", "fallbackValue"),
+            new Prop("BindingSnapshot", "value"),
+            new Prop("BindingSnapshot", "referenceDate"),
+            new Prop("BindingSnapshot", "sourceName"),
+            new Prop("BindingSnapshot", "sourceUrl"),
+            new Prop("BindingSnapshot", "updatedAt"),
+            new Prop("ColumnDef", "formula"),
+            new Prop("ColumnDef", "format"),
+            new Prop("EvaluatedCell", "raw"),
+            new Prop("EvaluatedCell", "formatted"));
 
     @Bean
     OpenApiCustomizer builderNullableRefs() {
@@ -26,8 +40,9 @@ class BuilderOpenApiConfig {
             if (openApi.getComponents() == null || openApi.getComponents().getSchemas() == null) {
                 return;
             }
-            for (NullableRef each : NULLABLE_REFS) {
-                Schema<?> owner = openApi.getComponents().getSchemas().get(each.schema());
+            var schemas = openApi.getComponents().getSchemas();
+            for (Prop each : NULLABLE_REFS) {
+                Schema<?> owner = schemas.get(each.schema());
                 if (owner == null || owner.getProperties() == null) {
                     continue;
                 }
@@ -36,6 +51,16 @@ class BuilderOpenApiConfig {
                     Schema<?> wrapped = new ComposedSchema().allOf(List.of(new Schema<>().$ref(property.get$ref())));
                     wrapped.setNullable(true);
                     owner.getProperties().put(each.property(), wrapped);
+                }
+            }
+            for (Prop each : NULLABLE_SCALARS) {
+                Schema<?> owner = schemas.get(each.schema());
+                if (owner == null || owner.getProperties() == null) {
+                    continue;
+                }
+                Schema<?> property = owner.getProperties().get(each.property());
+                if (property != null) {
+                    property.setNullable(true);
                 }
             }
         };
