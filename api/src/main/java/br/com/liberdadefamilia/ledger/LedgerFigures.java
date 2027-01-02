@@ -22,6 +22,9 @@ public interface LedgerFigures {
     /** One row for each category with confirmed spending from {@code from} to {@code to}, with its parent. */
     List<CategorySpending> confirmedExpenseByCategory(UUID workspaceId, LocalDate from, LocalDate to);
 
+    /** Total confirmed, not deleted income from {@code from} to {@code to}; zero when none exists. */
+    BigDecimal confirmedIncomeTotal(UUID workspaceId, LocalDate from, LocalDate to);
+
     /** The family's account, archived or not; empty when the family has no such account. */
     Optional<AccountRef> account(UUID workspaceId, UUID accountId);
 

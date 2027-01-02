@@ -1129,6 +1129,38 @@
         ]
       }
     },
+    "/v1/workspaces/{ws}/builder/bindings/sources": {
+      "get": {
+        "operationId": "listBindingSources",
+        "parameters": [
+          {
+            "description": "Workspace (family) id",
+            "in": "path",
+            "name": "ws",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BindingSourcesView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "builder-controller"
+        ]
+      }
+    },
     "/v1/workspaces/{ws}/builder/boards": {
       "get": {
         "operationId": "listBoards",
@@ -1398,6 +1430,47 @@
               }
             },
             "description": "Created"
+          }
+        },
+        "tags": [
+          "builder-controller"
+        ]
+      }
+    },
+    "/v1/workspaces/{ws}/builder/boards/{id}/refresh-bindings": {
+      "post": {
+        "operationId": "refreshBoardBindings",
+        "parameters": [
+          {
+            "description": "Workspace (family) id",
+            "in": "path",
+            "name": "ws",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardDetailView"
+                }
+              }
+            },
+            "description": "OK"
           }
         },
         "tags": [
@@ -6195,6 +6268,82 @@
           }
         }
       },
+      "BindingSourceItem": {
+        "type": "object",
+        "properties": {
+          "referenceDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "INDICATOR_SELIC_TARGET",
+              "INDICATOR_CDI",
+              "INDICATOR_IPCA_12M",
+              "LEDGER_MONTH_INCOME",
+              "LEDGER_MONTH_EXPENSE",
+              "LEDGER_ACTIVE_BALANCE",
+              "PLANNING_RESERVE_BALANCE",
+              "PLANNING_RESERVE_MONTHLY_COST"
+            ]
+          },
+          "sourceName": {
+            "type": "string",
+            "nullable": true
+          },
+          "sourceUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "stale": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "AVAILABLE",
+              "MODULE_OFF",
+              "PLAN_REQUIRED",
+              "NO_DATA"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "MONEY",
+              "PERCENT",
+              "NUMBER",
+              "TEXT",
+              "FORMULA"
+            ]
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "value": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "BindingSourcesView": {
+        "type": "object",
+        "properties": {
+          "planAllowed": {
+            "type": "boolean"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BindingSourceItem"
+            }
+          }
+        }
+      },
       "BoardDefinition": {
         "type": "object",
         "properties": {
@@ -6686,7 +6835,8 @@
             "type": "string",
             "enum": [
               "BAR",
-              "LINE"
+              "LINE",
+              "PIE"
             ]
           },
           "valueColumnSlug": {

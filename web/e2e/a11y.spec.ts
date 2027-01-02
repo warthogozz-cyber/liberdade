@@ -821,3 +821,48 @@ test('the learn screens and compound simulator meet WCAG 2.2 AA in both themes',
     page.getByRole('table', { name: 'Evolução ano a ano dos juros compostos' }),
   )
 })
+
+test('the builder screens meet WCAG 2.2 AA in both themes', async ({ page, request }) => {
+  test.setTimeout(240_000)
+  await signInWithGoogle(page, newUser())
+  await createFamily(page)
+  await buyFamilyPlan(page, request)
+  await setModules(page, true)
+
+  await page.goto('/mais/construtor')
+  await expectNoViolations(
+    page,
+    'Construtor',
+    page.getByRole('link', { name: 'Ver modelos prontos' }),
+  )
+
+  await page.goto('/mais/construtor/modelos')
+  await expectNoViolations(
+    page,
+    'Modelos prontos',
+    page.getByRole('button', { name: 'Usar modelo' }).first(),
+  )
+
+  const templateCard = page
+    .locator('main ul > li')
+    .filter({ hasText: 'Rateio de despesas da casa' })
+  await templateCard.getByRole('button', { name: 'Usar modelo' }).click()
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Rateio de despesas da casa' }),
+  ).toBeVisible()
+
+  // Connect one variable to an official indicator so Disclaimer + SourceStamp + EChart + table are all audited.
+  await page.getByRole('button', { name: 'Adicionar variável' }).click()
+  await page.getByRole('button', { name: 'Conectar dado' }).last().click()
+  const sourceSelect = page.getByLabel('Fonte conectada')
+  await expect(sourceSelect).toBeEnabled()
+  await sourceSelect.selectOption('INDICATOR_SELIC_TARGET')
+  await page.getByRole('button', { name: 'Salvar' }).click()
+  await expect(page.getByText('Alterações salvas.')).toBeVisible()
+
+  await expectNoViolations(
+    page,
+    'Rateio de despesas da casa',
+    page.getByRole('table', { name: 'Despesas por item' }),
+  )
+})

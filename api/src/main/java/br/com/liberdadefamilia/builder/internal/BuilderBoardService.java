@@ -11,6 +11,7 @@ import br.com.liberdadefamilia.builder.domain.BoardTemplates;
 import br.com.liberdadefamilia.builder.domain.BoardValidator;
 import br.com.liberdadefamilia.builder.domain.BoardValidator.ValidationException;
 import br.com.liberdadefamilia.builder.domain.EvaluationResult;
+import br.com.liberdadefamilia.builder.internal.BuilderViews.BindingSourcesView;
 import br.com.liberdadefamilia.builder.internal.BuilderViews.BoardDetailView;
 import br.com.liberdadefamilia.builder.internal.BuilderViews.BoardSummaryView;
 import br.com.liberdadefamilia.builder.internal.BuilderViews.BoardsListView;
@@ -34,6 +35,7 @@ import tools.jackson.databind.json.JsonMapper;
 class BuilderBoardService {
 
     private final BuilderBoardRepository repository;
+    private final BuilderBindingResolver bindingResolver;
     private final Plans plans;
     private final ApplicationEventPublisher events;
     private final JsonMapper json;
@@ -41,15 +43,22 @@ class BuilderBoardService {
 
     BuilderBoardService(
             BuilderBoardRepository repository,
+            BuilderBindingResolver bindingResolver,
             Plans plans,
             ApplicationEventPublisher events,
             JsonMapper json,
             Clock clock) {
         this.repository = repository;
+        this.bindingResolver = bindingResolver;
         this.plans = plans;
         this.events = events;
         this.json = json;
         this.clock = clock;
+    }
+
+    @Transactional(readOnly = true)
+    BindingSourcesView listBindingSources(WorkspaceMember member) {
+        return bindingResolver.listSources(member);
     }
 
     @Transactional(readOnly = true)
@@ -106,8 +115,9 @@ class BuilderBoardService {
         BoardDefinition definition = request.definition() != null
                 ? request.definition()
                 : template != null ? template.definition() : BoardDefinition.empty();
+        BoardDefinition resolved = bindingResolver.resolveBindingsForWrite(member, definition, null);
 
-        String definitionJson = validateAndSerialize(definition);
+        String definitionJson = validateAndSerialize(resolved);
 
         repository.lockFamily(ws);
         enforceCaps(ws);
@@ -128,13 +138,31 @@ class BuilderBoardService {
     @Transactional
     BoardDetailView update(WorkspaceMember member, UUID id, UpdateBoardRequest request) {
         UUID ws = member.workspaceId();
-        repository.find(ws, id).orElseThrow(BuilderNotFoundException::new);
+        BuilderBoardRepository.Row existing = repository.find(ws, id).orElseThrow(BuilderNotFoundException::new);
         String title = normalizeTitle(request.title());
         String description = normalizeDescription(request.description());
-        String definitionJson = validateAndSerialize(request.definition());
+        BoardDefinition resolved = bindingResolver.resolveBindingsForWrite(
+                member, request.definition(), deserialize(existing.definitionJson()));
+        String definitionJson = validateAndSerialize(resolved);
 
         boolean updated =
                 repository.update(ws, id, title, description, definitionJson, request.version(), clock.instant());
+        if (!updated) {
+            throw new BuilderConflictException();
+        }
+        events.publishEvent(new BuilderBoardChanged(ws, id));
+        return toDetail(repository.find(ws, id).orElseThrow());
+    }
+
+    @Transactional
+    BoardDetailView refreshBindings(WorkspaceMember member, UUID id) {
+        UUID ws = member.workspaceId();
+        BuilderBoardRepository.Row existing = repository.find(ws, id).orElseThrow(BuilderNotFoundException::new);
+        BoardDefinition refreshed = bindingResolver.refreshAllBindings(member, deserialize(existing.definitionJson()));
+        String definitionJson = validateAndSerialize(refreshed);
+
+        boolean updated = repository.update(
+                ws, id, existing.title(), existing.description(), definitionJson, existing.version(), clock.instant());
         if (!updated) {
             throw new BuilderConflictException();
         }
@@ -218,9 +246,6 @@ class BuilderBoardService {
     }
 
     private String validateAndSerialize(BoardDefinition definition) {
-        if (definition != null && definition.hasConnectedBindings()) {
-            throw BuilderRejectedException.bindingNotSupported();
-        }
         try {
             BoardValidator.validate(definition);
         } catch (ValidationException ex) {

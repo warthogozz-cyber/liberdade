@@ -69,6 +69,27 @@ class LedgerFiguresIT {
     }
 
     @Test
+    void confirmedIncomeTotalSumsOnlyConfirmedNonDeletedIncomesInPeriod() {
+        Family a = family();
+        Family b = family();
+        UUID banco = account(a, "Banco", false, false);
+        UUID mercado = category(a, "Mercado");
+        income(a, a.wallet(), "3500.50", day(1));
+        income(a, banco, "1499.50", day(30));
+        // Excluded: planned, soft-deleted, expense, transfer, out-of-range, other workspace
+        insert(a, "INCOME", "800", day(10), a.wallet(), null, salary(a), "PLANNED", null, false);
+        insert(a, "INCOME", "900", day(12), a.wallet(), null, salary(a), "CONFIRMED", null, true);
+        expense(a, mercado, "200", day(15));
+        insert(a, "TRANSFER", "400", day(16), a.wallet(), banco, null, "CONFIRMED", null, false);
+        income(a, a.wallet(), "999", LocalDate.of(2026, 10, 31));
+        income(b, b.wallet(), "777", day(10));
+
+        assertThat(figures.confirmedIncomeTotal(a.workspaceId(), NOV_1, NOV_30)).isEqualByComparingTo("5000.00");
+        assertThat(figures.confirmedIncomeTotal(a.workspaceId(), LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31)))
+                .isEqualByComparingTo("0");
+    }
+
+    @Test
     void balancesRespectDateAndArchive() {
         Family a = family();
         UUID banco = account(a, "Banco", false, false);

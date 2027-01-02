@@ -342,6 +342,14 @@ class RoleMatrixIT {
                                 Outcome.FORBIDDEN,
                                 Outcome.OK),
                         each(
+                                "GET " + W + "/builder/bindings/sources",
+                                W + "/builder/bindings/sources",
+                                null,
+                                Outcome.OK,
+                                Outcome.OK,
+                                Outcome.FORBIDDEN,
+                                Outcome.OK),
+                        each(
                                 "GET " + W + "/builder/boards/{id}",
                                 W + "/builder/boards/{board}",
                                 null,
@@ -370,6 +378,10 @@ class RoleMatrixIT {
                         ownerAndAdult(
                                 "POST " + W + "/builder/boards/{id}/unarchive",
                                 W + "/builder/boards/{archivedBoard}/unarchive",
+                                null),
+                        ownerAndAdult(
+                                "POST " + W + "/builder/boards/{id}/refresh-bindings",
+                                W + "/builder/boards/{board}/refresh-bindings",
                                 null),
                         ownerAndAdult("DELETE " + W + "/builder/boards/{id}", W + "/builder/boards/{board}", null))
                 .flatMap(group -> group);
@@ -1120,7 +1132,8 @@ class RoleMatrixIT {
                 || row.route().equals("POST " + W + "/ventures")
                 || row.route().equals("POST " + W + "/builder/boards")
                 || row.route().equals("POST " + W + "/builder/boards/{id}/duplicate")
-                || row.route().equals("POST " + W + "/builder/boards/{id}/unarchive")) {
+                || row.route().equals("POST " + W + "/builder/boards/{id}/unarchive")
+                || row.route().equals("POST " + W + "/builder/boards/{id}/refresh-bindings")) {
             jdbc.sql("""
                             insert into workspace_plans (workspace_id, plan_key, founder, source_order_id, starts_at, ends_at)
                             values (:ws, 'FAMILY', true, :order, now() - interval '1 minute', now() + interval '1 year')""")

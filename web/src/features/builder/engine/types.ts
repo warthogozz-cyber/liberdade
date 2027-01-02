@@ -75,7 +75,7 @@ export interface SummaryDef {
 
 export interface ChartDef {
   title: string
-  type: 'BAR' | 'LINE'
+  type: 'BAR' | 'LINE' | 'PIE'
   tableSlug: string
   labelColumnSlug: string
   valueColumnSlug: string

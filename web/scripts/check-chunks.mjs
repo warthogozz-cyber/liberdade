@@ -58,14 +58,17 @@ const learnFiles = [
 // The builder (Construtor) module (screens, subcomponents, TS engine, messages and API client)
 // loads only on demand; `register.ts` is left out on purpose because `routes.tsx` imports it.
 const builderFiles = [
+  'BoardChartSection.tsx',
   'BoardPage.tsx',
   'BuilderHubPage.tsx',
   'BuilderRoutes.tsx',
   'BuilderTemplatesPage.tsx',
+  'ConnectedVariablePicker.tsx',
   'FormulaEditorSheet.tsx',
   'SummariesSection.tsx',
   'TableSection.tsx',
   'VariablesSection.tsx',
+  'chartOptions.ts',
   'formatFormulaError.ts',
   'messages.pt-BR.ts',
   'engine/dag.ts',

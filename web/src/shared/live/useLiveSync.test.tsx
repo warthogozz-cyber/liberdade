@@ -142,6 +142,7 @@ describe('useLiveSync', () => {
       ['ws', WS, 'planning'],
       ['ws', WS, 'gamification'],
       ['ws', WS, 'ventures'],
+      ['ws', WS, 'builder', 'binding-sources'],
     ])
     expect(invalidatedKeys(invalidate)).not.toContainEqual(['ws', WS, 'members'])
   })

@@ -47,7 +47,7 @@ export function SummariesSection({
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <p className="text-sm font-medium text-text-muted">{summary.label}</p>
-                    <p className="text-xs text-text-muted/80">{summary.slug}</p>
+                    <p className="text-xs text-text-muted">{summary.slug}</p>
                   </div>
                   {canEditStructure && (
                     <button

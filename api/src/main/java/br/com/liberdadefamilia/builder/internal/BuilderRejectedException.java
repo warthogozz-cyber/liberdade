@@ -17,9 +17,4 @@ final class BuilderRejectedException extends DomainException {
         return new BuilderRejectedException(
                 "builder.too-many-boards", "A família atingiu o limite técnico de 50 quadros no Construtor.");
     }
-
-    static BuilderRejectedException bindingNotSupported() {
-        return new BuilderRejectedException(
-                "builder.binding-not-supported", "Variáveis conectadas ainda não estão habilitadas nesta versão.");
-    }
 }

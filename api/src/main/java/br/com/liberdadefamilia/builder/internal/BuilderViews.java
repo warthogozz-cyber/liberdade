@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -81,4 +82,24 @@ final class BuilderViews {
             @NotNull Integer version) {}
 
     record EvaluateBoardRequest(@NotNull BoardDefinition definition) {}
+
+    enum BindingSourceStatus {
+        AVAILABLE,
+        MODULE_OFF,
+        PLAN_REQUIRED,
+        NO_DATA
+    }
+
+    record BindingSourceItem(
+            BoardDefinition.BindingSource source,
+            BoardDefinition.ValueType type,
+            BindingSourceStatus status,
+            @Nullable @Schema(nullable = true) String value,
+            @Nullable @Schema(nullable = true) LocalDate referenceDate,
+            @Nullable @Schema(nullable = true) String sourceName,
+            @Nullable @Schema(nullable = true) String sourceUrl,
+            @Nullable @Schema(nullable = true) Instant updatedAt,
+            boolean stale) {}
+
+    record BindingSourcesView(boolean planAllowed, List<BindingSourceItem> sources) {}
 }
