@@ -48,7 +48,8 @@ public record BoardDefinition(
 
     public enum ChartType {
         BAR,
-        LINE
+        LINE,
+        PIE
     }
 
     public record VariableDef(

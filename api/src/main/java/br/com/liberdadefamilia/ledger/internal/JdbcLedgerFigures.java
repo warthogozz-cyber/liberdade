@@ -105,6 +105,24 @@ class JdbcLedgerFigures implements LedgerFigures {
     }
 
     @Override
+    public BigDecimal confirmedIncomeTotal(UUID workspaceId, LocalDate from, LocalDate to) {
+        BigDecimal total = jdbc.sql("""
+                        select coalesce(sum(amount), 0)
+                        from transactions
+                        where workspace_id = :workspaceId
+                          and kind = 'INCOME'
+                          and status = 'CONFIRMED'
+                          and deleted_at is null
+                          and occurred_on between :from and :to""")
+                .param("workspaceId", workspaceId)
+                .param("from", from)
+                .param("to", to)
+                .query(BigDecimal.class)
+                .single();
+        return total == null ? BigDecimal.ZERO : total;
+    }
+
+    @Override
     public Optional<AccountRef> account(UUID workspaceId, UUID accountId) {
         return jdbc.sql("""
                         select id, currency, archived_at is not null as archived
