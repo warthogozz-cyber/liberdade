@@ -25,6 +25,7 @@ export const OPTIONAL = [
   'ventures',
   'markets',
   'learn',
+  'builder',
 ]
 
 const ALL = [...CORE, ...OPTIONAL]

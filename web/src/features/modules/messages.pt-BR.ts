@@ -18,6 +18,9 @@ export const modulesMessages = {
   'modules.learn': 'Aprender',
   'modules.learn.description':
     'Trilhas curtas, simuladores educativos, glossário e fontes oficiais.',
+  'modules.builder': 'Construtor',
+  'modules.builder.description':
+    'Quadros e tabelas reativas com fórmulas simples e modelos prontos da família.',
   'modules.enabled': '{module}: ligado.',
   'modules.open': 'Abrir {module}',
   'modules.offline': 'Sem conexão. Ligar e desligar módulos volta com o sinal.',

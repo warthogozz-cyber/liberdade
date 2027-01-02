@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { invalidatesMe, invalidationPrefixes } from './invalidation'
+import { builderKeys } from '@/shared/api/builder'
 import { learnKeys } from '@/shared/api/learn'
 import { marketsKeys } from '@/shared/api/markets'
 import { venturesKeys } from '@/shared/api/ventures'
@@ -33,8 +34,9 @@ describe('invalidationPrefixes', () => {
       ],
     ],
     ['members', [['members'], ['invitations'], ['accounts']]],
-    ['modules', [['modules'], ['planning'], ['ventures'], ['learn']]],
+    ['modules', [['modules'], ['planning'], ['ventures'], ['learn'], ['builder']]],
     ['learn-progress', [['learn']]],
+    ['builder', [['builder']]],
     ['unknown', [[]]],
   ])('mapsEveryEntity: %s', (entity, expected) => {
     expect(invalidationPrefixes(entity)).toEqual(expected)
@@ -70,6 +72,15 @@ describe('learn', () => {
     expect(learnKeys.prefill('ws1').slice(2)).toEqual(['learn', 'prefill'])
     expect(invalidationPrefixes('modules')).toContainEqual(['learn'])
     expect(invalidationPrefixes('shopping-list')).toContainEqual(['learn', 'prefill'])
+  })
+})
+
+describe('builder', () => {
+  it('builderNoticeInvalidatesBuilder', () => {
+    expect(invalidationPrefixes('builder')).toEqual([['builder']])
+    // The prefix is written out in invalidation.ts: it must stay the family-key tail of builderKeys.all.
+    expect(builderKeys.all('ws1').slice(2)).toEqual(['builder'])
+    expect(invalidationPrefixes('modules')).toContainEqual(['builder'])
   })
 })
 

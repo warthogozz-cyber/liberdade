@@ -186,6 +186,8 @@ export interface MockState {
   learnProgress: Record<string, Record<string, Record<string, string>>>
   /** Optional override for the Learn prefill endpoint by workspace id. */
   learnPrefill: Record<string, Schemas['LearnPrefillView']>
+  /** The Construtor (builder) boards by workspace id. */
+  builderBoards: Record<string, Schemas['BoardDetailView'][]>
   /** The emergency reserve settings: the target in months and the monthly cost the family typed in. */
   reserve: { targetMonths: number; manualMonthlyCost: Schemas['ReserveView']['manualMonthlyCost'] }
   /** The family's average monthly spending over its history, in cents; null while it has none. */
@@ -456,6 +458,7 @@ function initialState(): MockState {
     markets: {},
     learnProgress: {},
     learnPrefill: {},
+    builderBoards: {},
     reserve: { targetMonths: 6, manualMonthlyCost: null },
     spendingHistoryCents: null,
     activity: initialActivity(),

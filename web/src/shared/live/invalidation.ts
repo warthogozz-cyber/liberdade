@@ -40,6 +40,10 @@ const marketsPrices = ['markets', 'prices'] as const
 const learn = ['learn'] as const
 const learnPrefill = ['learn', 'prefill'] as const
 
+// The prefix of `builderKeys.all` (shared/api/builder.ts), written out so the initial chunk does
+// not take that file for one key; the live-invalidation test checks they agree.
+const builder = ['builder'] as const
+
 const PREFIXES: Record<string, (readonly string[])[]> = {
   transaction: [transactions, dashboard, accounts, tags, planning, gamification, ventures],
   account: [accounts, transactions, dashboard, planning, gamification],
@@ -50,10 +54,11 @@ const PREFIXES: Record<string, (readonly string[])[]> = {
   goal: [goals],
   reserve: [reserve, projection],
   members: [members, invitations, accounts],
-  modules: [modules, planning, ventures, learn],
+  modules: [modules, planning, ventures, learn, builder],
   achievement: [gamification],
   venture: [ventures],
   'learn-progress': [learn],
+  builder: [builder],
   'shopping-list': [marketsList, marketsCompare, marketsProducts, marketsPrices, learnPrefill],
 }
 

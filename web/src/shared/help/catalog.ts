@@ -30,8 +30,11 @@ export type TipId =
   | 'learn-simulator'
   | 'learn-references'
   | 'learn-glossary'
+  | 'builder-templates'
+  | 'builder-board'
 export type EventTipId = 'offline' | 'live'
-export type TourId = 'planning' | 'indicators' | 'achievements' | 'markets' | 'ventures' | 'learn'
+export type TourId =
+  'planning' | 'indicators' | 'achievements' | 'markets' | 'ventures' | 'learn' | 'builder'
 export type HelpMessageId = keyof typeof helpMessages
 
 export interface TourStep {
@@ -86,6 +89,8 @@ export const screenTips: Record<TipId, HelpMessageId> = {
   'learn-simulator': 'tips.learnSimulator',
   'learn-references': 'tips.learnReferences',
   'learn-glossary': 'tips.learnGlossary',
+  'builder-templates': 'tips.builderTemplates',
+  'builder-board': 'tips.builderBoard',
 }
 
 export const eventTips: Record<EventTipId, HelpMessageId> = {
@@ -124,6 +129,11 @@ export const tours: Record<TourId, TourStep[]> = {
     { anchor: 'learn-tracks', messageId: 'tips.tour.learn.tracks' },
     { anchor: 'learn-simulators', messageId: 'tips.tour.learn.simulators' },
     { anchor: 'learn-references', messageId: 'tips.tour.learn.references' },
+  ],
+  builder: [
+    { anchor: 'builder-boards', messageId: 'tips.tour.builder.boards' },
+    { anchor: 'builder-templates', messageId: 'tips.tour.builder.templates' },
+    { anchor: 'builder-formulas', messageId: 'tips.tour.builder.formulas' },
   ],
 }
 
@@ -174,6 +184,13 @@ export const moduleHelp: ModuleHelp[] = [
     titleId: 'help.module.learn.title',
     hiddenForYouth: false,
   },
+  {
+    module: 'builder',
+    tour: 'builder',
+    path: '/mais/construtor',
+    titleId: 'help.module.builder.title',
+    hiddenForYouth: true,
+  },
 ]
 
 /** The words of the "Como funciona" screen, in order; ids of the screen's own bundle. */
@@ -218,6 +235,9 @@ export const routeHelp: Record<string, RouteHelp> = {
   '/mais/aprender/simuladores/:kind': { tip: 'learn-simulator' },
   '/mais/aprender/referencias': { tip: 'learn-references' },
   '/mais/aprender/glossario': { tip: 'learn-glossary' },
+  '/mais/construtor': { tour: 'builder' },
+  '/mais/construtor/modelos': { tip: 'builder-templates' },
+  '/mais/construtor/:id': { tip: 'builder-board' },
   '/mais/familia': { tip: 'family' },
   '/mais/familia/convidar': { inherits: '/mais/familia' },
   '/mais/como-funciona': { exception: 'help screen' },

@@ -7,6 +7,7 @@ import { SessionLayout } from '@/app/SessionLayout'
 import { WorkspaceLayout } from '@/app/WorkspaceLayout'
 import { WelcomePage } from '@/features/onboarding/WelcomePage'
 // Registers the planning module and its messages; the screens load on demand.
+import '@/features/builder/register'
 import '@/features/gamification/register'
 import '@/features/indicators/register'
 import '@/features/learn/register'
@@ -272,6 +273,29 @@ export const routes: RouteObject[] = [
                       import('@/features/learn/LearnRoutes').then((m) => ({
                         Component: m.LearnRoutes,
                       })),
+                  },
+                ],
+              },
+              {
+                // With the builder module off, its screens do not open; a Youth goes back to More.
+                element: (
+                  <ModuleRoute module="builder">
+                    <Outlet />
+                  </ModuleRoute>
+                ),
+                children: [
+                  {
+                    lazy: () =>
+                      import('@/app/NoYouthRoute').then((m) => ({ Component: m.NoYouthRoute })),
+                    children: [
+                      {
+                        path: '/mais/construtor/*',
+                        lazy: () =>
+                          import('@/features/builder/BuilderRoutes').then((m) => ({
+                            Component: m.BuilderRoutes,
+                          })),
+                      },
+                    ],
                   },
                 ],
               },
