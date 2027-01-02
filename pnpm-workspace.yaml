@@ -42,3 +42,6 @@ overrides:
   # The same approved minimatch for eslint's copies: GHSA-g3hv-75wg-m249 (high) affects every
   # minimatch from 7.0.0 to 11.0.0 and is fixed only in 11. Lint-time only; no new package.
   'minimatch@>=7.0.0 <11.0.1': 11.0.1
+  # miniflare pins ws@8.23.1, which has 4 high DoS advisories (GHSA-rx28-c24h-x234,
+  # GHSA-w7p6-25gg-jppr, GHSA-25qv-j4h4-x525, GHSA-8862-65x6-997w) fixed in 8.23.4 (dev-only).
+  'ws@>=8.0.0 <8.23.4': 8.23.4
