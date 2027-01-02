@@ -38,6 +38,8 @@ import org.springframework.web.client.RestClient;
 class IndicatorJobTest {
 
     private static final Instant NOW = Instant.parse("2026-11-24T12:00:00Z");
+    private static final String SGS_432_FIRST_RUN =
+            "https://sgs.test/dados/serie/bcdata.sgs.432/dados?formato=json&dataInicial=24/10/2025&dataFinal=24/11/2026";
 
     private final IndicatorRepository repository = mock(IndicatorRepository.class);
     private final IndicatorSeries series = new IndicatorSeries(
@@ -157,11 +159,7 @@ class IndicatorJobTest {
     void shutdownDuringRetryWaitWritesIndicatorRunWithoutFalseAlert(CapturedOutput output) throws Exception {
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-        server.expect(
-                        once(),
-                        requestTo("https://sgs.test/dados/serie/bcdata.sgs.432/dados?formato=json"
-                                + "&dataInicial=24/10/2025&dataFinal=24/11/2026"))
-                .andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
+        server.expect(once(), requestTo(SGS_432_FIRST_RUN)).andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
         CountDownLatch waitingForRetry = new CountDownLatch(1);
         Sleeper retrySleeper = duration -> {
             waitingForRetry.countDown();
@@ -217,8 +215,6 @@ class IndicatorJobTest {
         assertThat(report).isEqualTo(new IndicatorJob.RunReport(1, 0));
         verify(repository).markSuccess(eq(IndicatorCode.SELIC_TARGET), any());
         verify(repository, never()).markFailure(any(), any());
-        assertThat(output.getAll())
-                .contains("INDICATOR_RUN ok=1 failed=0")
-                .doesNotContain("INDICATOR_ALERT");
+        assertThat(output.getAll()).contains("INDICATOR_RUN ok=1 failed=0").doesNotContain("INDICATOR_ALERT");
     }
 }
