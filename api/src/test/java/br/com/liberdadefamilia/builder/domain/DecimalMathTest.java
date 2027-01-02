@@ -17,9 +17,12 @@ class DecimalMathTest {
         assertThat(DecimalMath.round(new BigDecimal("3.5"), BigDecimal.ZERO)).isEqualByComparingTo("4");
         assertThat(DecimalMath.round(new BigDecimal("1.005"), BigDecimal.TWO)).isEqualByComparingTo("1.00");
         assertThat(DecimalMath.round(new BigDecimal("1.015"), BigDecimal.TWO)).isEqualByComparingTo("1.02");
-        assertThat(DecimalMath.formatNumber(new BigDecimal("-0.001"), ValueType.MONEY)).isEqualTo("0.00");
-        assertThat(DecimalMath.formatNumber(new BigDecimal("12.3450"), ValueType.NUMBER)).isEqualTo("12.345");
-        assertThat(DecimalMath.formatNumber(new BigDecimal("0.0000"), ValueType.NUMBER)).isEqualTo("0");
+        assertThat(DecimalMath.formatNumber(new BigDecimal("-0.001"), ValueType.MONEY))
+                .isEqualTo("0.00");
+        assertThat(DecimalMath.formatNumber(new BigDecimal("12.3450"), ValueType.NUMBER))
+                .isEqualTo("12.345");
+        assertThat(DecimalMath.formatNumber(new BigDecimal("0.0000"), ValueType.NUMBER))
+                .isEqualTo("0");
     }
 
     @Test
@@ -37,8 +40,7 @@ class DecimalMathTest {
         BigDecimal oneTwelfth = DecimalMath.divide(BigDecimal.ONE, BigDecimal.valueOf(12));
         BigDecimal root = DecimalMath.pow(new BigDecimal("1.12"), oneTwelfth);
         BigDecimal monthly = DecimalMath.subtract(root, BigDecimal.ONE);
-        assertThat(monthly.setScale(12, java.math.RoundingMode.HALF_EVEN))
-                .isEqualByComparingTo("0.009488792935");
+        assertThat(monthly.setScale(12, java.math.RoundingMode.HALF_EVEN)).isEqualByComparingTo("0.009488792935");
         assertThat(DecimalMath.pow(BigDecimal.ZERO, new BigDecimal("0.5"))).isEqualByComparingTo("0");
         assertThat(DecimalMath.pow(new BigDecimal("0.25"), new BigDecimal("0.5"))
                         .setScale(10, java.math.RoundingMode.HALF_EVEN))
@@ -49,9 +51,12 @@ class DecimalMathTest {
         assertThat(DecimalMath.pow(new BigDecimal("1.01"), new BigDecimal("0.5"))
                         .setScale(6, java.math.RoundingMode.HALF_EVEN))
                 .isEqualByComparingTo("1.004988");
-        assertThat(DecimalMath.formatNumber(new BigDecimal("5.5"), ValueType.PERCENT)).isEqualTo("5.50");
-        assertThat(DecimalMath.formatNumber(new BigDecimal("5.5"), ValueType.TEXT)).isEqualTo("5.5");
-        assertThat(DecimalMath.formatNumber(new BigDecimal("5.5"), ValueType.FORMULA)).isEqualTo("5.5");
+        assertThat(DecimalMath.formatNumber(new BigDecimal("5.5"), ValueType.PERCENT))
+                .isEqualTo("5.50");
+        assertThat(DecimalMath.formatNumber(new BigDecimal("5.5"), ValueType.TEXT))
+                .isEqualTo("5.5");
+        assertThat(DecimalMath.formatNumber(new BigDecimal("5.5"), ValueType.FORMULA))
+                .isEqualTo("5.5");
     }
 
     @Test

@@ -128,8 +128,8 @@ public final class BoardValidator {
             List<ColumnDef> columns = t.columns() == null ? List.of() : t.columns();
             List<RowDef> rows = t.rows() == null ? List.of() : t.rows();
             if (columns.size() > BoardLimits.MAX_COLUMNS_PER_TABLE) {
-                throw new ValidationException(
-                        "A tabela " + t.slug() + " permite no máximo " + BoardLimits.MAX_COLUMNS_PER_TABLE + " colunas.");
+                throw new ValidationException("A tabela " + t.slug() + " permite no máximo "
+                        + BoardLimits.MAX_COLUMNS_PER_TABLE + " colunas.");
             }
             if (rows.size() > BoardLimits.MAX_ROWS_PER_TABLE) {
                 throw new ValidationException(
@@ -157,7 +157,9 @@ public final class BoardValidator {
             }
             Set<String> rowIds = new HashSet<>();
             for (RowDef r : rows) {
-                if (r == null || r.id() == null || !ROW_ID_PATTERN.matcher(r.id()).matches()) {
+                if (r == null
+                        || r.id() == null
+                        || !ROW_ID_PATTERN.matcher(r.id()).matches()) {
                     throw new ValidationException("Identificador de linha inválido na tabela " + t.slug());
                 }
                 if (!rowIds.add(r.id())) {

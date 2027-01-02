@@ -160,13 +160,7 @@ class AuditListeners {
 
     @EventListener
     void on(BuilderBoardDeleted event) {
-        record(
-                event.workspaceId(),
-                event.actorUserId(),
-                "builder.board_deleted",
-                "BOARD",
-                event.boardId(),
-                Map.of());
+        record(event.workspaceId(), event.actorUserId(), "builder.board_deleted", "BOARD", event.boardId(), Map.of());
     }
 
     @EventListener

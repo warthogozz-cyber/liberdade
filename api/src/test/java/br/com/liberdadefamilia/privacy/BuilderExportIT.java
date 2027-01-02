@@ -98,7 +98,8 @@ class BuilderExportIT {
         byte[] csvBytes = files.get("construtor-quadros.csv");
         assertThat(csvBytes).startsWith(UTF8_BOM);
         String csv = new String(csvBytes, 3, csvBytes.length - 3, StandardCharsets.UTF_8);
-        assertThat(csv).startsWith("id;titulo;modelo;variaveis;tabelas;resumos;arquivado_em;criado_em;atualizado_em\r\n");
+        assertThat(csv)
+                .startsWith("id;titulo;modelo;variaveis;tabelas;resumos;arquivado_em;criado_em;atualizado_em\r\n");
         assertThat(csv).contains("Rateio de despesas da casa;rateio-despesas-casa;3;1;4;");
     }
 
@@ -130,7 +131,8 @@ class BuilderExportIT {
                 .with(CsrfSession.start(mvc, TestUsers.signedIn(adult, null)))
                 .exchange();
         assertThat(adultExport).hasStatusOk();
-        String adultJson = new String(unzip(adultExport.getResponse().getContentAsByteArray()).get("dados.json"), StandardCharsets.UTF_8);
+        String adultJson = new String(
+                unzip(adultExport.getResponse().getContentAsByteArray()).get("dados.json"), StandardCharsets.UTF_8);
         assertThat(JsonPath.<Integer>read(adultJson, "$.formatVersion")).isEqualTo(17);
         assertThat(JsonPath.<List<Object>>read(adultJson, "$.builderBoards")).hasSize(1);
 
@@ -145,7 +147,8 @@ class BuilderExportIT {
                 .with(CsrfSession.start(mvc, TestUsers.signedIn(adult, null)))
                 .exchange();
         assertThat(youthExport).hasStatusOk();
-        String youthJson = new String(unzip(youthExport.getResponse().getContentAsByteArray()).get("dados.json"), StandardCharsets.UTF_8);
+        String youthJson = new String(
+                unzip(youthExport.getResponse().getContentAsByteArray()).get("dados.json"), StandardCharsets.UTF_8);
         assertThat(JsonPath.<List<Object>>read(youthJson, "$.builderBoards")).isEmpty();
     }
 
@@ -153,10 +156,7 @@ class BuilderExportIT {
         jdbc.sql("""
                         insert into workspace_modules (workspace_id, module_key, enabled)
                         values (:ws, 'builder', :enabled)
-                        on conflict (workspace_id, module_key) do update set enabled = :enabled""")
-                .param("ws", ws)
-                .param("enabled", enabled)
-                .update();
+                        on conflict (workspace_id, module_key) do update set enabled = :enabled""").param("ws", ws).param("enabled", enabled).update();
     }
 
     private MvcTestResult postBoard(UUID caller, String body) {

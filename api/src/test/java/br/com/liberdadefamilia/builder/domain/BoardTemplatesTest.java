@@ -20,9 +20,7 @@ class BoardTemplatesTest {
                         "reforma-ou-obra",
                         "festa-ou-evento",
                         "comparador-compras-financiamento");
-        assertThat(all)
-                .extracting(BoardTemplates.BoardTemplate::slug)
-                .allMatch(s -> s.matches("^[a-z0-9-]{1,64}$"));
+        assertThat(all).extracting(BoardTemplates.BoardTemplate::slug).allMatch(s -> s.matches("^[a-z0-9-]{1,64}$"));
 
         for (BoardTemplates.BoardTemplate t : all) {
             assertThatCode(() -> BoardValidator.validate(t.definition()))
@@ -41,7 +39,13 @@ class BoardTemplatesTest {
         assertThat(rateio.summaries().get("total_casa").formatted()).isEqualTo("2600.00");
         assertThat(rateio.summaries().get("por_pessoa_igual").formatted()).isEqualTo("1300.00");
         assertThat(rateio.summaries().get("peso_p1_pct").formatted()).isEqualTo("60.00");
-        assertThat(rateio.tables().get("despesas").rows().get("r1").get("parte_p1").formatted()).isEqualTo("1320.00");
+        assertThat(rateio.tables()
+                        .get("despesas")
+                        .rows()
+                        .get("r1")
+                        .get("parte_p1")
+                        .formatted())
+                .isEqualTo("1320.00");
 
         EvaluationResult viagem = BoardEvaluator.evaluate(
                 BoardTemplates.find("viagem-em-familia").orElseThrow().definition());

@@ -62,6 +62,9 @@ class BuilderBoardsBillingOffIT {
         assertThat(list).hasStatusOk();
         assertThat(list).bodyJson().extractingPath("$.activeCount").isEqualTo(3);
         assertThat(list).bodyJson().extractingPath("$.limitReached").isEqualTo(false);
-        assertThat(list).bodyJson().extractingPath("$.connectedVariablesAvailable").isEqualTo(true);
+        assertThat(list)
+                .bodyJson()
+                .extractingPath("$.connectedVariablesAvailable")
+                .isEqualTo(true);
     }
 }

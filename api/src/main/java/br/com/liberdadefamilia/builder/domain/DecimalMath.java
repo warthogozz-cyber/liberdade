@@ -184,8 +184,7 @@ public final class DecimalMath {
             m = m.multiply(TWO, INTERNAL_MC);
             k--;
         }
-        BigDecimal t = m.subtract(BigDecimal.ONE, INTERNAL_MC)
-                .divide(m.add(BigDecimal.ONE, INTERNAL_MC), INTERNAL_MC);
+        BigDecimal t = m.subtract(BigDecimal.ONE, INTERNAL_MC).divide(m.add(BigDecimal.ONE, INTERNAL_MC), INTERNAL_MC);
         BigDecimal t2 = t.multiply(t, INTERNAL_MC);
         BigDecimal term = t;
         BigDecimal sum = t;

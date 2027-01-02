@@ -78,7 +78,16 @@ public final class BoardEvaluator {
             String nodeId = varNode(v.slug());
             graph.addNode(nodeId);
             if (v.mode() == VariableMode.FORMULA) {
-                parseIntoGraph(nodeId, v.formula(), null, varBySlug, summaryBySlug, colByKey, graph, parsedFormulas, parseErrors);
+                parseIntoGraph(
+                        nodeId,
+                        v.formula(),
+                        null,
+                        varBySlug,
+                        summaryBySlug,
+                        colByKey,
+                        graph,
+                        parsedFormulas,
+                        parseErrors);
             }
         }
         for (TableDef t : tables) {
@@ -105,7 +114,8 @@ public final class BoardEvaluator {
         for (SummaryDef s : summaries) {
             String nodeId = sumNode(s.slug());
             graph.addNode(nodeId);
-            parseIntoGraph(nodeId, s.formula(), null, varBySlug, summaryBySlug, colByKey, graph, parsedFormulas, parseErrors);
+            parseIntoGraph(
+                    nodeId, s.formula(), null, varBySlug, summaryBySlug, colByKey, graph, parsedFormulas, parseErrors);
         }
 
         DependencyGraph.Order order = graph.sort();
@@ -137,7 +147,8 @@ public final class BoardEvaluator {
             if (nodeId.startsWith("var:")) {
                 String slug = nodeId.substring(4);
                 VariableDef v = varBySlug.get(slug);
-                FormulaValue value = evaluateVariable(v, nodeId, globalValues, columnRuntimeValues, parsedFormulas, parseErrors, budget);
+                FormulaValue value = evaluateVariable(
+                        v, nodeId, globalValues, columnRuntimeValues, parsedFormulas, parseErrors, budget);
                 globalValues.put(slug, value);
             } else if (nodeId.startsWith("col:")) {
                 String key = nodeId.substring(4);
@@ -147,14 +158,7 @@ public final class BoardEvaluator {
                 TableDef table = tableBySlug.get(tableSlug);
                 ColumnDef col = colByKey.get(key);
                 List<FormulaValue> colVals = evaluateColumn(
-                        table,
-                        col,
-                        nodeId,
-                        globalValues,
-                        columnRuntimeValues,
-                        parsedFormulas,
-                        parseErrors,
-                        budget);
+                        table, col, nodeId, globalValues, columnRuntimeValues, parsedFormulas, parseErrors, budget);
                 columnRuntimeValues.put(key, colVals);
             } else if (nodeId.startsWith("sum:")) {
                 String slug = nodeId.substring(4);
@@ -187,7 +191,8 @@ public final class BoardEvaluator {
                 Map<String, EvaluatedCell> rowCells = new LinkedHashMap<>();
                 for (ColumnDef c : cols) {
                     List<FormulaValue> colVals = columnRuntimeValues.get(t.slug() + "." + c.slug());
-                    FormulaValue fv = colVals != null && rIdx < colVals.size() ? colVals.get(rIdx) : EmptyValue.INSTANCE;
+                    FormulaValue fv =
+                            colVals != null && rIdx < colVals.size() ? colVals.get(rIdx) : EmptyValue.INSTANCE;
                     ValueType targetType = c.type() == ValueType.FORMULA ? c.format() : c.type();
                     EvaluatedCell cell = toEvaluatedCell(fv, targetType);
                     if (cell.error() != null) {
@@ -262,8 +267,9 @@ public final class BoardEvaluator {
             FormulaEngine.Budget budget) {
         return switch (v.mode()) {
             case MANUAL -> parseScalar(v.value(), v.type());
-            case FORMULA -> evaluateFormulaNode(
-                    nodeId, null, -1, globalValues, columnRuntimeValues, parsedFormulas, parseErrors, budget);
+            case FORMULA ->
+                evaluateFormulaNode(
+                        nodeId, null, -1, globalValues, columnRuntimeValues, parsedFormulas, parseErrors, budget);
             case CONNECTED -> resolveConnected(v);
         };
     }
@@ -273,7 +279,9 @@ public final class BoardEvaluator {
         if (binding == null) {
             return new ErrorValue(new FormulaError(ErrorCode.DISCONNECTED_BINDING, "Variável sem conexão configurada"));
         }
-        if (binding.snapshot() != null && binding.snapshot().value() != null && !binding.snapshot().value().isBlank()) {
+        if (binding.snapshot() != null
+                && binding.snapshot().value() != null
+                && !binding.snapshot().value().isBlank()) {
             return parseScalar(binding.snapshot().value(), v.type());
         }
         if (binding.fallbackValue() != null && !binding.fallbackValue().isBlank()) {
@@ -364,8 +372,12 @@ public final class BoardEvaluator {
 
     private static EvaluatedCell toEvaluatedCell(FormulaValue fv, ValueType targetType) {
         return switch (fv) {
-            case NumberValue n -> new EvaluatedCell(
-                    DecimalMath.toPlainRaw(n.value()), DecimalMath.formatNumber(n.value(), targetType), targetType, null);
+            case NumberValue n ->
+                new EvaluatedCell(
+                        DecimalMath.toPlainRaw(n.value()),
+                        DecimalMath.formatNumber(n.value(), targetType),
+                        targetType,
+                        null);
             case TextValue t -> new EvaluatedCell(t.value(), t.value(), targetType, null);
             case BoolValue b -> {
                 String text = b.value() ? "true" : "false";

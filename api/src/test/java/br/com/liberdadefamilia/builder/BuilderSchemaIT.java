@@ -59,8 +59,7 @@ class BuilderSchemaIT {
     void workspaceModulesAcceptsBuilderAndAuditAcceptsBoard() {
         assertThatCode(() -> jdbc.sql("""
                         insert into workspace_modules (workspace_id, module_key, enabled)
-                        values (:ws, 'builder', true)""").param("ws", workspaceId).update())
-                .doesNotThrowAnyException();
+                        values (:ws, 'builder', true)""").param("ws", workspaceId).update()).doesNotThrowAnyException();
 
         assertThatThrownBy(() -> jdbc.sql("""
                         insert into workspace_modules (workspace_id, module_key, enabled)
@@ -103,7 +102,8 @@ class BuilderSchemaIT {
         assertThatThrownBy(() -> insertBoard(workspaceId, "Ok", null, null, 1, 0, memberId))
                 .isInstanceOf(DataIntegrityViolationException.class);
 
-        assertThatCode(() -> insertBoard(workspaceId, "Rateio da casa", "Descrição", "rateio-despesas-casa", 1, 1, memberId))
+        assertThatCode(() ->
+                        insertBoard(workspaceId, "Rateio da casa", "Descrição", "rateio-despesas-casa", 1, 1, memberId))
                 .doesNotThrowAnyException();
     }
 
@@ -120,8 +120,7 @@ class BuilderSchemaIT {
                 .param("member", adultMember)
                 .update();
 
-        long keptWithNullCreator = jdbc.sql(
-                        "select count(*) from builder_boards where id = :id and created_by is null")
+        long keptWithNullCreator = jdbc.sql("select count(*) from builder_boards where id = :id and created_by is null")
                 .param("id", boardId)
                 .query(Long.class)
                 .single();

@@ -84,8 +84,7 @@ public final class FormulaLexer {
                         num.append('.');
                         i++;
                     } else if (ch == '.' || ch == ',') {
-                        throw new LexException(
-                                ErrorCode.SYNTAX_ERROR, "Separador decimal repetido na posição " + i);
+                        throw new LexException(ErrorCode.SYNTAX_ERROR, "Separador decimal repetido na posição " + i);
                     } else {
                         break;
                     }
@@ -148,13 +147,10 @@ public final class FormulaLexer {
                     }
                     String second = source.substring(secondStart, i);
                     if (i < len && source.charAt(i) == '.') {
-                        throw new LexException(
-                                ErrorCode.SYNTAX_ERROR, "Referência com muitos níveis na posição " + i);
+                        throw new LexException(ErrorCode.SYNTAX_ERROR, "Referência com muitos níveis na posição " + i);
                     }
                     tokens.add(new Token(
-                            TokenKind.QUALIFIED_IDENT,
-                            (first + "." + second).toLowerCase(Locale.ROOT),
-                            start));
+                            TokenKind.QUALIFIED_IDENT, (first + "." + second).toLowerCase(Locale.ROOT), start));
                     continue;
                 }
                 String lower = first.toLowerCase(Locale.ROOT);
@@ -234,8 +230,8 @@ public final class FormulaLexer {
                         i++;
                     }
                 }
-                default -> throw new LexException(
-                        ErrorCode.SYNTAX_ERROR, "Caractere não reconhecido na posição " + start);
+                default ->
+                    throw new LexException(ErrorCode.SYNTAX_ERROR, "Caractere não reconhecido na posição " + start);
             }
         }
         tokens.add(new Token(TokenKind.EOF, "", len));

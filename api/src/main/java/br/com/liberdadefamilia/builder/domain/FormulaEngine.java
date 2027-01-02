@@ -31,9 +31,11 @@ public final class FormulaEngine {
 
     /** Lookup context for a single formula evaluation. */
     public interface EvalContext {
-        @Nullable FormulaValue resolveRef(String slug);
+        @Nullable
+        FormulaValue resolveRef(String slug);
 
-        @Nullable List<FormulaValue> resolveColumn(String tableSlug, String columnSlug);
+        @Nullable
+        List<FormulaValue> resolveColumn(String tableSlug, String columnSlug);
     }
 
     /** Shared execution budget across an entire board evaluation. */
@@ -51,7 +53,8 @@ public final class FormulaEngine {
             return new Budget(BoardLimits.MAX_EVAL_OPS, BoardLimits.MAX_EVAL_MS);
         }
 
-        @Nullable FormulaError tick() {
+        @Nullable
+        FormulaError tick() {
             ops++;
             if (ops > maxOps) {
                 return new FormulaError(ErrorCode.LIMIT_EXCEEDED, "Limite de operações de cálculo excedido");
@@ -81,7 +84,10 @@ public final class FormulaEngine {
                         : error(ErrorCode.UNKNOWN_REF, "Referência não encontrada: " + r.slug());
             }
             case ColumnRefNode c ->
-                error(ErrorCode.TYPE_ERROR, "Referência de coluna só pode ser usada em função agregadora: " + c.tableSlug() + "." + c.columnSlug());
+                error(
+                        ErrorCode.TYPE_ERROR,
+                        "Referência de coluna só pode ser usada em função agregadora: " + c.tableSlug() + "."
+                                + c.columnSlug());
             case UnaryNode u -> evaluateUnary(u, context, budget);
             case BinaryNode b -> evaluateBinary(b, context, budget);
             case CallNode call -> evaluateCall(call, context, budget);
@@ -227,13 +233,14 @@ public final class FormulaEngine {
             return error(ErrorCode.TYPE_ERROR, "Comparação numérica exige números");
         }
         int cmp = a.compareTo(b);
-        return new BoolValue(switch (op) {
-            case LT -> cmp < 0;
-            case LTE -> cmp <= 0;
-            case GT -> cmp > 0;
-            case GTE -> cmp >= 0;
-            default -> throw new IllegalStateException("Not ordering: " + op);
-        });
+        return new BoolValue(
+                switch (op) {
+                    case LT -> cmp < 0;
+                    case LTE -> cmp <= 0;
+                    case GT -> cmp > 0;
+                    case GTE -> cmp >= 0;
+                    default -> throw new IllegalStateException("Not ordering: " + op);
+                });
     }
 
     private static FormulaValue evaluateCall(CallNode call, EvalContext context, Budget budget) {

@@ -62,14 +62,21 @@ final class BuilderViews {
             EvaluationResult evaluated) {}
 
     record CreateBoardRequest(
-            @Nullable @Schema(nullable = true) @Size(max = 80) String title,
-            @Nullable @Schema(nullable = true) @Size(max = 240) String description,
+            @Nullable @Schema(nullable = true) @Size(max = 80)
+            String title,
+
+            @Nullable @Schema(nullable = true) @Size(max = 240)
+            String description,
+
             @Nullable @Schema(nullable = true) String templateSlug,
             @Nullable BoardDefinition definition) {}
 
     record UpdateBoardRequest(
             @NotBlank @Size(max = 80) String title,
-            @Nullable @Schema(nullable = true) @Size(max = 240) String description,
+
+            @Nullable @Schema(nullable = true) @Size(max = 240)
+            String description,
+
             @NotNull BoardDefinition definition,
             @NotNull Integer version) {}
 

@@ -79,14 +79,21 @@ class BuilderAuthzIT {
         String updateBody = "{\"title\":\"X\",\"description\":null,\"definition\":" + EMPTY_DEF + ",\"version\":1}";
         assertThat(call(youth, HttpMethod.GET, "/builder/boards", null)).hasStatus(403);
         assertThat(call(youth, HttpMethod.GET, "/builder/templates", null)).hasStatus(403);
-        assertThat(call(youth, HttpMethod.GET, "/builder/boards/" + boardId, null)).hasStatus(403);
+        assertThat(call(youth, HttpMethod.GET, "/builder/boards/" + boardId, null))
+                .hasStatus(403);
         assertThat(call(youth, HttpMethod.POST, "/builder/evaluate", evalBody)).hasStatus(403);
-        assertThat(call(youth, HttpMethod.POST, "/builder/boards", "{\"title\":\"Novo\"}")).hasStatus(403);
-        assertThat(call(youth, HttpMethod.PUT, "/builder/boards/" + boardId, updateBody)).hasStatus(403);
-        assertThat(call(youth, HttpMethod.POST, "/builder/boards/" + boardId + "/duplicate", null)).hasStatus(403);
-        assertThat(call(youth, HttpMethod.POST, "/builder/boards/" + boardId + "/archive", null)).hasStatus(403);
-        assertThat(call(youth, HttpMethod.POST, "/builder/boards/" + boardId + "/unarchive", null)).hasStatus(403);
-        assertThat(call(youth, HttpMethod.DELETE, "/builder/boards/" + boardId, null)).hasStatus(403);
+        assertThat(call(youth, HttpMethod.POST, "/builder/boards", "{\"title\":\"Novo\"}"))
+                .hasStatus(403);
+        assertThat(call(youth, HttpMethod.PUT, "/builder/boards/" + boardId, updateBody))
+                .hasStatus(403);
+        assertThat(call(youth, HttpMethod.POST, "/builder/boards/" + boardId + "/duplicate", null))
+                .hasStatus(403);
+        assertThat(call(youth, HttpMethod.POST, "/builder/boards/" + boardId + "/archive", null))
+                .hasStatus(403);
+        assertThat(call(youth, HttpMethod.POST, "/builder/boards/" + boardId + "/unarchive", null))
+                .hasStatus(403);
+        assertThat(call(youth, HttpMethod.DELETE, "/builder/boards/" + boardId, null))
+                .hasStatus(403);
     }
 
     @Test
@@ -95,15 +102,22 @@ class BuilderAuthzIT {
         String updateBody = "{\"title\":\"X\",\"description\":null,\"definition\":" + EMPTY_DEF + ",\"version\":1}";
         assertThat(call(viewer, HttpMethod.GET, "/builder/boards", null)).hasStatus(200);
         assertThat(call(viewer, HttpMethod.GET, "/builder/templates", null)).hasStatus(200);
-        assertThat(call(viewer, HttpMethod.GET, "/builder/boards/" + boardId, null)).hasStatus(200);
+        assertThat(call(viewer, HttpMethod.GET, "/builder/boards/" + boardId, null))
+                .hasStatus(200);
         assertThat(call(viewer, HttpMethod.POST, "/builder/evaluate", evalBody)).hasStatus(200);
 
-        assertThat(call(viewer, HttpMethod.POST, "/builder/boards", "{\"title\":\"Novo\"}")).hasStatus(403);
-        assertThat(call(viewer, HttpMethod.PUT, "/builder/boards/" + boardId, updateBody)).hasStatus(403);
-        assertThat(call(viewer, HttpMethod.POST, "/builder/boards/" + boardId + "/duplicate", null)).hasStatus(403);
-        assertThat(call(viewer, HttpMethod.POST, "/builder/boards/" + boardId + "/archive", null)).hasStatus(403);
-        assertThat(call(viewer, HttpMethod.POST, "/builder/boards/" + boardId + "/unarchive", null)).hasStatus(403);
-        assertThat(call(viewer, HttpMethod.DELETE, "/builder/boards/" + boardId, null)).hasStatus(403);
+        assertThat(call(viewer, HttpMethod.POST, "/builder/boards", "{\"title\":\"Novo\"}"))
+                .hasStatus(403);
+        assertThat(call(viewer, HttpMethod.PUT, "/builder/boards/" + boardId, updateBody))
+                .hasStatus(403);
+        assertThat(call(viewer, HttpMethod.POST, "/builder/boards/" + boardId + "/duplicate", null))
+                .hasStatus(403);
+        assertThat(call(viewer, HttpMethod.POST, "/builder/boards/" + boardId + "/archive", null))
+                .hasStatus(403);
+        assertThat(call(viewer, HttpMethod.POST, "/builder/boards/" + boardId + "/unarchive", null))
+                .hasStatus(403);
+        assertThat(call(viewer, HttpMethod.DELETE, "/builder/boards/" + boardId, null))
+                .hasStatus(403);
     }
 
     private MvcTestResult call(UUID caller, HttpMethod method, String path, @Nullable String content) {

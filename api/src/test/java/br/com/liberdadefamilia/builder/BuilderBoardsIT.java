@@ -66,11 +66,14 @@ class BuilderBoardsIT {
         assertThat(created).hasStatus(201);
         UUID id = UUID.fromString(JsonPath.read(body(created), "$.id"));
         assertThat(created).bodyJson().extractingPath("$.version").isEqualTo(1);
-        assertThat(created).bodyJson().extractingPath("$.evaluated.summaries.total_casa.formatted").isEqualTo("2600.00");
+        assertThat(created)
+                .bodyJson()
+                .extractingPath("$.evaluated.summaries.total_casa.formatted")
+                .isEqualTo("2600.00");
 
         // Update increments version
-        String updateBody =
-                "{\"title\":\"Rateio 2027\",\"description\":\"Atualizado\",\"definition\":" + EMPTY_DEF + ",\"version\":1}";
+        String updateBody = "{\"title\":\"Rateio 2027\",\"description\":\"Atualizado\",\"definition\":" + EMPTY_DEF
+                + ",\"version\":1}";
         MvcTestResult updated = call(HttpMethod.PUT, "/builder/boards/" + id, updateBody);
         assertThat(updated).hasStatusOk();
         assertThat(updated).bodyJson().extractingPath("$.version").isEqualTo(2);
@@ -121,7 +124,8 @@ class BuilderBoardsIT {
         assertThat(b3Blocked).bodyJson().extractingPath("$.code").isEqualTo("builder.limit-reached");
 
         // Archiving b1 frees a slot
-        assertThat(call(HttpMethod.POST, "/builder/boards/" + id1 + "/archive", null)).hasStatusOk();
+        assertThat(call(HttpMethod.POST, "/builder/boards/" + id1 + "/archive", null))
+                .hasStatusOk();
         MvcTestResult b3 = call(HttpMethod.POST, "/builder/boards", "{\"title\":\"Quadro 3\"}");
         assertThat(b3).hasStatus(201);
 
@@ -133,19 +137,15 @@ class BuilderBoardsIT {
         // Upgrading to FAMILY removes the 2-board cap
         UUID orderId = jdbc.sql("""
                         insert into billing_orders (workspace_id, product, amount_cents, currency, status, paid_at)
-                        values (:ws, 'FOUNDER_2026', 8900, 'BRL', 'PAID', now()) returning id""")
-                .param("ws", ws)
-                .query(UUID.class)
-                .single();
+                        values (:ws, 'FOUNDER_2026', 8900, 'BRL', 'PAID', now()) returning id""").param("ws", ws).query(UUID.class).single();
         jdbc.sql("""
                         insert into workspace_plans (workspace_id, plan_key, founder, source_order_id, starts_at, ends_at)
-                        values (:ws, 'FAMILY', true, :order, now() - interval '1 minute', now() + interval '1 year')""")
-                .param("ws", ws)
-                .param("order", orderId)
-                .update();
+                        values (:ws, 'FAMILY', true, :order, now() - interval '1 minute', now() + interval '1 year')""").param("ws", ws).param("order", orderId).update();
 
-        assertThat(call(HttpMethod.POST, "/builder/boards/" + id1 + "/unarchive", null)).hasStatusOk();
-        assertThat(call(HttpMethod.POST, "/builder/boards", "{\"title\":\"Quadro 4\"}")).hasStatus(201);
+        assertThat(call(HttpMethod.POST, "/builder/boards/" + id1 + "/unarchive", null))
+                .hasStatusOk();
+        assertThat(call(HttpMethod.POST, "/builder/boards", "{\"title\":\"Quadro 4\"}"))
+                .hasStatus(201);
     }
 
     @Test
@@ -199,12 +199,19 @@ class BuilderBoardsIT {
             if (t > 0) {
                 rows.append(',');
             }
-            rows.append("{\"slug\":\"t").append(t).append("\",\"title\":\"T").append(t).append("\",\"columns\":[");
+            rows.append("{\"slug\":\"t")
+                    .append(t)
+                    .append("\",\"title\":\"T")
+                    .append(t)
+                    .append("\",\"columns\":[");
             for (int c = 0; c < 12; c++) {
                 if (c > 0) {
                     rows.append(',');
                 }
-                rows.append("{\"slug\":\"c").append(c).append("\",\"label\":\"C").append(c)
+                rows.append("{\"slug\":\"c")
+                        .append(c)
+                        .append("\",\"label\":\"C")
+                        .append(c)
                         .append("\",\"type\":\"TEXT\",\"formula\":null,\"format\":null}");
             }
             rows.append("],\"rows\":[");
@@ -234,10 +241,7 @@ class BuilderBoardsIT {
         jdbc.sql("""
                         insert into workspace_modules (workspace_id, module_key, enabled)
                         values (:ws, 'builder', :enabled)
-                        on conflict (workspace_id, module_key) do update set enabled = :enabled""")
-                .param("ws", ws)
-                .param("enabled", enabled)
-                .update();
+                        on conflict (workspace_id, module_key) do update set enabled = :enabled""").param("ws", ws).param("enabled", enabled).update();
     }
 
     private long boardCount() {

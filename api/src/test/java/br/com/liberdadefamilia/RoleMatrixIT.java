@@ -371,8 +371,7 @@ class RoleMatrixIT {
                                 "POST " + W + "/builder/boards/{id}/unarchive",
                                 W + "/builder/boards/{archivedBoard}/unarchive",
                                 null),
-                        ownerAndAdult(
-                                "DELETE " + W + "/builder/boards/{id}", W + "/builder/boards/{board}", null))
+                        ownerAndAdult("DELETE " + W + "/builder/boards/{id}", W + "/builder/boards/{board}", null))
                 .flatMap(group -> group);
     }
 

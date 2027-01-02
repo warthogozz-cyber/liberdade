@@ -55,7 +55,8 @@ class BoardValidatorTest {
         for (int i = 0; i < BoardLimits.MAX_VARIABLES + 1; i++) {
             tooManyVars.add(new VariableDef("v" + i, "V" + i, ValueType.NUMBER, VariableMode.MANUAL, "1", null, null));
         }
-        assertThatThrownBy(() -> BoardValidator.validate(new BoardDefinition(1, tooManyVars, List.of(), List.of(), null)))
+        assertThatThrownBy(
+                        () -> BoardValidator.validate(new BoardDefinition(1, tooManyVars, List.of(), List.of(), null)))
                 .isInstanceOf(ValidationException.class);
 
         // > 5 tables
@@ -63,7 +64,8 @@ class BoardValidatorTest {
         for (int i = 0; i < BoardLimits.MAX_TABLES + 1; i++) {
             tooManyTables.add(new TableDef("t" + i, "T" + i, List.of(), List.of()));
         }
-        assertThatThrownBy(() -> BoardValidator.validate(new BoardDefinition(1, List.of(), tooManyTables, List.of(), null)))
+        assertThatThrownBy(() ->
+                        BoardValidator.validate(new BoardDefinition(1, List.of(), tooManyTables, List.of(), null)))
                 .isInstanceOf(ValidationException.class);
 
         // > 12 columns
@@ -71,8 +73,8 @@ class BoardValidatorTest {
         for (int i = 0; i < BoardLimits.MAX_COLUMNS_PER_TABLE + 1; i++) {
             tooManyCols.add(new ColumnDef("c" + i, "C" + i, ValueType.NUMBER, null, null));
         }
-        assertThatThrownBy(() -> BoardValidator.validate(
-                        new BoardDefinition(1, List.of(), List.of(new TableDef("t1", "T1", tooManyCols, List.of())), List.of(), null)))
+        assertThatThrownBy(() -> BoardValidator.validate(new BoardDefinition(
+                        1, List.of(), List.of(new TableDef("t1", "T1", tooManyCols, List.of())), List.of(), null)))
                 .isInstanceOf(ValidationException.class);
 
         // > 100 rows
@@ -83,7 +85,11 @@ class BoardValidatorTest {
         assertThatThrownBy(() -> BoardValidator.validate(new BoardDefinition(
                         1,
                         List.of(),
-                        List.of(new TableDef("t1", "T1", List.of(new ColumnDef("c1", "C1", ValueType.NUMBER, null, null)), tooManyRows)),
+                        List.of(new TableDef(
+                                "t1",
+                                "T1",
+                                List.of(new ColumnDef("c1", "C1", ValueType.NUMBER, null, null)),
+                                tooManyRows)),
                         List.of(),
                         null)))
                 .isInstanceOf(ValidationException.class);
@@ -92,7 +98,8 @@ class BoardValidatorTest {
         BoardDefinition badChart = new BoardDefinition(
                 1,
                 List.of(),
-                List.of(new TableDef("t1", "T1", List.of(new ColumnDef("item", "Item", ValueType.TEXT, null, null)), List.of())),
+                List.of(new TableDef(
+                        "t1", "T1", List.of(new ColumnDef("item", "Item", ValueType.TEXT, null, null)), List.of())),
                 List.of(),
                 new ChartDef(ChartType.BAR, "Graf", "t1", "item", "inexistente"));
         assertThatThrownBy(() -> BoardValidator.validate(badChart)).isInstanceOf(ValidationException.class);
@@ -109,7 +116,8 @@ class BoardValidatorTest {
         for (int i = 0; i < BoardLimits.MAX_SUMMARIES + 1; i++) {
             tooManySummaries.add(new SummaryDef("s" + i, "S" + i, "1", ValueType.NUMBER));
         }
-        assertThatThrownBy(() -> BoardValidator.validate(new BoardDefinition(1, List.of(), List.of(), tooManySummaries, null)))
+        assertThatThrownBy(() ->
+                        BoardValidator.validate(new BoardDefinition(1, List.of(), List.of(), tooManySummaries, null)))
                 .isInstanceOf(ValidationException.class);
 
         // Invalid variable type/mode/binding/scalar
@@ -129,7 +137,8 @@ class BoardValidatorTest {
                 .isInstanceOf(ValidationException.class);
         assertThatThrownBy(() -> BoardValidator.validate(new BoardDefinition(
                         1,
-                        List.of(new VariableDef("v1", "V1", ValueType.NUMBER, VariableMode.MANUAL, "nao_numero", null, null)),
+                        List.of(new VariableDef(
+                                "v1", "V1", ValueType.NUMBER, VariableMode.MANUAL, "nao_numero", null, null)),
                         List.of(),
                         List.of(),
                         null)))
@@ -143,7 +152,8 @@ class BoardValidatorTest {
                 .isInstanceOf(ValidationException.class);
         assertThatThrownBy(() -> BoardValidator.validate(new BoardDefinition(
                         1,
-                        List.of(new VariableDef("v1", "V1", ValueType.TEXT, VariableMode.MANUAL, "a".repeat(121), null, null)),
+                        List.of(new VariableDef(
+                                "v1", "V1", ValueType.TEXT, VariableMode.MANUAL, "a".repeat(121), null, null)),
                         List.of(),
                         List.of(),
                         null)))
@@ -157,7 +167,8 @@ class BoardValidatorTest {
                 .isInstanceOf(ValidationException.class);
         assertThatThrownBy(() -> BoardValidator.validate(new BoardDefinition(
                         1,
-                        List.of(new VariableDef("v1", "V1", ValueType.NUMBER, VariableMode.CONNECTED, null, null, null)),
+                        List.of(new VariableDef(
+                                "v1", "V1", ValueType.NUMBER, VariableMode.CONNECTED, null, null, null)),
                         List.of(),
                         List.of(),
                         null)))
@@ -203,10 +214,7 @@ class BoardValidatorTest {
                         1,
                         List.of(),
                         List.of(new TableDef(
-                                "t1",
-                                "T1",
-                                List.of(new ColumnDef("c1", "C1", ValueType.TEXT, null, null)),
-                                List.of())),
+                                "t1", "T1", List.of(new ColumnDef("c1", "C1", ValueType.TEXT, null, null)), List.of())),
                         List.of(),
                         new ChartDef(ChartType.BAR, "Graf", "t1", "c1", "c1"))))
                 .isInstanceOf(ValidationException.class);

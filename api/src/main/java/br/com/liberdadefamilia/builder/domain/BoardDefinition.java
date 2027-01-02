@@ -61,7 +61,9 @@ public record BoardDefinition(
             @Nullable VariableBinding binding) {}
 
     public record VariableBinding(
-            BindingSource source, @Nullable String fallbackValue, @Nullable BindingSnapshot snapshot) {}
+            BindingSource source,
+            @Nullable String fallbackValue,
+            @Nullable BindingSnapshot snapshot) {}
 
     public record BindingSnapshot(
             @Nullable String value,

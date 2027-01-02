@@ -56,7 +56,8 @@ class BuilderBoardService {
     BoardsListView list(WorkspaceMember member) {
         UUID ws = member.workspaceId();
         List<BuilderBoardRepository.Row> rows = repository.list(ws);
-        int activeCount = (int) rows.stream().filter(r -> r.archivedAt() == null).count();
+        int activeCount =
+                (int) rows.stream().filter(r -> r.archivedAt() == null).count();
         boolean freeCapped = isFreeBillingCapped(ws);
         boolean limitReached = freeCapped && activeCount >= BoardLimits.FREE_ACTIVE_BOARDS;
         boolean connectedAvailable = !freeCapped;
@@ -296,7 +297,8 @@ class BuilderBoardService {
     private static String buildCopyTitle(String original) {
         String suffix = " (cópia)";
         int maxBase = BoardLimits.MAX_LABEL_LENGTH - suffix.length();
-        String base = original.length() > maxBase ? original.substring(0, maxBase).trim() : original;
+        String base =
+                original.length() > maxBase ? original.substring(0, maxBase).trim() : original;
         return base + suffix;
     }
 }

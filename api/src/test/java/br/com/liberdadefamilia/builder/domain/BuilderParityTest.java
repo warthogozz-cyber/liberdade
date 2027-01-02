@@ -16,7 +16,8 @@ class BuilderParityTest {
 
     private record FixtureFile(int version, List<ParityCase> cases) {}
 
-    private record ExpectedCell(@Nullable String formatted, @Nullable String errorCode) {}
+    private record ExpectedCell(
+            @Nullable String formatted, @Nullable String errorCode) {}
 
     private record ParityCase(
             String id,
@@ -38,13 +39,21 @@ class BuilderParityTest {
         for (ParityCase c : fixture.cases()) {
             EvaluationResult result = BoardEvaluator.evaluate(c.definition());
             if (c.expectedVariables() != null) {
-                for (Map.Entry<String, ExpectedCell> entry : c.expectedVariables().entrySet()) {
-                    assertCell(c.id() + ".var." + entry.getKey(), result.variables().get(entry.getKey()), entry.getValue());
+                for (Map.Entry<String, ExpectedCell> entry :
+                        c.expectedVariables().entrySet()) {
+                    assertCell(
+                            c.id() + ".var." + entry.getKey(),
+                            result.variables().get(entry.getKey()),
+                            entry.getValue());
                 }
             }
             if (c.expectedSummaries() != null) {
-                for (Map.Entry<String, ExpectedCell> entry : c.expectedSummaries().entrySet()) {
-                    assertCell(c.id() + ".sum." + entry.getKey(), result.summaries().get(entry.getKey()), entry.getValue());
+                for (Map.Entry<String, ExpectedCell> entry :
+                        c.expectedSummaries().entrySet()) {
+                    assertCell(
+                            c.id() + ".sum." + entry.getKey(),
+                            result.summaries().get(entry.getKey()),
+                            entry.getValue());
                 }
             }
             if (c.expectedCells() != null) {
@@ -66,7 +75,9 @@ class BuilderParityTest {
     private static void assertCell(String label, @Nullable EvaluatedCell actual, ExpectedCell expected) {
         assertThat(actual).as(label).isNotNull();
         if (expected.errorCode() != null) {
-            assertThat(actual.error()).as("%s expected error %s", label, expected.errorCode()).isNotNull();
+            assertThat(actual.error())
+                    .as("%s expected error %s", label, expected.errorCode())
+                    .isNotNull();
             assertThat(actual.error().code().name()).as(label).isEqualTo(expected.errorCode());
         } else {
             assertThat(actual.error()).as("%s unexpected error", label).isNull();

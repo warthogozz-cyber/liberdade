@@ -106,7 +106,12 @@ class BoardEvaluatorTest {
                         List.of(
                                 new ColumnDef("material", "Material", ValueType.MONEY, null, null),
                                 new ColumnDef("mao_de_obra", "Mão de obra", ValueType.MONEY, null, null),
-                                new ColumnDef("subtotal", "Subtotal", ValueType.FORMULA, "(material + mao_de_obra) * fator", ValueType.MONEY)),
+                                new ColumnDef(
+                                        "subtotal",
+                                        "Subtotal",
+                                        ValueType.FORMULA,
+                                        "(material + mao_de_obra) * fator",
+                                        ValueType.MONEY)),
                         List.of(
                                 new RowDef("r1", Map.of("material", "50.00", "mao_de_obra", "25.00")),
                                 new RowDef("r2", row2)))),
@@ -119,9 +124,17 @@ class BoardEvaluatorTest {
 
         EvaluationResult res = BoardEvaluator.evaluate(def);
         assertThat(res.hasErrors()).isFalse();
-        assertThat(res.tables().get("etapas").rows().get("r1").get("subtotal").formatted()).isEqualTo("150.00");
-        assertThat(res.tables().get("etapas").rows().get("r2").get("subtotal").formatted()).isEqualTo("200.00");
-        assertThat(res.tables().get("etapas").rows().get("r2").get("mao_de_obra").formatted()).isNull();
+        assertThat(res.tables().get("etapas").rows().get("r1").get("subtotal").formatted())
+                .isEqualTo("150.00");
+        assertThat(res.tables().get("etapas").rows().get("r2").get("subtotal").formatted())
+                .isEqualTo("200.00");
+        assertThat(res.tables()
+                        .get("etapas")
+                        .rows()
+                        .get("r2")
+                        .get("mao_de_obra")
+                        .formatted())
+                .isNull();
         assertThat(res.summaries().get("soma_mo").formatted()).isEqualTo("25.00");
         assertThat(res.summaries().get("media_mo").formatted()).isEqualTo("25.00");
         assertThat(res.summaries().get("contar_mo").formatted()).isEqualTo("1");
@@ -227,7 +240,8 @@ class BoardEvaluatorTest {
         EvaluationResult res = BoardEvaluator.evaluate(def);
         assertThat(res.hasErrors()).isTrue();
         assertThat(res.variables().get("bad_num").error().code()).isEqualTo(ErrorCode.TYPE_ERROR);
-        assertThat(res.tables().get("t").rows().get("r1").get("a").error().code()).isEqualTo(ErrorCode.CYCLE);
+        assertThat(res.tables().get("t").rows().get("r1").get("a").error().code())
+                .isEqualTo(ErrorCode.CYCLE);
         assertThat(res.summaries().get("u_plus").error().code()).isEqualTo(ErrorCode.TYPE_ERROR);
         assertThat(res.summaries().get("u_minus").error().code()).isEqualTo(ErrorCode.TYPE_ERROR);
         assertThat(res.summaries().get("u_not").error().code()).isEqualTo(ErrorCode.TYPE_ERROR);

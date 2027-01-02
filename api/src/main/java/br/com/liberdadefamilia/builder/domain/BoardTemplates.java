@@ -132,13 +132,31 @@ public final class BoardTemplates {
                         List.of(
                                 new RowDef(
                                         "r1",
-                                        Map.of("categoria", "Hospedagem", "quantidade", "5", "valor_unitario", "420.00")),
+                                        Map.of(
+                                                "categoria",
+                                                "Hospedagem",
+                                                "quantidade",
+                                                "5",
+                                                "valor_unitario",
+                                                "420.00")),
                                 new RowDef(
                                         "r2",
-                                        Map.of("categoria", "Alimentação", "quantidade", "5", "valor_unitario", "240.00")),
+                                        Map.of(
+                                                "categoria",
+                                                "Alimentação",
+                                                "quantidade",
+                                                "5",
+                                                "valor_unitario",
+                                                "240.00")),
                                 new RowDef(
                                         "r3",
-                                        Map.of("categoria", "Transporte", "quantidade", "1", "valor_unitario", "700.00"))))),
+                                        Map.of(
+                                                "categoria",
+                                                "Transporte",
+                                                "quantidade",
+                                                "1",
+                                                "valor_unitario",
+                                                "700.00"))))),
                 List.of(
                         new SummaryDef("subtotal_viagem", "Subtotal", "SOMA(custos.subtotal)", ValueType.MONEY),
                         new SummaryDef(
@@ -185,13 +203,25 @@ public final class BoardTemplates {
                         List.of(
                                 new RowDef(
                                         "r1",
-                                        Map.of("descricao", "Pintura", "material", "1800.00", "mao_de_obra", "2200.00")),
+                                        Map.of(
+                                                "descricao",
+                                                "Pintura",
+                                                "material",
+                                                "1800.00",
+                                                "mao_de_obra",
+                                                "2200.00")),
                                 new RowDef(
                                         "r2",
                                         Map.of("descricao", "Piso", "material", "5500.00", "mao_de_obra", "3500.00")),
                                 new RowDef(
                                         "r3",
-                                        Map.of("descricao", "Elétrica", "material", "1200.00", "mao_de_obra", "1800.00"))))),
+                                        Map.of(
+                                                "descricao",
+                                                "Elétrica",
+                                                "material",
+                                                "1200.00",
+                                                "mao_de_obra",
+                                                "1800.00"))))),
                 List.of(
                         new SummaryDef("total_materiais", "Total materiais", "SOMA(etapas.material)", ValueType.MONEY),
                         new SummaryDef(
@@ -203,10 +233,7 @@ public final class BoardTemplates {
                                 "ARRED(subtotal_obra * (margem_imprevistos_pct / 100); 2)",
                                 ValueType.MONEY),
                         new SummaryDef(
-                                "total_com_margem",
-                                "Total com margem",
-                                "subtotal_obra + imprevistos",
-                                ValueType.MONEY),
+                                "total_com_margem", "Total com margem", "subtotal_obra + imprevistos", ValueType.MONEY),
                         new SummaryDef(
                                 "diferenca_orcamento",
                                 "Saldo do orçamento",
@@ -338,10 +365,7 @@ public final class BoardTemplates {
                                 "MIN(opcoes.total_financiado)",
                                 ValueType.MONEY),
                         new SummaryDef(
-                                "maior_diferenca",
-                                "Maior diferença",
-                                "MAX(opcoes.diferenca_juros)",
-                                ValueType.MONEY)),
+                                "maior_diferenca", "Maior diferença", "MAX(opcoes.diferenca_juros)", ValueType.MONEY)),
                 new ChartDef(ChartType.BAR, "Total a prazo por opção", "opcoes", "opcao", "total_financiado"));
         return new BoardTemplate(
                 "comparador-compras-financiamento",

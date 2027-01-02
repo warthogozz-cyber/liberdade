@@ -20,7 +20,6 @@ final class BuilderRejectedException extends DomainException {
 
     static BuilderRejectedException bindingNotSupported() {
         return new BuilderRejectedException(
-                "builder.binding-not-supported",
-                "Variáveis conectadas ainda não estão habilitadas nesta versão.");
+                "builder.binding-not-supported", "Variáveis conectadas ainda não estão habilitadas nesta versão.");
     }
 }

@@ -17,5 +17,8 @@ public record EvaluationResult(
     public record EvaluatedTable(Map<String, Map<String, EvaluatedCell>> rows) {}
 
     public record EvaluatedCell(
-            @Nullable String raw, @Nullable String formatted, ValueType type, @Nullable FormulaError error) {}
+            @Nullable String raw,
+            @Nullable String formatted,
+            ValueType type,
+            @Nullable FormulaError error) {}
 }

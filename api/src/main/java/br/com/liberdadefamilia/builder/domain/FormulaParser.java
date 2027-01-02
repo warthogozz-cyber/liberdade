@@ -220,8 +220,8 @@ public final class FormulaParser {
                 advance();
                 yield inner;
             }
-            default -> throw new ParseException(
-                    ErrorCode.SYNTAX_ERROR, "Expressão inesperada na posição " + token.position());
+            default ->
+                throw new ParseException(ErrorCode.SYNTAX_ERROR, "Expressão inesperada na posição " + token.position());
         };
     }
 
@@ -237,8 +237,7 @@ public final class FormulaParser {
             }
         }
         if (peek().kind() != TokenKind.RPAREN) {
-            throw new ParseException(
-                    ErrorCode.SYNTAX_ERROR, "Parêntese ')' esperado na posição " + peek().position());
+            throw new ParseException(ErrorCode.SYNTAX_ERROR, "Parêntese ')' esperado na posição " + peek().position());
         }
         advance();
         return countNode(new CallNode(name.text(), List.copyOf(args)));
