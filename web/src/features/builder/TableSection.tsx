@@ -2,7 +2,7 @@ import { useId } from 'react'
 import { FormattedMessage, useIntl } from 'react-intl'
 import { formatDisplayValue } from './engine/format'
 import type { ColumnDef, EvaluatedTable, TableDef } from './engine/types'
-import { formatFormulaError } from './SummariesSection'
+import { formatFormulaError } from './formatFormulaError'
 
 interface TableSectionProps {
   table: TableDef
@@ -34,7 +34,7 @@ export function TableSection({
     <section aria-labelledby={headingId} className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
         <h3 id={headingId} className="text-base font-semibold">
-          {table.label}{' '}
+          {table.title}{' '}
           <span className="font-mono text-xs font-normal text-text-muted">({table.slug})</span>
         </h3>
         {canEditStructure && (
@@ -77,11 +77,7 @@ export function TableSection({
                               {formatFormulaError(intl, evalCell.error)}
                             </span>
                           ) : (
-                            formatDisplayValue(
-                              evalCell?.raw,
-                              col.format ?? 'NUMBER',
-                              currency,
-                            )
+                            formatDisplayValue(evalCell?.raw, col.format ?? 'NUMBER', currency)
                           )}
                         </p>
                       ) : (
@@ -156,11 +152,7 @@ export function TableSection({
                                 {formatFormulaError(intl, evalCell.error)}
                               </span>
                             ) : (
-                              formatDisplayValue(
-                                evalCell?.raw,
-                                col.format ?? 'NUMBER',
-                                currency,
-                              )
+                              formatDisplayValue(evalCell?.raw, col.format ?? 'NUMBER', currency)
                             )
                           ) : (
                             <input

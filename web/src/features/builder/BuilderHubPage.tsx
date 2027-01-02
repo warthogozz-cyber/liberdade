@@ -32,7 +32,7 @@ export function BuilderHubPage() {
   const ws = workspace?.id ?? ''
   const canEdit = workspace?.role === 'OWNER' || workspace?.role === 'ADULT'
 
-  const boardsQuery = useBuilderBoards(ws, true)
+  const boardsQuery = useBuilderBoards(ws)
   const createBoard = useCreateBuilderBoard(ws)
   const duplicateBoard = useDuplicateBuilderBoard(ws)
   const archiveBoard = useArchiveBuilderBoard(ws)

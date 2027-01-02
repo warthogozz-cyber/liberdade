@@ -29,7 +29,7 @@ export function BuilderTemplatesPage() {
   const canEdit = workspace?.role === 'OWNER' || workspace?.role === 'ADULT'
 
   const templatesQuery = useBuilderTemplates(ws)
-  const boardsQuery = useBuilderBoards(ws, false)
+  const boardsQuery = useBuilderBoards(ws)
   const createBoard = useCreateBuilderBoard(ws)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
@@ -55,7 +55,10 @@ export function BuilderTemplatesPage() {
       <PageTip id="builder-templates" />
       <main className="mx-auto flex max-w-2xl flex-col gap-6 p-6">
         <header className="flex flex-col gap-2">
-          <Link to="/mais/construtor" className={`self-start text-sm text-primary underline ${focus}`}>
+          <Link
+            to="/mais/construtor"
+            className={`self-start text-sm text-primary underline ${focus}`}
+          >
             <FormattedMessage id="builder.templates.back" />
           </Link>
           <h1 className="text-2xl font-semibold">{title}</h1>
@@ -76,7 +79,10 @@ export function BuilderTemplatesPage() {
                 values={{ limit: boardsQuery.data?.freeLimit ?? 2 }}
               />
             </p>
-            <Link to="/mais/plano" className={`self-start font-medium text-primary underline ${focus}`}>
+            <Link
+              to="/mais/plano"
+              className={`self-start font-medium text-primary underline ${focus}`}
+            >
               <FormattedMessage id="builder.hub.seePlan" />
             </Link>
           </div>

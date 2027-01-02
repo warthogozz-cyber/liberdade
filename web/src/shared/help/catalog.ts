@@ -34,13 +34,7 @@ export type TipId =
   | 'builder-board'
 export type EventTipId = 'offline' | 'live'
 export type TourId =
-  | 'planning'
-  | 'indicators'
-  | 'achievements'
-  | 'markets'
-  | 'ventures'
-  | 'learn'
-  | 'builder'
+  'planning' | 'indicators' | 'achievements' | 'markets' | 'ventures' | 'learn' | 'builder'
 export type HelpMessageId = keyof typeof helpMessages
 
 export interface TourStep {

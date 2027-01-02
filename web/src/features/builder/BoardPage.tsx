@@ -10,6 +10,7 @@ import {
 } from '@/shared/api/builder'
 import { PageTip } from '@/shared/help'
 import { registerMessages } from '@/shared/i18n'
+import { DEFAULT_CURRENCY } from '@/shared/money'
 import { useOnline } from '@/shared/offline'
 import { useDocumentTitle } from '@/shared/ui'
 import { Disclaimer } from '@/shared/ui/Disclaimer'
@@ -55,8 +56,12 @@ function toEngineDefinition(apiDef: ApiBoardDefinition, currency: string): Board
             snapshot: v.binding.snapshot
               ? {
                   value: v.binding.snapshot.value,
-                  refreshedAt: v.binding.snapshot.refreshedAt,
                   referenceDate: v.binding.snapshot.referenceDate,
+                  sourceName: v.binding.snapshot.sourceName,
+                  sourceUrl: v.binding.snapshot.sourceUrl,
+                  stale: v.binding.snapshot.stale,
+                  unavailable: v.binding.snapshot.unavailable,
+                  updatedAt: v.binding.snapshot.updatedAt,
                 }
               : null,
           }
@@ -64,7 +69,7 @@ function toEngineDefinition(apiDef: ApiBoardDefinition, currency: string): Board
     })),
     tables: apiDef.tables.map((t) => ({
       slug: t.slug,
-      label: t.label,
+      title: t.title,
       columns: t.columns.map((c) => ({
         slug: c.slug,
         label: c.label,
@@ -72,7 +77,13 @@ function toEngineDefinition(apiDef: ApiBoardDefinition, currency: string): Board
         format: c.format,
         formula: c.formula,
       })),
-      rows: t.rows.map((r) => ({ id: r.id, cells: { ...r.cells } })),
+      rows: t.rows.map((r) => {
+        const clean: Record<string, string> = {}
+        for (const [k, val] of Object.entries(r.cells)) {
+          if (val !== null) clean[k] = val
+        }
+        return { id: r.id, cells: clean }
+      }),
     })),
     summaries: apiDef.summaries.map((s) => ({
       slug: s.slug,
@@ -104,13 +115,17 @@ function toApiDefinition(def: BoardDefinition): ApiBoardDefinition {
       formula: v.formula ?? null,
       binding: v.binding
         ? {
-            source: v.binding.source ?? 'BCB_SELIC',
+            source: v.binding.source ?? 'INDICATOR_SELIC_TARGET',
             fallbackValue: v.binding.fallbackValue ?? null,
             snapshot: v.binding.snapshot
               ? {
                   value: v.binding.snapshot.value ?? null,
-                  refreshedAt: v.binding.snapshot.refreshedAt ?? null,
                   referenceDate: v.binding.snapshot.referenceDate ?? null,
+                  sourceName: v.binding.snapshot.sourceName ?? null,
+                  sourceUrl: v.binding.snapshot.sourceUrl ?? null,
+                  stale: v.binding.snapshot.stale,
+                  unavailable: v.binding.snapshot.unavailable,
+                  updatedAt: v.binding.snapshot.updatedAt ?? null,
                 }
               : null,
           }
@@ -118,7 +133,7 @@ function toApiDefinition(def: BoardDefinition): ApiBoardDefinition {
     })),
     tables: def.tables.map((t) => ({
       slug: t.slug,
-      label: t.label,
+      title: t.title,
       columns: t.columns.map((c) => ({
         slug: c.slug,
         label: c.label,
@@ -126,7 +141,13 @@ function toApiDefinition(def: BoardDefinition): ApiBoardDefinition {
         format: c.format ?? 'NUMBER',
         formula: c.formula ?? null,
       })),
-      rows: t.rows.map((r) => ({ id: r.id, cells: { ...r.cells } })),
+      rows: t.rows.map((r) => {
+        const clean: Record<string, string> = {}
+        for (const [k, val] of Object.entries(r.cells)) {
+          if (val !== null) clean[k] = val
+        }
+        return { id: r.id, cells: clean }
+      }),
     })),
     summaries: def.summaries.map((s) => ({
       slug: s.slug,
@@ -136,8 +157,8 @@ function toApiDefinition(def: BoardDefinition): ApiBoardDefinition {
     })),
     chart: def.chart
       ? {
-          title: def.chart.title ?? null,
-          type: def.chart.type as 'BAR' | 'LINE' | 'PIE',
+          title: def.chart.title,
+          type: def.chart.type,
           tableSlug: def.chart.tableSlug,
           labelColumnSlug: def.chart.labelColumnSlug,
           valueColumnSlug: def.chart.valueColumnSlug,
@@ -164,9 +185,9 @@ function BoardEditor({ board, ws, currency, canEdit, onReload }: BoardEditorProp
     toEngineDefinition(board.definition, currency),
   )
   const [formulaTarget, setFormulaTarget] = useState<FormulaTarget | null>(null)
-  const [statusKind, setStatusKind] = useState<
-    'idle' | 'saved' | 'offline' | 'conflict' | 'error'
-  >('idle')
+  const [statusKind, setStatusKind] = useState<'idle' | 'saved' | 'offline' | 'conflict' | 'error'>(
+    'idle',
+  )
   const titleInputId = useId()
   const tablesHeadingId = useId()
 
@@ -520,7 +541,7 @@ export function BoardPage() {
   const { id = '' } = useParams()
   const workspace = useCurrentWorkspace()
   const ws = workspace?.id ?? ''
-  const currency = workspace?.currency ?? 'BRL'
+  const currency = workspace?.currency ?? DEFAULT_CURRENCY
   const canEdit = workspace?.role === 'OWNER' || workspace?.role === 'ADULT'
   const boardQuery = useBuilderBoard(ws, id)
   const [reloadNonce, setReloadNonce] = useState(0)
@@ -538,7 +559,10 @@ export function BoardPage() {
   if (boardQuery.isError || !boardQuery.data) {
     return (
       <main className="mx-auto flex max-w-3xl flex-col gap-4 p-6">
-        <Link to="/mais/construtor" className={`self-start text-sm text-primary underline ${focus}`}>
+        <Link
+          to="/mais/construtor"
+          className={`self-start text-sm text-primary underline ${focus}`}
+        >
           <FormattedMessage id="builder.board.back" />
         </Link>
         <p role="alert" className="text-sm text-danger">

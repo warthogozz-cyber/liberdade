@@ -250,20 +250,17 @@ describe('MorePage learn entry', () => {
 })
 
 describe('MorePage builder entry', () => {
-  it.each(['OWNER', 'ADULT', 'VIEWER'] as const)(
-    'showsBuilderWhenOnFor%s',
-    async (role) => {
-      const workspace = seedMockFamily()
-      workspace.role = role
-      mockState.modules[workspace.id] = { builder: true }
-      renderWithProviders(<MorePage />, { path: '/mais' })
+  it.each(['OWNER', 'ADULT', 'VIEWER'] as const)('showsBuilderWhenOnFor%s', async (role) => {
+    const workspace = seedMockFamily()
+    workspace.role = role
+    mockState.modules[workspace.id] = { builder: true }
+    renderWithProviders(<MorePage />, { path: '/mais' })
 
-      expect(await screen.findByRole('link', { name: 'Construtor' })).toHaveAttribute(
-        'href',
-        '/mais/construtor',
-      )
-    },
-  )
+    expect(await screen.findByRole('link', { name: 'Construtor' })).toHaveAttribute(
+      'href',
+      '/mais/construtor',
+    )
+  })
 
   it('hidesBuilderFromYouthEvenWhenOn', async () => {
     const workspace = seedMockFamily()

@@ -16,4 +16,4 @@ export const BOARD_LIMITS = {
   MAX_FRAC_EXPONENT: 100,
   MAX_TEXT_LENGTH: 120,
   MAX_LABEL_LENGTH: 80,
-} as const;
+} as const

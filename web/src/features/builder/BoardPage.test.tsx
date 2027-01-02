@@ -38,7 +38,7 @@ function seedRateioBoard(workspaceId: string) {
         tables: [
           {
             slug: 'contas',
-            label: 'Contas do mês',
+            title: 'Contas do mês',
             columns: [
               { slug: 'item', label: 'Conta', type: 'TEXT', format: 'TEXT', formula: null },
               { slug: 'valor', label: 'Valor', type: 'MONEY', format: 'MONEY', formula: null },
@@ -96,14 +96,21 @@ describe('BoardPage', () => {
 
     let sentVersion: number | undefined
     server.use(
-      http.put(`*/v1/workspaces/${workspace.id}/builder/boards/${BOARD_ID}`, async ({ request }) => {
-        const body = (await request.json()) as { version: number; title: string; definition: unknown }
-        sentVersion = body.version
-        const current = mockState.builderBoards[workspace.id]![0]!
-        const updated = { ...current, title: body.title, version: current.version + 1 }
-        mockState.builderBoards[workspace.id] = [updated]
-        return HttpResponse.json(updated)
-      }),
+      http.put(
+        `*/v1/workspaces/${workspace.id}/builder/boards/${BOARD_ID}`,
+        async ({ request }) => {
+          const body = (await request.json()) as {
+            version: number
+            title: string
+            definition: unknown
+          }
+          sentVersion = body.version
+          const current = mockState.builderBoards[workspace.id]![0]!
+          const updated = { ...current, title: body.title, version: current.version + 1 }
+          mockState.builderBoards[workspace.id] = [updated]
+          return HttpResponse.json(updated)
+        },
+      ),
     )
 
     renderBoard()
@@ -227,8 +234,24 @@ describe('BoardPage', () => {
         definition: {
           schemaVersion: 1,
           variables: [
-            { slug: 'a', label: 'A', type: 'NUMBER', mode: 'FORMULA', value: null, formula: 'b + 1', binding: null },
-            { slug: 'b', label: 'B', type: 'NUMBER', mode: 'FORMULA', value: null, formula: 'a + 1', binding: null },
+            {
+              slug: 'a',
+              label: 'A',
+              type: 'NUMBER',
+              mode: 'FORMULA',
+              value: null,
+              formula: 'b + 1',
+              binding: null,
+            },
+            {
+              slug: 'b',
+              label: 'B',
+              type: 'NUMBER',
+              mode: 'FORMULA',
+              value: null,
+              formula: 'a + 1',
+              binding: null,
+            },
           ],
           tables: [],
           summaries: [

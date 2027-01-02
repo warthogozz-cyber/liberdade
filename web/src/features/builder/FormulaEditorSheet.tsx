@@ -4,7 +4,7 @@ import { Sheet } from '@/shared/ui/Sheet'
 import { evaluateBoard } from './engine/evaluator'
 import { formatDisplayValue } from './engine/format'
 import type { BoardDefinition, ValueType } from './engine/types'
-import { formatFormulaError } from './SummariesSection'
+import { formatFormulaError } from './formatFormulaError'
 
 const PT_BR_FUNCTIONS = [
   'SOMA',

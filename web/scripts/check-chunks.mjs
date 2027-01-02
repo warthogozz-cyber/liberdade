@@ -55,6 +55,28 @@ const learnFiles = [
   'simulators/format.ts',
   'simulators/simUi.ts',
 ].map((file) => `src/features/learn/${file}`)
+// The builder (Construtor) module (screens, subcomponents, TS engine, messages and API client)
+// loads only on demand; `register.ts` is left out on purpose because `routes.tsx` imports it.
+const builderFiles = [
+  'BoardPage.tsx',
+  'BuilderHubPage.tsx',
+  'BuilderRoutes.tsx',
+  'BuilderTemplatesPage.tsx',
+  'FormulaEditorSheet.tsx',
+  'SummariesSection.tsx',
+  'TableSection.tsx',
+  'VariablesSection.tsx',
+  'formatFormulaError.ts',
+  'messages.pt-BR.ts',
+  'engine/dag.ts',
+  'engine/decimal.ts',
+  'engine/evaluator.ts',
+  'engine/format.ts',
+  'engine/lexer.ts',
+  'engine/limits.ts',
+  'engine/parser.ts',
+  'engine/types.ts',
+].map((file) => `src/features/builder/${file}`)
 export const lazyOnlyFiles = [
   'src/shared/sound/synth.ts',
   'src/shared/offline/db.ts',
@@ -62,10 +84,12 @@ export const lazyOnlyFiles = [
   'src/shared/ui/EChart.tsx',
   ...marketsFiles,
   ...learnFiles,
+  ...builderFiles,
   ...scannerFiles,
   'src/features/members/MarketHomeSection.tsx',
   'src/shared/api/markets.ts',
   'src/shared/api/learn.ts',
+  'src/shared/api/builder.ts',
 ]
 
 function main() {

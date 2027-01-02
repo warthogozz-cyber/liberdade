@@ -27,18 +27,18 @@ export const builderKeys = {
   templates: (ws: string) => [...builderKeys.all(ws), 'templates'] as const,
 }
 
-export function listBuilderBoards(ws: string, includeArchived = true): Promise<BoardsListView> {
+export function listBuilderBoards(ws: string): Promise<BoardsListView> {
   return unwrap(
     client.GET('/v1/workspaces/{ws}/builder/boards', {
-      params: { path: { ws }, query: { includeArchived } },
+      params: { path: { ws } },
     }),
   )
 }
 
-export function useBuilderBoards(ws: string, includeArchived = true) {
+export function useBuilderBoards(ws: string) {
   return useQuery({
-    queryKey: [...builderKeys.boards(ws), includeArchived] as const,
-    queryFn: () => listBuilderBoards(ws, includeArchived),
+    queryKey: builderKeys.boards(ws),
+    queryFn: () => listBuilderBoards(ws),
     enabled: ws !== '',
   })
 }
@@ -75,10 +75,7 @@ export function useBuilderTemplates(ws: string) {
   })
 }
 
-export function createBuilderBoard(
-  ws: string,
-  body: CreateBoardRequest,
-): Promise<BoardDetailView> {
+export function createBuilderBoard(ws: string, body: CreateBoardRequest): Promise<BoardDetailView> {
   return unwrap(
     client.POST('/v1/workspaces/{ws}/builder/boards', {
       params: { path: { ws } },

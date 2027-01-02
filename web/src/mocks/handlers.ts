@@ -4697,21 +4697,19 @@ export const handlers = [
     return HttpResponse.json({ templates: MOCK_BUILDER_TEMPLATES })
   }),
 
-  http.get<{ ws: string }>(url('/v1/workspaces/:ws/builder/boards'), ({ params, request }) => {
+  http.get<{ ws: string }>(url('/v1/workspaces/:ws/builder/boards'), ({ params }) => {
     const workspace = guard(params.ws)
     if (workspace instanceof Response) return workspace
     if (workspace.role === 'YOUTH') return roleDenied()
     if (mockState.modules[workspace.id]?.builder !== true) {
       return problem(403, 'module.disabled', 'O módulo Construtor está desligado.')
     }
-    const includeArchived = new URL(request.url).searchParams.get('includeArchived') === 'true'
     const all = mockState.builderBoards[workspace.id] ?? []
     const activeCount = all.filter((b) => b.archivedAt === null).length
     const isFree = mockState.billing.selling && mockState.billing.plan.key === 'FREE'
     const freeLimit = 2
-    const visible = includeArchived ? all : all.filter((b) => b.archivedAt === null)
     return HttpResponse.json({
-      boards: visible.map(toBoardSummary),
+      boards: all.map(toBoardSummary),
       activeCount,
       freeLimit,
       limitReached: isFree && activeCount >= freeLimit,
@@ -4758,8 +4756,7 @@ export const handlers = [
         return problem(404, 'builder.template-not-found', 'Modelo não encontrado.')
       }
       const now = new Date().toISOString()
-      const definition: Schemas['BoardDefinition'] =
-        body.definition ??
+      const definition: Schemas['BoardDefinition'] = body.definition ??
         template?.definition ?? {
           schemaVersion: 1,
           variables: [],
@@ -4954,14 +4951,38 @@ const MOCK_BUILDER_TEMPLATES: Schemas['BuilderTemplateView'][] = [
     definition: {
       schemaVersion: 1,
       variables: [
-        { slug: 'pessoas', label: 'Pessoas na casa', type: 'NUMBER', mode: 'MANUAL', value: '2', formula: null, binding: null },
-        { slug: 'renda_a', label: 'Renda pessoa A', type: 'MONEY', mode: 'MANUAL', value: '4500', formula: null, binding: null },
-        { slug: 'renda_b', label: 'Renda pessoa B', type: 'MONEY', mode: 'MANUAL', value: '3000', formula: null, binding: null },
+        {
+          slug: 'pessoas',
+          label: 'Pessoas na casa',
+          type: 'NUMBER',
+          mode: 'MANUAL',
+          value: '2',
+          formula: null,
+          binding: null,
+        },
+        {
+          slug: 'renda_a',
+          label: 'Renda pessoa A',
+          type: 'MONEY',
+          mode: 'MANUAL',
+          value: '4500',
+          formula: null,
+          binding: null,
+        },
+        {
+          slug: 'renda_b',
+          label: 'Renda pessoa B',
+          type: 'MONEY',
+          mode: 'MANUAL',
+          value: '3000',
+          formula: null,
+          binding: null,
+        },
       ],
       tables: [
         {
           slug: 'contas',
-          label: 'Contas do mês',
+          title: 'Contas do mês',
           columns: [
             { slug: 'item', label: 'Conta', type: 'TEXT', format: 'TEXT', formula: null },
             { slug: 'valor', label: 'Valor', type: 'MONEY', format: 'MONEY', formula: null },
@@ -4973,8 +4994,18 @@ const MOCK_BUILDER_TEMPLATES: Schemas['BuilderTemplateView'][] = [
         },
       ],
       summaries: [
-        { slug: 'total_casa', label: 'Total das contas', format: 'MONEY', formula: 'SOMA(contas.valor)' },
-        { slug: 'por_pessoa_igual', label: 'Divisão igual', format: 'MONEY', formula: 'SEERRO(total_casa / pessoas; 0)' },
+        {
+          slug: 'total_casa',
+          label: 'Total das contas',
+          format: 'MONEY',
+          formula: 'SOMA(contas.valor)',
+        },
+        {
+          slug: 'por_pessoa_igual',
+          label: 'Divisão igual',
+          format: 'MONEY',
+          formula: 'SEERRO(total_casa / pessoas; 0)',
+        },
       ],
       chart: null,
     },
@@ -4989,12 +5020,18 @@ const MOCK_BUILDER_TEMPLATES: Schemas['BuilderTemplateView'][] = [
     definition: {
       schemaVersion: 1,
       variables: [
-        { slug: 'teto_obra', label: 'Teto da reforma', type: 'MONEY', mode: 'MANUAL', value: '15000', formula: null, binding: null },
+        {
+          slug: 'teto_obra',
+          label: 'Teto da reforma',
+          type: 'MONEY',
+          mode: 'MANUAL',
+          value: '15000',
+          formula: null,
+          binding: null,
+        },
       ],
       tables: [],
-      summaries: [
-        { slug: 'teto', label: 'Teto definido', format: 'MONEY', formula: 'teto_obra' },
-      ],
+      summaries: [{ slug: 'teto', label: 'Teto definido', format: 'MONEY', formula: 'teto_obra' }],
       chart: null,
     },
     evaluated: emptyEvaluation(),
@@ -5008,7 +5045,15 @@ const MOCK_BUILDER_TEMPLATES: Schemas['BuilderTemplateView'][] = [
     definition: {
       schemaVersion: 1,
       variables: [
-        { slug: 'viajantes', label: 'Viajantes', type: 'NUMBER', mode: 'MANUAL', value: '4', formula: null, binding: null },
+        {
+          slug: 'viajantes',
+          label: 'Viajantes',
+          type: 'NUMBER',
+          mode: 'MANUAL',
+          value: '4',
+          formula: null,
+          binding: null,
+        },
       ],
       tables: [],
       summaries: [
@@ -5027,7 +5072,15 @@ const MOCK_BUILDER_TEMPLATES: Schemas['BuilderTemplateView'][] = [
     definition: {
       schemaVersion: 1,
       variables: [
-        { slug: 'ipva', label: 'IPVA anual', type: 'MONEY', mode: 'MANUAL', value: '1800', formula: null, binding: null },
+        {
+          slug: 'ipva',
+          label: 'IPVA anual',
+          type: 'MONEY',
+          mode: 'MANUAL',
+          value: '1800',
+          formula: null,
+          binding: null,
+        },
       ],
       tables: [],
       summaries: [
@@ -5046,14 +5099,36 @@ const MOCK_BUILDER_TEMPLATES: Schemas['BuilderTemplateView'][] = [
     definition: {
       schemaVersion: 1,
       variables: [
-        { slug: 'valor_a_vista', label: 'Valor à vista', type: 'MONEY', mode: 'MANUAL', value: '2000', formula: null, binding: null },
-        { slug: 'parcelas', label: 'Parcelas', type: 'NUMBER', mode: 'MANUAL', value: '12', formula: null, binding: null },
-        { slug: 'taxa_mensal', label: 'Taxa mensal (%)', type: 'PERCENT', mode: 'MANUAL', value: '2', formula: null, binding: null },
+        {
+          slug: 'valor_a_vista',
+          label: 'Valor à vista',
+          type: 'MONEY',
+          mode: 'MANUAL',
+          value: '2000',
+          formula: null,
+          binding: null,
+        },
+        {
+          slug: 'parcelas',
+          label: 'Parcelas',
+          type: 'NUMBER',
+          mode: 'MANUAL',
+          value: '12',
+          formula: null,
+          binding: null,
+        },
+        {
+          slug: 'taxa_mensal',
+          label: 'Taxa mensal (%)',
+          type: 'PERCENT',
+          mode: 'MANUAL',
+          value: '2',
+          formula: null,
+          binding: null,
+        },
       ],
       tables: [],
-      summaries: [
-        { slug: 'a_vista', label: 'À vista', format: 'MONEY', formula: 'valor_a_vista' },
-      ],
+      summaries: [{ slug: 'a_vista', label: 'À vista', format: 'MONEY', formula: 'valor_a_vista' }],
       chart: null,
     },
     evaluated: emptyEvaluation(),

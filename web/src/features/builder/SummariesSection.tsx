@@ -1,7 +1,8 @@
 import { useId } from 'react'
 import { FormattedMessage, useIntl } from 'react-intl'
 import { formatDisplayValue } from './engine/format'
-import type { EvaluatedCell, FormulaError, SummaryDef } from './engine/types'
+import type { EvaluatedCell, SummaryDef } from './engine/types'
+import { formatFormulaError } from './formatFormulaError'
 
 interface SummariesSectionProps {
   summaries: SummaryDef[]
@@ -12,14 +13,6 @@ interface SummariesSectionProps {
 }
 
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
-
-export function formatFormulaError(
-  intl: ReturnType<typeof useIntl>,
-  error: FormulaError,
-): string {
-  const key = `builder.error.${error.code}` as const
-  return intl.formatMessage({ id: key })
-}
 
 export function SummariesSection({
   summaries,

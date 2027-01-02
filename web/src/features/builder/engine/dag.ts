@@ -1,6 +1,6 @@
 export interface DependencyOrder {
-  evaluationOrder: string[];
-  cycleNodes: Set<string>;
+  evaluationOrder: string[]
+  cycleNodes: Set<string>
 }
 
 /**
@@ -8,66 +8,66 @@ export interface DependencyOrder {
  * order and isolate cycles without recursion.
  */
 export class DependencyGraph {
-  private readonly dependencies = new Map<string, Set<string>>();
+  private readonly dependencies = new Map<string, Set<string>>()
 
   addNode(nodeId: string): void {
     if (!this.dependencies.has(nodeId)) {
-      this.dependencies.set(nodeId, new Set());
+      this.dependencies.set(nodeId, new Set())
     }
   }
 
   addDependency(nodeId: string, dependsOn: string): void {
-    let deps = this.dependencies.get(nodeId);
+    let deps = this.dependencies.get(nodeId)
     if (!deps) {
-      deps = new Set();
-      this.dependencies.set(nodeId, deps);
+      deps = new Set()
+      this.dependencies.set(nodeId, deps)
     }
-    deps.add(dependsOn);
+    deps.add(dependsOn)
   }
 
   sort(): DependencyOrder {
-    const inDegree = new Map<string, number>();
-    const dependents = new Map<string, string[]>();
+    const inDegree = new Map<string, number>()
+    const dependents = new Map<string, string[]>()
     for (const node of this.dependencies.keys()) {
-      inDegree.set(node, 0);
-      dependents.set(node, []);
+      inDegree.set(node, 0)
+      dependents.set(node, [])
     }
     for (const [node, deps] of this.dependencies.entries()) {
       for (const dep of deps) {
         if (this.dependencies.has(dep)) {
-          inDegree.set(node, (inDegree.get(node) ?? 0) + 1);
-          dependents.get(dep)?.push(node);
+          inDegree.set(node, (inDegree.get(node) ?? 0) + 1)
+          dependents.get(dep)?.push(node)
         }
       }
     }
-    const queue: string[] = [];
+    const queue: string[] = []
     for (const [node, deg] of inDegree.entries()) {
       if (deg === 0) {
-        queue.push(node);
+        queue.push(node)
       }
     }
-    const ordered: string[] = [];
-    let head = 0;
+    const ordered: string[] = []
+    let head = 0
     while (head < queue.length) {
-      const current = queue[head++];
-      ordered.push(current);
+      const current = queue[head++]
+      ordered.push(current)
       for (const dependent of dependents.get(current) ?? []) {
-        const next = (inDegree.get(dependent) ?? 0) - 1;
-        inDegree.set(dependent, next);
+        const next = (inDegree.get(dependent) ?? 0) - 1
+        inDegree.set(dependent, next)
         if (next === 0) {
-          queue.push(dependent);
+          queue.push(dependent)
         }
       }
     }
-    const cycleNodes = new Set<string>();
+    const cycleNodes = new Set<string>()
     if (ordered.length < this.dependencies.size) {
-      const visited = new Set(ordered);
+      const visited = new Set(ordered)
       for (const node of this.dependencies.keys()) {
         if (!visited.has(node)) {
-          cycleNodes.add(node);
+          cycleNodes.add(node)
         }
       }
     }
-    return { evaluationOrder: ordered, cycleNodes };
+    return { evaluationOrder: ordered, cycleNodes }
   }
 }

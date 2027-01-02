@@ -2,7 +2,7 @@ import { useId } from 'react'
 import { FormattedMessage, useIntl } from 'react-intl'
 import { formatDisplayValue, parsePtBrNumberInput } from './engine/format'
 import type { EvaluatedCell, VariableDef } from './engine/types'
-import { formatFormulaError } from './SummariesSection'
+import { formatFormulaError } from './formatFormulaError'
 
 interface VariablesSectionProps {
   variables: VariableDef[]
