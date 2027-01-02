@@ -125,8 +125,8 @@ class IndicatorJobTest {
 
     @Test
     void tooLargeResponseFailsOnlyThatSeries(CapturedOutput output) {
-        IndicatorSeries cdi = new IndicatorSeries(
-                IndicatorCode.CDI, "BCB", "4389", IndicatorUnit.PERCENT_YEAR, "CDI", null, null, 0);
+        IndicatorSeries cdi =
+                new IndicatorSeries(IndicatorCode.CDI, "BCB", "4389", IndicatorUnit.PERCENT_YEAR, "CDI", null, null, 0);
         when(repository.allSeries()).thenReturn(List.of(series, cdi));
         when(repository.lastRefDate(any())).thenReturn(Optional.empty());
         IndicatorJob job = new IndicatorJob(
@@ -192,8 +192,8 @@ class IndicatorJobTest {
 
     @Test
     void interruptedFetchAfterFirstSeriesKeepsSuccessAndWritesRun(CapturedOutput output) {
-        IndicatorSeries cdi = new IndicatorSeries(
-                IndicatorCode.CDI, "BCB", "4389", IndicatorUnit.PERCENT_YEAR, "CDI", null, null, 0);
+        IndicatorSeries cdi =
+                new IndicatorSeries(IndicatorCode.CDI, "BCB", "4389", IndicatorUnit.PERCENT_YEAR, "CDI", null, null, 0);
         when(repository.allSeries()).thenReturn(List.of(series, cdi));
         when(repository.lastRefDate(any())).thenReturn(Optional.empty());
         IndicatorJob job = new IndicatorJob(
