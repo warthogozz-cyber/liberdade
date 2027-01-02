@@ -20,7 +20,11 @@ interface VariablesSectionProps {
   currency: string
   canEditStructure: boolean
   onChangeValue: (slug: string, nextValue: string) => void
-  onConnectVariable: (slug: string, source: BindingSource, item: BindingSourceItem | undefined) => void
+  onConnectVariable: (
+    slug: string,
+    source: BindingSource,
+    item: BindingSourceItem | undefined,
+  ) => void
   onChangeFallback: (slug: string, fallbackValue: string) => void
   onDisconnectVariable: (slug: string) => void
   onEditFormula: (variable: VariableDef) => void
@@ -30,7 +34,10 @@ interface VariablesSectionProps {
 
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
 
-function formatSnapshotDate(intl: ReturnType<typeof useIntl>, iso: string | null | undefined): string {
+function formatSnapshotDate(
+  intl: ReturnType<typeof useIntl>,
+  iso: string | null | undefined,
+): string {
   if (!iso) return ''
   const parsed = Date.parse(iso)
   if (Number.isNaN(parsed)) return ''
@@ -86,7 +93,10 @@ export function VariablesSection({
             const isConnected = variable.mode === 'CONNECTED'
             const snapshot = variable.binding?.snapshot ?? null
             const isOfficial = isConnected && isOfficialIndicatorSource(variable.binding?.source)
-            const savedDate = formatSnapshotDate(intl, snapshot?.updatedAt ?? snapshot?.referenceDate)
+            const savedDate = formatSnapshotDate(
+              intl,
+              snapshot?.updatedAt ?? snapshot?.referenceDate,
+            )
             const pickerOpen = openPickerSlug === variable.slug
 
             return (
@@ -199,7 +209,9 @@ export function VariablesSection({
                     ws={ws}
                     variableSlug={variable.slug}
                     currentBinding={variable.binding}
-                    onSelectSource={(source, item) => onConnectVariable(variable.slug, source, item)}
+                    onSelectSource={(source, item) =>
+                      onConnectVariable(variable.slug, source, item)
+                    }
                     onChangeFallback={(val) => onChangeFallback(variable.slug, val)}
                     onDisconnect={() => {
                       onDisconnectVariable(variable.slug)

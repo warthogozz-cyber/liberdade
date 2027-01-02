@@ -61,7 +61,10 @@ export function ConnectedVariablePicker({
           <p className="font-medium">
             <FormattedMessage id="builder.binding.planRequired" />
           </p>
-          <Link to="/mais/plano" className={`self-start font-medium text-primary underline ${focus}`}>
+          <Link
+            to="/mais/plano"
+            className={`self-start font-medium text-primary underline ${focus}`}
+          >
             <FormattedMessage id="builder.hub.seePlan" />
           </Link>
         </div>

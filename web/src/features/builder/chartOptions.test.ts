@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  BUILDER_CHART_PALETTE,
-  buildBoardChartOption,
-  extractChartPoints,
-} from './chartOptions'
+import { BUILDER_CHART_PALETTE, buildBoardChartOption, extractChartPoints } from './chartOptions'
 import type { ChartDef, EvaluatedTable, TableDef } from './engine/types'
 
 const table: TableDef = {

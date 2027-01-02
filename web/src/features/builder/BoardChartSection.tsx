@@ -52,8 +52,7 @@ export function BoardChartSection({
   )
 
   const points = useMemo(
-    () =>
-      chart ? extractChartPoints(chart, activeTable, evaluatedTables[chart.tableSlug]) : [],
+    () => (chart ? extractChartPoints(chart, activeTable, evaluatedTables[chart.tableSlug]) : []),
     [activeTable, chart, evaluatedTables],
   )
 
@@ -63,14 +62,19 @@ export function BoardChartSection({
     !window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
   const option = useMemo(
-    () => (chart && points.length > 0 ? buildBoardChartOption(chart, points, 'currentColor', animate) : null),
+    () =>
+      chart && points.length > 0
+        ? buildBoardChartOption(chart, points, 'currentColor', animate)
+        : null,
     [animate, chart, points],
   )
 
   const labelColumn = activeTable?.columns.find((c) => c.slug === chart?.labelColumnSlug)
   const valueColumn = activeTable?.columns.find((c) => c.slug === chart?.valueColumnSlug)
   const valueFormat: ValueType =
-    valueColumn?.type === 'FORMULA' ? (valueColumn.format ?? 'NUMBER') : (valueColumn?.type ?? 'NUMBER')
+    valueColumn?.type === 'FORMULA'
+      ? (valueColumn.format ?? 'NUMBER')
+      : (valueColumn?.type ?? 'NUMBER')
 
   function handleTypeChange(nextType: 'NONE' | 'BAR' | 'LINE' | 'PIE') {
     if (nextType === 'NONE') {
@@ -230,7 +234,10 @@ export function BoardChartSection({
               </thead>
               <tbody>
                 {points.map((point) => (
-                  <tr key={`${point.label}-${point.raw}`} className="border-b border-text-muted/15 last:border-b-0">
+                  <tr
+                    key={`${point.label}-${point.raw}`}
+                    className="border-b border-text-muted/15 last:border-b-0"
+                  >
                     <td className="px-3 py-2">{point.label}</td>
                     <td className="px-3 py-2 text-right tabular-nums">
                       {formatDisplayValue(point.raw, valueFormat, currency)}
